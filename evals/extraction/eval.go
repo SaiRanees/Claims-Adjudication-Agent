@@ -163,17 +163,6 @@ type Metrics struct {
 	Misses []Miss `json:"misses"`
 }
 
-// MissCount returns the misses for one job and model.
-func (m Metrics) MissCount(job, model string) int {
-	n := 0
-	for _, x := range m.Misses {
-		if x.Job == job && x.Model == model {
-			n++
-		}
-	}
-	return n
-}
-
 // Result is a run's metrics with what it did, for tests and the report.
 type Result struct {
 	Metrics    Metrics

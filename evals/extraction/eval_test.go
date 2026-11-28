@@ -38,12 +38,26 @@ func replayDevHalf(t *testing.T) (Result, Setup) {
 	return res, setup
 }
 
-// TestEvalReplay replays the extraction eval on the dev half with no key.
-// The scan never matches the synthetic pages, every cassette answers a
-// dev-half request, and the misses are exactly pendingMisses.
+// TestEvalReplay replays the extraction eval on the dev half with no key
+// and needs the latest committed report's setup, metrics and misses
+// exactly, as CI's Extraction eval job does. A recording that fills a miss
+// is followed by a fresh report (go run ./cmd/dev eval-extraction), never
+// by an edit to this test. The scan never matches the synthetic pages, and
+// every cassette answers a dev-half request.
 func TestEvalReplay(t *testing.T) {
-	res, _ := replayDevHalf(t)
+	res, setup := replayDevHalf(t)
 	m := res.Metrics
+	want, path, err := LatestReport(filepath.Join("..", "reports", "extraction"), HalfDev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	diffs, err := Differences(want, Report{Setup: setup, Metrics: m})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range diffs {
+		t.Errorf("differs from %s: %s", filepath.Base(path), d)
+	}
 	if n := m.Classification[GroupAll].CodeInstructionLike; n != 0 {
 		t.Errorf("the scan matched %d phrases in synthetic pages, which carry no instruction-like text", n)
 	}
@@ -55,19 +69,6 @@ func TestEvalReplay(t *testing.T) {
 		}
 	}
 
-	cfg, _ := llm.DefaultConfig()
-	for model, want := range pendingMisses {
-		job := jobs.JobLineItems
-		if model == "page_classification" {
-			job, model = jobs.JobPageClassification, cfg.Jobs[jobs.JobPageClassification].Model
-		}
-		if got := m.MissCount(job, model); got != want {
-			t.Errorf("%s on %s: %d misses, want %d: a prompt, schema, config or packet byte moved", job, model, got, want)
-		}
-	}
-	if len(m.Misses) != sumValues(pendingMisses) {
-		t.Errorf("%d misses in all: %+v", len(m.Misses), m.Misses)
-	}
 	checkCassettes(t, res)
 }
 
@@ -99,22 +100,6 @@ func checkCassettes(t *testing.T, res Result) {
 			t.Errorf("%d %s cassettes, %d dev-half requests answered", len(files), job, len(hashes))
 		}
 	}
-}
-
-// pendingMisses are the dev-half requests with no cassette yet, by model:
-// hydrogen answered 503 on 2 of its 10 compare bills on 28 November.
-var pendingMisses = map[string]int{
-	"page_classification":   0,
-	"gemini-3.5-flash-lite": 0,
-	"gemini-4-hydrogen":     2,
-}
-
-func sumValues(m map[string]int) int {
-	n := 0
-	for _, v := range m {
-		n += v
-	}
-	return n
 }
 
 func TestHalfScenarios(t *testing.T) {
