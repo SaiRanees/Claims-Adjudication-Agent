@@ -7,56 +7,7 @@ import (
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
-	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
 )
-
-// billInputs builds the bills to extract from a packet's parts: every part
-// typed as a hospital or pharmacy bill, with its prepared pages, in claim
-// order.
-func billInputs(pk devPacket, parts []jobs.Part) ([]jobs.BillInput, error) {
-	adm, err := rules.ParseDate(pk.truth.Claim.Admission)
-	if err != nil {
-		return nil, fmt.Errorf("%s: admission: %w", pk.id, err)
-	}
-	var out []jobs.BillInput
-	for _, p := range parts {
-		if p.Type != jobs.PageHospitalBill && p.Type != jobs.PagePharmacyBill {
-			continue
-		}
-		in := jobs.BillInput{Part: p, Admission: adm}
-		for _, pg := range pk.pages {
-			if pg.ID.File == p.File && pg.ID.Page >= p.FirstPage && pg.ID.Page <= p.LastPage {
-				in.FileSHA256 = pg.FileSHA256
-				in.Pages = append(in.Pages, pg.Page)
-			}
-		}
-		out = append(out, in)
-	}
-	return out, nil
-}
-
-// truthParts are a packet's parts as its truth has them.
-func truthParts(tr datagen.Truth) []jobs.Part {
-	var parts []jobs.Part
-	for _, f := range tr.Files {
-		for _, p := range f.Parts {
-			parts = append(parts, jobs.Part{File: f.Name, Type: pageType(p.Type), FirstPage: p.FirstPage, LastPage: p.LastPage})
-		}
-	}
-	return parts
-}
-
-// truthBill finds the truth's bill for a part.
-func truthBill(tr datagen.Truth, p jobs.Part) (datagen.TruthBill, bool) {
-	for _, b := range tr.Bills {
-		if b.File == p.File && b.FirstPage == p.FirstPage && b.LastPage == p.LastPage {
-			return b, true
-		}
-	}
-	return datagen.TruthBill{}, false
-}
-
-func ptr(s string) *string { return &s }
 
 // truthAnswers are the answers a perfect model would give: every printed
 // value copied from the truth, one answer per range, with the totals only
@@ -104,17 +55,17 @@ func truthAnswers(in jobs.BillInput, b datagen.TruthBill) []jobs.RangeAnswer {
 func TestAssembleOnTruth(t *testing.T) {
 	bills := 0
 	for _, pk := range preparedDevHalf(t) {
-		ins, err := billInputs(pk, truthParts(pk.truth))
+		ins, err := BillInputs(pk, TruthParts(pk.Truth))
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, in := range ins {
-			tb, ok := truthBill(pk.truth, in.Part)
+			tb, ok := TruthBill(pk.Truth, in.Part)
 			if !ok {
-				t.Fatalf("%s: no truth bill for %+v", pk.id, in.Part)
+				t.Fatalf("%s: no truth bill for %+v", pk.ID, in.Part)
 			}
 			bills++
-			name := fmt.Sprintf("%s %s pages %d to %d", pk.id, in.Part.File, in.Part.FirstPage, in.Part.LastPage)
+			name := fmt.Sprintf("%s %s pages %d to %d", pk.ID, in.Part.File, in.Part.FirstPage, in.Part.LastPage)
 			b := jobs.Assemble(in, truthAnswers(in, tb))
 			for _, c := range b.Checks {
 				if c.Outcome != jobs.Pass {
@@ -161,3 +112,5 @@ func TestAssembleOnTruth(t *testing.T) {
 	}
 	t.Logf("%d dev-half bills assembled from their truth", bills)
 }
+
+func ptr(s string) *string { return &s }

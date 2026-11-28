@@ -13,9 +13,28 @@
 // explain prints one claim's lines and adjustments laid out like the worked
 // example in docs/plan/architecture.md. It reads any case file, checked or
 // not, and compares nothing.
+//
+// Week 3 adds the extraction eval (evals/extraction):
+//
+//	go run ./cmd/evalrunner extraction           replay the dev half, write a report
+//	go run ./cmd/evalrunner extraction --check   replay and compare with the latest report
+//
+// extraction renders the half's packets and runs preparation,
+// classification, grouping, line-item extraction and the checks, the
+// functions week 4's activities call, then scores them against the truth.
+// It replays committed cassettes by default; --mode record or live calls
+// Gemini (go run ./cmd/dev eval-extraction passes the key), refusing to
+// start when the estimate is over --max-usd and stopping when the spending
+// reaches it. The test half needs --release and runs only live, so no
+// test-half request ever has a cassette. Reports go to
+// evals/reports/extraction as JSON and Markdown, named by date and commit.
+// --check writes nothing, and fails when the replayed setup, metrics or
+// misses differ from the latest committed report: CI's gate.
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -38,6 +57,12 @@ const (
 const usage = `Usage:
   evalrunner engine                Report every golden case as pass, fail or unchecked
   evalrunner explain <case.yaml>   Lay out one claim's lines and adjustments
+  evalrunner extraction [flags]    Run the extraction eval and write its report
+      --mode replay|record|live    default replay
+      --half dev|test              default dev; test needs --release and live
+      --release                    allow the test half
+      --check                      replay, compare with the latest report, write nothing
+      --max-usd N                  the cost cap for record and live, default 10
 `
 
 func main() {
@@ -58,6 +83,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	case cmd == "explain" && len(args) == 2:
 		err = explainFile(stdout, args[1])
+	case cmd == "extraction":
+		var ok bool
+		ok, err = extractionCommand(context.Background(), args[1:], stdout, stderr)
+		if errors.Is(err, errUsage) {
+			fmt.Fprintln(stderr, "evalrunner:", err)
+			fmt.Fprint(stderr, usage)
+			return exitUsage
+		}
+		if err == nil && !ok {
+			return exitFail
+		}
 	case cmd == "help" || cmd == "-h" || cmd == "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK

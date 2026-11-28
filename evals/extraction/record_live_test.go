@@ -59,26 +59,26 @@ func TestRecordClassification(t *testing.T) {
 	packets := preparedDevHalf(t)
 	total := 0
 	for _, pk := range packets {
-		total += len(pk.pages)
+		total += len(pk.Pages)
 	}
 	answered, failed, skipped := 0, 0, 0
 	start := time.Now()
 	for _, pk := range packets {
-		for _, in := range pk.pages {
+		for _, in := range pk.Pages {
 			for attempt := 0; ; attempt++ {
 				_, err := jobs.Classify(t.Context(), client, cfg, in)
 				switch {
 				case err == nil:
 					answered++
 				case errors.Is(err, llm.ErrDailyLimit), errors.Is(err, llm.ErrRateLimited):
-					t.Logf("stopped at %s %s: %v", pk.id, in.ID, err)
+					t.Logf("stopped at %s %s: %v", pk.ID, in.ID, err)
 					t.Logf("%d of %d dev-half pages answered (%d of them failed answers), %d left after 503s; "+
 						"%d remain: run go run ./cmd/dev record-pages again after the quota resets at midnight Pacific",
 						answered, total, failed, skipped, total-answered)
 					return
 				case errors.Is(err, llm.ErrUnavailable) && attempt < unavailableRetries:
 					wait := time.Duration(attempt+1) * 20 * time.Second
-					t.Logf("%s %s: %v; asking again in %s", pk.id, in.ID, err, wait)
+					t.Logf("%s %s: %v; asking again in %s", pk.ID, in.ID, err, wait)
 					select {
 					case <-time.After(wait):
 					case <-t.Context().Done():
@@ -87,19 +87,19 @@ func TestRecordClassification(t *testing.T) {
 					continue
 				case errors.Is(err, llm.ErrUnavailable):
 					skipped++
-					t.Logf("%s %s: still unavailable; left for the next run", pk.id, in.ID)
+					t.Logf("%s %s: still unavailable; left for the next run", pk.ID, in.ID)
 				default:
 					// A stop or output that doesn't fit the schema: the
 					// cassette is written, and the answer counts as failed,
 					// as the replay will count it.
 					answered++
 					failed++
-					t.Logf("%s %s: %v", pk.id, in.ID, err)
+					t.Logf("%s %s: %v", pk.ID, in.ID, err)
 				}
 				break
 			}
 		}
-		t.Logf("%s done: %d of %d pages answered, %s", pk.id, answered, total, time.Since(start).Round(time.Second))
+		t.Logf("%s done: %d of %d pages answered, %s", pk.ID, answered, total, time.Since(start).Round(time.Second))
 	}
 	t.Logf("%d of %d dev-half pages answered (%d of them failed answers); %d remain", answered, total, failed, total-answered)
 }
@@ -154,44 +154,44 @@ func TestLiveLineItems(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	var bills []devBill
+	var bills []Bill
 	seen := map[string]bool{}
 	for _, b := range devBills(t) {
-		if !seen[b.packet] && len(seen) == n {
+		if !seen[b.Packet] && len(seen) == n {
 			break
 		}
-		seen[b.packet] = true
+		seen[b.Packet] = true
 		bills = append(bills, b)
 	}
-	run, err := extractBills(t, client, cfg, bills)
+	run, err := ExtractBills(t.Context(), client, cfg, bills)
 	if err != nil {
 		t.Fatal(err)
 	}
 	logRun(t, run)
-	for _, r := range run.results {
-		for _, c := range r.got.Failed() {
-			t.Logf("%s: line %d %s %s: %s", r.bill, c.Line, c.Name, c.Field, c.Detail)
+	for _, r := range run.Results {
+		for _, c := range r.Got.Failed() {
+			t.Logf("%s: line %d %s %s: %s", r.Bill, c.Line, c.Name, c.Field, c.Detail)
 		}
 	}
 }
 
 // TestRecordLineItems records line-item extraction on the dev half: the
 // job's own model on every bill, then each compare variant on the first
-// compareBills, calling Gemini only for requests without a cassette. A
+// CompareBills, calling Gemini only for requests without a cassette. A
 // model's daily limit, or a 429, ends that model's part of the run and
 // reports how many of its bills remain; the next run continues. Only
 // dev-half packets are prepared, so no test-half page reaches a model.
 func TestRecordLineItems(t *testing.T) {
 	client, cfg := liveClient(t, llm.ModeRecord)
 	bills := devBills(t)
-	record := func(cfg llm.Config, bills []devBill) {
+	record := func(cfg llm.Config, bills []Bill) {
 		model := cfg.Jobs[jobs.JobLineItems].Model
 		start := time.Now()
-		run, err := extractBills(t, client, cfg, bills)
+		run, err := ExtractBills(t.Context(), client, cfg, bills)
 		logRun(t, run)
-		remain := len(bills) - run.bills + run.missed
+		remain := len(bills) - run.Bills + len(run.Misses)
 		if err != nil {
-			t.Logf("%s stopped after %d of %d bills: %v", model, run.bills, len(bills), err)
+			t.Logf("%s stopped after %d of %d bills: %v", model, run.Bills, len(bills), err)
 		}
 		t.Logf("%s: %d of %d bills remain to record, %s; run go run ./cmd/dev record-lines again after the quota resets at midnight Pacific",
 			model, remain, len(bills), time.Since(start).Round(time.Second))
@@ -202,6 +202,18 @@ func TestRecordLineItems(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		record(vc, bills[:compareBills])
+		record(vc, bills[:CompareBills])
 	}
+}
+
+// logRun logs a run's scores against the truth, as the eval reports them.
+func logRun(t *testing.T, run LineRun) {
+	t.Helper()
+	var l Lines
+	for _, r := range run.Results {
+		l.plus(scoreBill(r))
+	}
+	t.Logf("%s: %d bills answered (%d failed), %d missed; recall %s, precision %s, adding up %s; %d re-asks, %d re-extractions, %d splits",
+		run.Model, l.Bills, l.Failed, len(run.Misses), pct(l.Recall), pct(l.Precision), pct(l.AddUp),
+		l.SchemaReasks, l.Reextractions, l.RangeSplits)
 }
