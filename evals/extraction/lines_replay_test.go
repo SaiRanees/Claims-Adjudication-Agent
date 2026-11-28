@@ -29,7 +29,7 @@ const compareBills = 10
 // record-lines).
 var pendingLineItems = map[string]int{
 	"gemini-3.5-flash-lite": 0,
-	// Two answered 503 (high demand) on 28 November.
+	// 2 failed on 28 November: unavailable, with 503 "high demand" logged.
 	"gemini-4-hydrogen": 2,
 }
 
@@ -59,14 +59,17 @@ var (
 // classified (pendingClassification is 0).
 func devBills(t *testing.T) []devBill {
 	t.Helper()
-	billsOnce.Do(func() { billsList, billsErr = findDevBills(t) })
+	// Prepared outside the Once: its t.Fatal must not leave the Once done
+	// with an empty list and no error.
+	packets := preparedDevHalf(t)
+	billsOnce.Do(func() { billsList, billsErr = findDevBills(t, packets) })
 	if billsErr != nil {
 		t.Fatal(billsErr)
 	}
 	return billsList
 }
 
-func findDevBills(t *testing.T) ([]devBill, error) {
+func findDevBills(t *testing.T, packets []devPacket) ([]devBill, error) {
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		return nil, err
@@ -76,7 +79,7 @@ func findDevBills(t *testing.T) ([]devBill, error) {
 		return nil, err
 	}
 	var out []devBill
-	for _, pk := range preparedDevHalf(t) {
+	for _, pk := range packets {
 		var classified []jobs.ClassifiedPage
 		for _, in := range pk.pages {
 			c, err := jobs.Classify(t.Context(), client, cfg, in)

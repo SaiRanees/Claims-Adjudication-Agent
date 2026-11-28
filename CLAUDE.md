@@ -52,6 +52,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | Render the synthetic packets and self-check them | `go run ./cmd/datagen render -check` |
 | One live Gemini call per job, recording any missing smoke cassette (`GEMINI_API_KEY` from `.env`; never in CI) | `go run ./cmd/dev smoke` |
 | Record page classification on the dev half, only pages without a cassette; rerun after a 429 or the day's limit | `go run ./cmd/dev record-pages` |
+| Record line items on the dev half (flash-lite on every bill, hydrogen on the first 10), only requests without a cassette; rerun after a 429, a 503 or the day's limit | `go run ./cmd/dev record-lines` |
 | Lint the API contract | `go run ./cmd/dev lint-api` |
 | Format the Go code | `go run ./cmd/dev fmt` |
 | Run api, relay and worker in containers | `go run ./cmd/dev app` |
