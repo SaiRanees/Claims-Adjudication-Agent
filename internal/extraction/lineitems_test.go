@@ -415,7 +415,7 @@ func TestAssembleChecks(t *testing.T) {
 	items := LineItems{
 		Bill: totals("7,500.00", "500.00", "₹7,000.00"),
 		Lines: []Line{
-			line("1", "Room Rent", "2", "2,000.00", "4,500.00"),  // not on the page, and 2 × 2,000 isn't 4,500
+			line("1", "Room Rent", "2", "2,000.00", "4,500.00"),   // not on the page, and 2 × 2,000 isn't 4,500
 			line("1", "CT Scan", "0.25", "14,000.00", "3,500.00"), // a fraction, but exact
 			{Page: "1", Description: "Consumables", Amount: ptr("₹-10")},
 		},

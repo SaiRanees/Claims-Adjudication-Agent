@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "83771178ddd7e2b61fd305c3d133a553a80375bf07fac744d509b2d89f46c77a",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "44abac72cdf81e1ba614dd7836491d5865ce081e0db016e2c330176775593177",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"11-Dec-2025\",\n    \"bill_number\": \"SYN-IP-201101\",\n    \"discount\": null,\n    \"gross_total\": \"1,32,350.00\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"1,32,350.00\",\n    \"patient_name\": \"Gauri Hegde\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"9,000.00\",\n      \"description\": \"Room Rent - Twin Sharing\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"1,200.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"600.00\"\n    },\n    {\n      \"amount\": \"43,000.00\",\n      \"description\": \"Surgeon Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10-Dec-2025\",\n      \"unit_price\": \"43,000.00\"\n    },\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"Cath Lab Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10-Dec-2025\",\n      \"unit_price\": \"30,000.00\"\n    },\n    {\n      \"amount\": \"29,900.00\",\n      \"description\": \"Drug Eluting Coronary Stent\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10-Dec-2025\",\n      \"unit_price\": \"29,900.00\"\n    },\n    {\n      \"amount\": \"1,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10-Dec-2025\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"ECG\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Troponin I\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"2D Echocardiography\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"2,500.00\"\n    },\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Coronary Angiography\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"12,000.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"800.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10-Dec-2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"ADMISSION/REGISTRATION CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09-Dec-2025\",\n      \"unit_price\": \"300.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 1214,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:56:06Z"
+}

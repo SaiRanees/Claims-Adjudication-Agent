@@ -12,6 +12,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -101,4 +102,106 @@ func TestRecordClassification(t *testing.T) {
 		t.Logf("%s done: %d of %d pages answered, %s", pk.id, answered, total, time.Since(start).Round(time.Second))
 	}
 	t.Logf("%d of %d dev-half pages answered (%d of them failed answers); %d remain", answered, total, failed, total-answered)
+}
+
+// liveClient is a client in a live or record mode, sharing the day's
+// count in out/llm-usage.json with every other run on this machine.
+func liveClient(t *testing.T, mode llm.Mode) (*llm.Client, llm.Config) {
+	t.Helper()
+	key := os.Getenv("GEMINI_API_KEY")
+	if key == "" {
+		t.Fatal("GEMINI_API_KEY isn't set; run go run ./cmd/dev record-lines")
+	}
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lim, err := llm.NewLimiter(cfg.Limits(), filepath.Join("..", "..", "out", "llm-usage.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := gemini.New(context.Background(), key, gemini.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := llm.Options{Mode: mode, Provider: p, Limiter: lim, Config: cfg}
+	if mode == llm.ModeRecord {
+		o.Cassettes = llm.NewCassetteStore(cassetteDir)
+	}
+	client, err := llm.NewClient(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client, cfg
+}
+
+// TestLiveLineItems extracts the bills of the first LINE_ITEMS_PACKETS
+// dev-half packets (5 by default) live, writing nothing, and logs every
+// failed check: the loop for iterating on the prompt before a recording.
+// LINE_ITEMS_MODEL runs one of the job's compare variants instead.
+func TestLiveLineItems(t *testing.T) {
+	client, cfg := liveClient(t, llm.ModeLive)
+	if m := os.Getenv("LINE_ITEMS_MODEL"); m != "" {
+		var err error
+		if cfg, err = cfg.WithVariant(jobs.JobLineItems, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := 5
+	if s := os.Getenv("LINE_ITEMS_PACKETS"); s != "" {
+		var err error
+		if n, err = strconv.Atoi(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var bills []devBill
+	seen := map[string]bool{}
+	for _, b := range devBills(t) {
+		if !seen[b.packet] && len(seen) == n {
+			break
+		}
+		seen[b.packet] = true
+		bills = append(bills, b)
+	}
+	run, err := extractBills(t, client, cfg, bills)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logRun(t, run)
+	for _, r := range run.results {
+		for _, c := range r.got.Failed() {
+			t.Logf("%s: line %d %s %s: %s", r.bill, c.Line, c.Name, c.Field, c.Detail)
+		}
+	}
+}
+
+// TestRecordLineItems records line-item extraction on the dev half: the
+// job's own model on every bill, then each compare variant on the first
+// compareBills, calling Gemini only for requests without a cassette. A
+// model's daily limit, or a 429, ends that model's part of the run and
+// reports how many of its bills remain; the next run continues. Only
+// dev-half packets are prepared, so no test-half page reaches a model.
+func TestRecordLineItems(t *testing.T) {
+	client, cfg := liveClient(t, llm.ModeRecord)
+	bills := devBills(t)
+	record := func(cfg llm.Config, bills []devBill) {
+		model := cfg.Jobs[jobs.JobLineItems].Model
+		start := time.Now()
+		run, err := extractBills(t, client, cfg, bills)
+		logRun(t, run)
+		remain := len(bills) - run.bills + run.missed
+		if err != nil {
+			t.Logf("%s stopped after %d of %d bills: %v", model, run.bills, len(bills), err)
+		}
+		t.Logf("%s: %d of %d bills remain to record, %s; run go run ./cmd/dev record-lines again after the quota resets at midnight Pacific",
+			model, remain, len(bills), time.Since(start).Round(time.Second))
+	}
+	record(cfg, bills)
+	for _, v := range cfg.Compare[jobs.JobLineItems] {
+		vc, err := cfg.WithVariant(jobs.JobLineItems, v.Model)
+		if err != nil {
+			t.Fatal(err)
+		}
+		record(vc, bills[:compareBills])
+	}
 }
