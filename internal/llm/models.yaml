@@ -18,13 +18,23 @@ jobs:
     max_output_tokens: 2048
   line_items:
     provider: gemini
-    model: gemini-4-hydrogen
+    # The free model with the most requests a day (ADR 0016's addendum of
+    # 28 November): hydrogen's 20 a day would take a week for the dev half.
+    model: gemini-3.5-flash-lite
     prompt_version: v1
     schema_version: v1
-    # The lowest level Gemini 4 allows: it can't turn thinking off. Thinking
-    # tokens count against the cap, so it leaves room for them.
-    thinking: low
+    thinking: minimal
     max_output_tokens: 16384
+
+# Other models recorded on the first ten dev-half bills beside each job's
+# own, for the eval to compare (ADR 0016's addendum). Never the worker's.
+compare:
+  line_items:
+    - model: gemini-4-hydrogen
+      # The lowest level Gemini 4 allows: it can't turn thinking off.
+      # Thinking tokens count against the cap, so it leaves room for them.
+      thinking: low
+      max_output_tokens: 16384
 
 models:
   gemini-3.5-flash-lite:

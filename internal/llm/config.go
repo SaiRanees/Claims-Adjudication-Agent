@@ -19,6 +19,41 @@ var modelsYAML []byte
 type Config struct {
 	Jobs   map[string]JobConfig   `yaml:"jobs"`
 	Models map[string]ModelConfig `yaml:"models"`
+	// Compare lists, per job, other models recorded on a slice of the dev
+	// half beside the job's own, so the eval can compare them. They never
+	// run in the worker.
+	Compare map[string][]Variant `yaml:"compare"`
+}
+
+// Variant is another model for a job, with its own settings. The job's
+// prompt and schema stay the same.
+type Variant struct {
+	Model           string `yaml:"model"`
+	Thinking        string `yaml:"thinking"`
+	Effort          string `yaml:"effort"`
+	MaxOutputTokens int    `yaml:"max_output_tokens"`
+}
+
+// WithVariant returns a copy of the config whose job runs on one of its
+// Compare variants, named by model, so every request builder serves the
+// variant unchanged.
+func (c Config) WithVariant(job, model string) (Config, error) {
+	j, ok := c.Jobs[job]
+	if !ok {
+		return Config{}, fmt.Errorf("llm: no job %s in config", job)
+	}
+	for _, v := range c.Compare[job] {
+		if v.Model != model {
+			continue
+		}
+		j.Provider = c.Models[model].Provider
+		j.Model, j.Thinking, j.Effort, j.MaxOutputTokens = v.Model, v.Thinking, v.Effort, v.MaxOutputTokens
+		out := c
+		out.Jobs = maps.Clone(c.Jobs)
+		out.Jobs[job] = j
+		return out, nil
+	}
+	return Config{}, fmt.Errorf("llm: job %s has no compare variant on %s", job, model)
 }
 
 // JobConfig sets one job's model and parameters.
@@ -95,6 +130,25 @@ func ParseConfig(src []byte) (Config, error) {
 			return Config{}, fmt.Errorf("llm: config: job %s needs a prompt and a schema version", name)
 		case j.MaxOutputTokens <= 0:
 			return Config{}, fmt.Errorf("llm: config: job %s needs a positive token cap", name)
+		}
+	}
+	for _, job := range slices.Sorted(maps.Keys(c.Compare)) {
+		j, ok := c.Jobs[job]
+		if !ok {
+			return Config{}, fmt.Errorf("llm: config: compare names unknown job %s", job)
+		}
+		seen := map[string]bool{j.Model: true}
+		for _, v := range c.Compare[job] {
+			_, known := c.Models[v.Model]
+			switch {
+			case !known:
+				return Config{}, fmt.Errorf("llm: config: job %s compares unknown model %s", job, v.Model)
+			case seen[v.Model]:
+				return Config{}, fmt.Errorf("llm: config: job %s compares model %s twice, or against itself", job, v.Model)
+			case v.MaxOutputTokens <= 0:
+				return Config{}, fmt.Errorf("llm: config: job %s's variant %s needs a positive token cap", job, v.Model)
+			}
+			seen[v.Model] = true
 		}
 	}
 	return c, nil

@@ -1,12 +1,15 @@
 package extraction_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"path/filepath"
 	"testing"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
@@ -68,18 +71,36 @@ func smokeCases(t *testing.T) []smokeCase {
 			billNum = b.Number
 		}
 	}
-	var cases []smokeCase
-	for _, c := range []struct{ job, file string }{
-		{jobs.JobPageClassification, "photo-id.pdf"},
-		{jobs.JobLineItems, "hospital-bill.pdf"},
-	} {
-		req, err := jobs.NewRequest(cfg, c.job, []llm.Part{llm.FilePart(llm.MIMEPDF, file(c.file))}, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		cases = append(cases, smokeCase{job: c.job, req: req, packet: p, billNum: billNum})
+	classify, err := jobs.NewRequest(cfg, jobs.JobPageClassification, []llm.Part{llm.FilePart(llm.MIMEPDF, file("photo-id.pdf"))}, 0)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return cases
+	// The bill goes as the pipeline sends it: its pages prepared, merged
+	// into one range, with the range's own page enum in the schema.
+	bill := file("hospital-bill.pdf")
+	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = pdfium.Close() }()
+	pages, err := documents.Prepare(t.Context(), pdfium, bill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(bill)
+	in := jobs.BillInput{
+		Part:       jobs.Part{File: "hospital-bill.pdf", Type: jobs.PageHospitalBill, FirstPage: 1, LastPage: len(pages)},
+		FileSHA256: hex.EncodeToString(sum[:]),
+		Pages:      pages,
+	}
+	extract, err := jobs.LineItemsRequest(t.Context(), cfg, in, 1, len(pages))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return []smokeCase{
+		{job: jobs.JobPageClassification, req: classify, packet: p, billNum: billNum},
+		{job: jobs.JobLineItems, req: extract, packet: p, billNum: billNum},
+	}
 }
 
 // checkAnswer decodes an answer strictly and checks it is the right kind of
