@@ -85,6 +85,23 @@ func (s *CassetteStore) Load(sum RequestSummary, hash string) (Cassette, error) 
 	return c, nil
 }
 
+// Has reports whether a request has a cassette, without loading it: a
+// record run's estimate counts only the requests it would send.
+func (s *CassetteStore) Has(req Request) (bool, error) {
+	hash, err := RequestHash(req)
+	if err != nil {
+		return false, err
+	}
+	_, err = os.Stat(s.path(req.Job, hash))
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, fs.ErrNotExist):
+		return false, nil
+	}
+	return false, err
+}
+
 // Save writes a cassette with LF endings, replacing the file atomically.
 func (s *CassetteStore) Save(c Cassette) error {
 	b, err := json.MarshalIndent(c, "", "  ")
