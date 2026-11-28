@@ -460,6 +460,66 @@ func TestClientModes(t *testing.T) {
 	}
 }
 
+// TestBudgetAndObserve: a budget refuses provider calls once its cap is
+// spent, never a replay; Observe sees each answered call, with latency only
+// for a provider call; Has finds a recorded request.
+func TestBudgetAndObserve(t *testing.T) {
+	ctx := context.Background()
+	cfg := testConfig(t)
+	free := int64(0)
+	price := int64(1_000_000) // a dollar a million tokens
+	m := cfg.Models["gemini-4-hydrogen"]
+	p := *m.Prices
+	p.Input, p.Output = &price, &free
+	m.Prices = &p
+	cfg.Models["gemini-4-hydrogen"] = m
+	lim, _ := NewLimiter(cfg.Limits(), "")
+	store := NewCassetteStore(t.TempDir())
+	fake := &fakeProvider{resp: Response{Output: "{}", Stop: StopEnd, Usage: Usage{InputTokens: 600}}}
+	if _, err := NewBudget(0); err == nil {
+		t.Error("a zero budget: no error")
+	}
+	budget, _ := NewBudget(1000) // 1000 micros: two calls of 600 tokens reach it
+	var seen []CallRecord
+	tick := time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC)
+	now := func() time.Time { tick = tick.Add(time.Second); return tick }
+	rec, err := NewClient(Options{Mode: ModeRecord, Provider: fake, Cassettes: store, Limiter: lim, Config: cfg,
+		Budget: budget, Now: now, Observe: func(c CallRecord) { seen = append(seen, c) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reqs := make([]Request, 3)
+	for i := range reqs {
+		reqs[i] = pinnedRequest()
+		reqs[i].Sample = i
+	}
+	if has, err := store.Has(reqs[0]); err != nil || has {
+		t.Fatalf("Has before recording: %v, %v", has, err)
+	}
+	for i := range 2 {
+		if _, err := rec.Call(ctx, reqs[i]); err != nil {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	if budget.Spent() != 1200 {
+		t.Errorf("spent %d, want 1200", budget.Spent())
+	}
+	if _, err := rec.Call(ctx, reqs[2]); !errors.Is(err, ErrBudgetSpent) || fake.calls != 2 {
+		t.Errorf("third call: %v after %d provider calls", err, fake.calls)
+	}
+	// A recorded request still replays: it costs nothing more.
+	if res, err := rec.Call(ctx, reqs[0]); err != nil || !res.Replayed {
+		t.Errorf("replay over the cap: %+v, %v", res, err)
+	}
+	if has, err := store.Has(reqs[0]); err != nil || !has {
+		t.Errorf("Has after recording: %v, %v", has, err)
+	}
+	if len(seen) != 3 || seen[0].Replayed || seen[0].Elapsed != time.Second || seen[0].CostMicros != 600 ||
+		seen[0].Job != "line_items" || seen[0].Model != "gemini-4-hydrogen" || !seen[2].Replayed || seen[2].Elapsed != 0 {
+		t.Errorf("observed %+v", seen)
+	}
+}
+
 func TestCassetteTampering(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

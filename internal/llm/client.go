@@ -51,6 +51,10 @@ type Options struct {
 	// Rerecord names jobs whose cassettes a record run replaces on purpose.
 	Rerecord []string
 	Now      func() time.Time
+	// Budget, if set, refuses provider calls once its cap is spent.
+	Budget *Budget
+	// Observe, if set, sees every answered call, replayed or not.
+	Observe func(CallRecord)
 }
 
 // Client makes model calls in one mode.
@@ -101,7 +105,9 @@ func (c *Client) Call(ctx context.Context, req Request) (Result, error) {
 		cas, err := c.o.Cassettes.Load(sum, hash)
 		switch {
 		case err == nil:
-			return Result{Response: cas.Response(), Hash: hash, CostMicros: cas.CostMicros, Replayed: true}, nil
+			res := Result{Response: cas.Response(), Hash: hash, CostMicros: cas.CostMicros, Replayed: true}
+			c.observe(req, res, 0)
+			return res, nil
 		case !errors.Is(err, ErrCassetteMiss) || c.o.Mode == ModeReplay:
 			return Result{}, err
 		}
@@ -117,11 +123,18 @@ func (c *Client) Call(ctx context.Context, req Request) (Result, error) {
 	if !ok || model.Prices == nil {
 		return Result{}, fmt.Errorf("llm: no prices configured for model %s", req.Model)
 	}
+	if c.o.Budget != nil {
+		if err := c.o.Budget.allow(); err != nil {
+			return Result{}, err
+		}
+	}
 	ticket, err := c.o.Limiter.Acquire(ctx, req.Model, EstimateInputTokens(req))
 	if err != nil {
 		return Result{}, err
 	}
+	start := c.o.Now()
 	resp, err := p.Generate(ctx, req)
+	elapsed := c.o.Now().Sub(start)
 	if err != nil {
 		return Result{}, fmt.Errorf("llm: %s job %s, request %s: %w", req.Model, req.Job, hash, err)
 	}
@@ -129,6 +142,9 @@ func (c *Client) Call(ctx context.Context, req Request) (Result, error) {
 	cost, err := model.Prices.Cost(resp.Usage, false)
 	if err != nil {
 		return Result{}, err
+	}
+	if c.o.Budget != nil {
+		c.o.Budget.add(cost)
 	}
 	res := Result{Response: resp, Hash: hash, CostMicros: cost}
 	if c.o.Mode == ModeRecord {
@@ -142,7 +158,18 @@ func (c *Client) Call(ctx context.Context, req Request) (Result, error) {
 			return Result{}, err
 		}
 	}
+	c.observe(req, res, elapsed)
 	return res, nil
+}
+
+func (c *Client) observe(req Request, res Result, elapsed time.Duration) {
+	if c.o.Observe == nil {
+		return
+	}
+	c.o.Observe(CallRecord{
+		Job: req.Job, Model: req.Model, Hash: res.Hash, Usage: res.Usage,
+		CostMicros: res.CostMicros, Replayed: res.Replayed, Elapsed: elapsed,
+	})
 }
 
 // BuildRequest assembles a job's request from config: its provider, model,

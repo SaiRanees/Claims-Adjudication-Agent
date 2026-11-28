@@ -39,6 +39,21 @@ func TestRupees(t *testing.T) {
 	}
 }
 
+func TestParseUSD(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want int64
+	}{
+		{"10", 10_000_000}, {"2.5", 2_500_000}, {"0.000001", 1}, {"1.123456", 1_123_456},
+		{"0", -1}, {"", -1}, {"1.1234567", -1}, {"-2", -1}, {"+2", -1}, {"1e3", -1}, {"2.-5", -1}, {"1000001", -1},
+	} {
+		got, err := parseUSD(tc.in)
+		if (tc.want < 0) != (err != nil) || (err == nil && got != tc.want) {
+			t.Errorf("parseUSD(%q) = %d, %v; want %d", tc.in, got, err, tc.want)
+		}
+	}
+}
+
 func TestPercentText(t *testing.T) {
 	tests := []struct {
 		bp   money.BasisPoints
@@ -65,6 +80,16 @@ func TestRunUsage(t *testing.T) {
 		{[]string{"explain", "a.yaml", "b.yaml"}, exitUsage},
 		{[]string{"help"}, exitOK},
 		{[]string{"explain", filepath.Join("testdata", "no-such-case.yaml")}, exitFail},
+		// Refused before anything renders or calls a model.
+		{[]string{"extraction", "--half", "test"}, exitUsage},
+		{[]string{"extraction", "--half", "test", "--release"}, exitUsage},
+		{[]string{"extraction", "--half", "test", "--release", "--mode", "record"}, exitUsage},
+		{[]string{"extraction", "--half", "both"}, exitUsage},
+		{[]string{"extraction", "--mode", "batch"}, exitUsage},
+		{[]string{"extraction", "--check", "--mode", "live"}, exitUsage},
+		{[]string{"extraction", "--max-usd", "0"}, exitUsage},
+		{[]string{"extraction", "--max-usd", "-1"}, exitUsage},
+		{[]string{"extraction", "stray"}, exitUsage},
 	}
 	for _, tt := range tests {
 		var out, errOut bytes.Buffer
