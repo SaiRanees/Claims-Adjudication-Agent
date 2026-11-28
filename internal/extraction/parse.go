@@ -307,9 +307,10 @@ func NormalizeDescription(s string) Description {
 // mark: the one way code names a figure back to the model, in a totals
 // re-extraction.
 func FormatPaise(p int64) string {
-	sign, u := "", uint64(p)
+	// Divide before negating, so even MinInt64 is exact.
+	sign, rupees, paise := "", p/100, p%100
 	if p < 0 {
-		sign, u = "-", -u // two's complement: exact even for MinInt64
+		sign, rupees, paise = "-", -rupees, -paise
 	}
-	return fmt.Sprintf("%s%d.%02d", sign, u/100, u%100)
+	return fmt.Sprintf("%s%d.%02d", sign, rupees, paise)
 }

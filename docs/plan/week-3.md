@@ -209,19 +209,20 @@ Done when classification and grouping run on the dev half, recorded once and rep
 
 ## Session 7: line-item extraction and its checks
 
-- [ ] Each hospital or pharmacy bill is extracted in ranges of up to four pages, one PDF per call, merged by pdfcpu. A line's page is a number within the PDF sent, from an enum of that PDF's pages in the request's schema, and code maps it to the file's page, so the model never handles the file's page numbers.
-- [ ] The schema, `line_items.v1` ([ADR 0015](../adr/0015-model-copies-printed-values-code-converts.md)), holds everything as printed, or null, with every property required.
+- [x] Each hospital or pharmacy bill is extracted in ranges of up to four pages, one PDF per call, merged by pdfcpu. A line's page is a number within the PDF sent, from an enum of that PDF's pages in the request's schema, and code maps it to the file's page, so the model never handles the file's page numbers.
+- [x] The schema, `line_items.v1` ([ADR 0015](../adr/0015-model-copies-printed-values-code-converts.md)), holds everything as printed, or null, with every property required.
   - The bill: its number, date, patient name, hospital name and totals (gross, discount, net), plus a list for instruction-like text.
   - Each line: page, service date, description, quantity, unit price and amount.
   - Lines are charges only. Subtotals, "carried forward" rows and payments are left out, and discounts go in the totals.
-- [ ] Code parses what was printed, as ADR 0015 sets out: amounts into `int64` paise with overflow checks, dates day first with a two-digit year within a year of the admission, quantities into whole numbers (a fraction is kept as printed and flagged), and descriptions NFC-normalized, stripped of control characters and capped at 200 characters, with the cut recorded. The parsers get table tests and fuzz tests near the `int64` limits.
-- [ ] Checks on every line and bill, each recorded with its result:
+- [x] Code parses what was printed, as ADR 0015 sets out: amounts into `int64` paise with overflow checks, dates day first with a two-digit year within a year of the admission, quantities into whole numbers (a fraction is kept as printed and flagged), and descriptions NFC-normalized, stripped of control characters and capped at 200 characters, with the cut recorded. The parsers get table tests and fuzz tests near the `int64` limits.
+- [x] Checks on every line and bill, each recorded with its result:
   - Grounding: each amount and unit price must equal, as a parsed value, a number in that page's text, so `1,23,456.00` matches `123456`. A page with no text layer can't be grounded yet; week 4 adds two-pass agreement.
   - Arithmetic: quantity times unit price must equal the amount, exactly.
   - Totals: once a bill's ranges are stitched in page order, its lines must add up to the gross, and gross less discount to the net. The totals come from the range that holds the bill's last page, and two ranges printing different totals is a failure.
-- [ ] A schema failure gets one re-ask that carries the validation error. A totals mismatch gets one re-extraction of that bill, naming both figures. Each is a new request with its own hash. A second failure marks the step failed or flags the lines, keeping both figures.
-- [ ] A `max_tokens` stop splits the page range in half and tries again, down to one page, instead of raising the cap.
-- [ ] Iterate on the prompt with five dev packets, then record the dev half once. At `gemini-4-hydrogen`'s 20 requests a day that takes several days, so the recording is resumed each day until no cassette is missing; session 8 can start on the packets already recorded.
+- [x] A schema failure gets one re-ask that carries the validation error. A totals mismatch gets one re-extraction of that bill, naming both figures. Each is a new request with its own hash. A second failure marks the step failed or flags the lines, keeping both figures.
+- [x] A `max_tokens` stop splits the page range in half and tries again, down to one page, instead of raising the cap.
+- [x] Iterate on the prompt with five dev packets, then record the dev half once. At `gemini-4-hydrogen`'s 20 requests a day that takes several days, so the recording is resumed each day until no cassette is missing; session 8 can start on the packets already recorded.
+  - 28 November: line items moved to `gemini-3.5-flash-lite` (500 a day, [ADR 0016's addendum](../adr/0016-gemini-free-tier-for-development.md)), which recorded all 84 dev-half bills in one day. `gemini-4-hydrogen` is recorded on the first 10 bills for comparison: 8 are done, and 2 answered 503 and wait for the next `go run ./cmd/dev record-lines` (`pendingLineItems`).
 
 Done when extraction and its checks run on the dev half, recorded once and replayed in tests, the parsers' fuzz tests run clean, and `go run ./cmd/dev check` passes.
 

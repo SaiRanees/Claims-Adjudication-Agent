@@ -376,8 +376,14 @@ func arithmetic(i int, l ExtractedLine) Check {
 		c.Outcome, c.Detail = NotChecked, "the line doesn't print quantity, unit price and amount"
 		return c
 	}
-	lhsHi, lhsLo := bits.Mul64(uint64(l.Quantity.Units), uint64(l.UnitPrice.Paise))
-	rhsHi, rhsLo := uint64(0), uint64(l.Amount.Paise)
+	units, price, amount := l.Quantity.Units, l.UnitPrice.Paise, l.Amount.Paise
+	if units < 0 || price < 0 || amount < 0 {
+		// The parsers never return a negative; this guards the conversions.
+		c.Outcome, c.Detail = Fail, "a negative value"
+		return c
+	}
+	lhsHi, lhsLo := bits.Mul64(uint64(units), uint64(price))
+	rhsHi, rhsLo := uint64(0), uint64(amount)
 	for range l.Quantity.Scale {
 		hi, lo := bits.Mul64(rhsLo, 10)
 		rhsHi, rhsLo = rhsHi*10+hi, lo
