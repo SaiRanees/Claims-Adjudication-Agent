@@ -47,9 +47,11 @@ type BillHeader struct {
 	NetTotal     *string `json:"net_total"`
 }
 
-// Line is one charge as printed. Page counts within the PDF sent, from 1.
+// Line is one charge as printed. Page is a page of the PDF sent, from 1,
+// one of the request's own enum (LineItemsSchema); code maps it to the
+// file's page.
 type Line struct {
-	Page        int     `json:"page"`
+	Page        string  `json:"page"`
 	ServiceDate *string `json:"service_date"`
 	Description string  `json:"description"`
 	Quantity    *string `json:"quantity"`

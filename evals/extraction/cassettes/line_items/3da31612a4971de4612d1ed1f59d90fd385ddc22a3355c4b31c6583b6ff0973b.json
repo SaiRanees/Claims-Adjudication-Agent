@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "3da31612a4971de4612d1ed1f59d90fd385ddc22a3355c4b31c6583b6ff0973b",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "cf93628723778bbd4e249d16219de9dfd7bf8bb0bf6d7b50de63ee821ff97b27",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"14-Apr-2025\",\n    \"bill_number\": \"SYN-IP-203401\",\n    \"discount\": null,\n    \"gross_total\": \"Rs. 46,100.00\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"Rs. 46,100.00\",\n    \"patient_name\": \"Farhan Lobo\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"2,200.00\",\n      \"description\": \"Road Ambulance Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"2,200.00\"\n    },\n    {\n      \"amount\": \"1,000.00\",\n      \"description\": \"Emergency Room Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"7,000.00\",\n      \"description\": \"Room Rent - Twin Sharing\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"3,500.00\"\n    },\n    {\n      \"amount\": \"1,600.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"600.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"18,000.00\",\n      \"description\": \"Surgeon Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13-Apr-2025\",\n      \"unit_price\": \"18,000.00\"\n    },\n    {\n      \"amount\": \"4,500.00\",\n      \"description\": \"Anaesthetist Fees\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13-Apr-2025\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"Operation Theatre Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13-Apr-2025\",\n      \"unit_price\": \"8,000.00\"\n    },\n    {\n      \"amount\": \"1,600.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"650.00\",\n      \"description\": \"X-Ray of the Injured Part\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"650.00\"\n    },\n    {\n      \"amount\": \"450.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"500.00\",\n      \"description\": \"DISCHARGE PROCEDURE CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12-Apr-2025\",\n      \"unit_price\": \"500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 1121,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:59:29Z"
+}

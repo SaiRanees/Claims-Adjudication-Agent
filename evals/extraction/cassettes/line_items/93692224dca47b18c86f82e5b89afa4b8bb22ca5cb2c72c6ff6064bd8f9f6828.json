@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "93692224dca47b18c86f82e5b89afa4b8bb22ca5cb2c72c6ff6064bd8f9f6828",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "a5f549d6bf3efc408d643ab4e61d66363e4ef94d3c00dcb1d577bb78ee16bc4c",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"02/03/2026\",\n    \"bill_number\": \"SYN-IP-004601\",\n    \"discount\": null,\n    \"gross_total\": \"₹34,000.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹34,000.00\",\n    \"patient_name\": \"Harish Nambiar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"4,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/03/2026\",\n      \"unit_price\": \"4,000.00\"\n    },\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/03/2026\",\n      \"unit_price\": \"30,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 315,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:59:20Z"
+}

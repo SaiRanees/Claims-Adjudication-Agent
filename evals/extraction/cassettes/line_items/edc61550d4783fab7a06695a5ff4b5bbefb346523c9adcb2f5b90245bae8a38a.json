@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "edc61550d4783fab7a06695a5ff4b5bbefb346523c9adcb2f5b90245bae8a38a",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "dde3f0d1a98285fd8f0d72926c8596d2a66aebc485230f396026a7f4598f840c",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"11/12/2025\",\n    \"bill_number\": \"SYN-PH-201101\",\n    \"discount\": null,\n    \"gross_total\": \"₹4,738.00\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"₹4,738.00\",\n    \"patient_name\": \"Gauri Hegde\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"4,350.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/12/2025\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"294.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/12/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"78.00\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"12\",\n      \"service_date\": \"09/12/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"16.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/12/2025\",\n      \"unit_price\": \"16.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 478,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:03:18Z"
+}

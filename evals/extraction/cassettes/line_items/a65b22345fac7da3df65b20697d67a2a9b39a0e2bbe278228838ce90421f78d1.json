@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "a65b22345fac7da3df65b20697d67a2a9b39a0e2bbe278228838ce90421f78d1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "3039c5032ae71c62a9e8a8e628c6c0fa52a4411aa2b08a13e5bef6d937b57105",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"10/07/2026\",\n    \"bill_number\": \"SYN-PH-200701\",\n    \"discount\": null,\n    \"gross_total\": \"₹2,667.10\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"₹2,667.10\",\n    \"patient_name\": \"Deepika Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"39.00\",\n      \"description\": \"IV Fluid Dextrose Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/07/2026\",\n      \"unit_price\": \"39.00\"\n    },\n    {\n      \"amount\": \"156.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"06/07/2026\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"6.30\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"07/07/2026\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"16.80\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"14\",\n      \"service_date\": \"08/07/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"365.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/07/2026\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09/07/2026\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"124.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09/07/2026\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/07/2026\",\n      \"unit_price\": \"590.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 826,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:58Z"
+}

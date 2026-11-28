@@ -28,7 +28,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "page": {"type": "integer"},
+          "page": {"type": "string", "enum": ["1"]},
           "service_date": {"type": ["string", "null"]},
           "description": {"type": "string"},
           "quantity": {"type": ["string", "null"]},

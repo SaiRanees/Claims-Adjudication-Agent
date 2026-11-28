@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "bd5a12e9b74823c9c6aa746408df78be28770532b8fbc6bc4c68d3a3def251fc",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "ee93f6a2e3ae45844a49c264df7238aa1f92ca9daede843eb353c23ede35ce47",
+          "pages": [
+            8
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04/12/2025\",\n    \"bill_number\": \"SYN-PH-202701\",\n    \"discount\": null,\n    \"gross_total\": \"₹2,464.00\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"₹2,464.00\",\n    \"patient_name\": \"Bhavana Iyengar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"37.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"30/11/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"32.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"30/11/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"385.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/12/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"970.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"01/12/2025\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"95.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/12/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"99.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"01/12/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"208.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"01/12/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"6.00\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"01/12/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"47.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"02/12/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"350.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02/12/2025\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"234.00\",\n      \"description\": \"IV Fluid Dextrose Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"02/12/2025\",\n      \"unit_price\": \"39.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 1071,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:00:47Z"
+}

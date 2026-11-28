@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "e51123e5ca5c65c62ac479a9ba9eb5e808ea33d9ca669554aeb973b0103f2129",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "0a48cd2696b63cf8912caba0af997b216dff170e0d659bff02c5c87fbf5a4919",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"24/03/2026\",\n    \"bill_number\": \"SYN-PH-204701\",\n    \"discount\": null,\n    \"gross_total\": \"₹16,150.70\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"₹16,150.70\",\n    \"patient_name\": \"Madhavi Gill\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"14.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"11/03/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"71.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"12/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"330.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12/03/2026\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"21.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"12/03/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"68.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"10.80\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"14/03/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"165.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14/03/2026\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"18.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14/03/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"280.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"330.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"137.00\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"16/03/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16/03/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17/03/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17/03/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"45.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"17/03/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"91.00\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"14\",\n      \"service_date\": \"18/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"26.00\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"18/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"19/03/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"14.40\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"12\",\n      \"service_date\": \"19/03/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"6.00\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"20/03/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"55.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"20/03/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"140.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"21/03/2026\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"21/03/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"274.00\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"22/03/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"8\",\n      \"service_date\": \"22/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"71.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"11\",\n      \"service_date\": \"23/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"23/03/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"92.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"23/03/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"23/03/2026\",\n      \"unit_price\": \"485.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 2702,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:12Z"
+}

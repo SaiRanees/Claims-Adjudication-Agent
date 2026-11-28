@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "98b1ede17dd52c64f2bc6c274e235958ddb996a5919f044ba0a3a3b89526a985",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b5ae9ccbf4bc55921181da9c94a795ad8bf8df6ee2c0562346aeffc9d9d9cd5f",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04-May-2026\",\n    \"bill_number\": \"SYN-IP-202801\",\n    \"discount\": null,\n    \"gross_total\": \"Rs. 77,050.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"Rs. 77,050.00\",\n    \"patient_name\": \"Bharat Iyengar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"ICU Bed Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"28-Apr-2026\",\n      \"unit_price\": \"7,500.00\"\n    },\n    {\n      \"amount\": \"6,000.00\",\n      \"description\": \"Intensivist Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"28-Apr-2026\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"Equipment Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"28-Apr-2026\",\n      \"unit_price\": \"2,000.00\"\n    },\n    {\n      \"amount\": \"9,000.00\",\n      \"description\": \"Room Rent - Semi Private\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"02-May-2026\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"1,600.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"02-May-2026\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"7,200.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"28-Apr-2026\",\n      \"unit_price\": \"1,200.00\"\n    },\n    {\n      \"amount\": \"3,500.00\",\n      \"description\": \"CT Brain Plain\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"29-Apr-2026\",\n      \"unit_price\": \"3,500.00\"\n    },\n    {\n      \"amount\": \"7,500.00\",\n      \"description\": \"MRI Brain\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30-Apr-2026\",\n      \"unit_price\": \"7,500.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"ECG\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28-Apr-2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"2D Echocardiography\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28-Apr-2026\",\n      \"unit_price\": \"2,500.00\"\n    },\n    {\n      \"amount\": \"950.00\",\n      \"description\": \"Coagulation Profile\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01-May-2026\",\n      \"unit_price\": \"950.00\"\n    },\n    {\n      \"amount\": \"500.00\",\n      \"description\": \"DISCHARGE PROCEDURE CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02-May-2026\",\n      \"unit_price\": \"500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 1119,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:08Z"
+}

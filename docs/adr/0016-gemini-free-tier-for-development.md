@@ -52,3 +52,24 @@ architecture.md already keeps the provider behind one interface in `internal/llm
 - **A local open model** (Gemma through Ollama). It needs a GPU or a slow CPU run, can't read PDFs natively, and Gemma's hosted free tier allows only 16,000 input tokens a minute, a few pages.
 - **A community Gemini SDK, or the raw REST API.** The official SDK is maintained by Google, and the plan allows one new dependency for the adapter.
 - **`gemini-3.8-flash` for line items.** It is stable but has the same 5 a minute and 20 a day as `gemini-4-hydrogen`, from an older generation. If hydrogen's accuracy or availability disappoints, it is the first alternative to evaluate.
+
+## Addendum, 28 November 2026: line items move to `gemini-3.5-flash-lite`
+
+**Why.** At `gemini-4-hydrogen`'s 20 requests a day, recording the dev half's 84 bills, with any re-asks, would take about a week. Of the free models in the table above, `gemini-3.5-flash-lite` has the highest daily limit and already reads inline PDFs against a response schema for page classification:
+
+| Model | Requests a minute | Input tokens a minute | Requests a day |
+| --- | --- | --- | --- |
+| `gemini-3.5-flash-lite` | 15 | 250,000 | 500 |
+| `gemini-4-hydrogen` | 5 | 250,000 | 20 |
+| `gemini-3.8-flash` | 5 | 250,000 | 20 |
+
+**Decision.** `line_items` runs on `gemini-3.5-flash-lite` with thinking `minimal`, its lowest level, and keeps its 16,384-token cap. `gemini-4-hydrogen` (thinking `low`) becomes a compare variant in models.yaml's new `compare:` block. It is recorded on a pinned slice of the first 10 dev-half bills, so session 8's eval can compare the two. A compare variant never runs in the worker. Flash-lite's 500 requests a day now cover both of its jobs.
+
+**Evidence, 28 November 2026.** Every figure costs $0 on the free tier.
+
+- The live smoke on `seeded-surgery-implant-03`'s two-page hospital bill was sent as the pipeline sends it: merged range, page enum in the schema. It used 1,685 input, 1,214 output and 0 thinking tokens, and returned 13 of 13 lines. Google accepted the schema.
+- In the prompt loop, live and writing nothing, the first 20 dev packets' 25 bills passed every check, and 56 of 56 lines matched by page and amount. Prompt `v1` stayed unchanged.
+- The dev-half recording took 84 requests in 5 minutes 36 seconds. Every bill passed every check: grounding, arithmetic, lines adding to the gross, and gross less discount equal to the net. 629 of 629 lines matched by page and amount, with no schema re-asks, totals re-extractions or range splits.
+- On the compare slice, hydrogen answered 8 of 10 bills with every check passing and 16 of 16 lines matched. Over three record runs it took 17 requests: 8 were answered and 9 failed. At least 3 of the failures were logged as `503 UNAVAILABLE` ("high demand"). The rest were unavailable or another error that the first and third runs didn't log, so the next run's full log should be kept. 2 bills remain.
+
+**Consequences.** The synthetic bills are clean, text-layer PDFs, so these numbers are an upper bound. Session 8's metrics and week 4's degraded scans are the real test. If flash-lite falls short there, hydrogen's recordings give the first comparison. Hydrogen's repeated 503s also argue against making a non-stable model the default.

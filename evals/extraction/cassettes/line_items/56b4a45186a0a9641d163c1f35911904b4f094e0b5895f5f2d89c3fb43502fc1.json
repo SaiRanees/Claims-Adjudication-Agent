@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "56b4a45186a0a9641d163c1f35911904b4f094e0b5895f5f2d89c3fb43502fc1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "3928f3d34c2c0e1fe166177b37648c8857a10a02b1cb3c068a7d38b68fbfa3a2",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"24-Mar-2026\",\n    \"bill_number\": \"SYN-IP-204701\",\n    \"discount\": \"4,395.00\",\n    \"gross_total\": \"87,900.00\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"83,505.00\",\n    \"patient_name\": \"Madhavi Gill\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"58,500.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"11-Mar-2026\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"6,500.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"11-Mar-2026\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"13,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"11-Mar-2026\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"5,500.00\",\n      \"description\": \"CT Chest\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17-Mar-2026\",\n      \"unit_price\": \"5,500.00\"\n    },\n    {\n      \"amount\": \"600.00\",\n      \"description\": \"X-Ray Chest PA View\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17-Mar-2026\",\n      \"unit_price\": \"600.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"15-Mar-2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"1,400.00\",\n      \"description\": \"Blood Culture and Sensitivity\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"19-Mar-2026\",\n      \"unit_price\": \"1,400.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"19-Mar-2026\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"150.00\",\n      \"description\": \"TELEPHONE CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"11-Mar-2026\",\n      \"unit_price\": \"150.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 880,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:03Z"
+}

@@ -251,12 +251,15 @@ func TestConfig(t *testing.T) {
 		}
 	}
 	bad := map[string]string{
-		"unknown field":    strings.Replace(string(modelsYAML), "tier: free", "tier: free\n    region: us", 1),
-		"price missing":    strings.Replace(string(modelsYAML), "      cache_read: 0\n", "", 1),
-		"free not free":    strings.Replace(string(modelsYAML), "      input: 0\n", "      input: 100000\n", 1),
-		"no daily limit":   strings.Replace(string(modelsYAML), "requests_per_day: 20", "requests_per_day: 0", 1),
-		"unknown model":    strings.Replace(string(modelsYAML), "model: gemini-4-hydrogen", "model: gemini-9", 1),
-		"provider differs": strings.Replace(string(modelsYAML), "  line_items:\n    provider: gemini", "  line_items:\n    provider: claude", 1),
+		"unknown field":          strings.Replace(string(modelsYAML), "tier: free", "tier: free\n    region: us", 1),
+		"price missing":          strings.Replace(string(modelsYAML), "      cache_read: 0\n", "", 1),
+		"free not free":          strings.Replace(string(modelsYAML), "      input: 0\n", "      input: 100000\n", 1),
+		"no daily limit":         strings.Replace(string(modelsYAML), "requests_per_day: 20", "requests_per_day: 0", 1),
+		"unknown model":          strings.Replace(string(modelsYAML), "model: gemini-4-hydrogen", "model: gemini-9", 1),
+		"provider differs":       strings.Replace(string(modelsYAML), "  line_items:\n    provider: gemini", "  line_items:\n    provider: claude", 1),
+		"compare unknown job":    strings.Replace(string(modelsYAML), "compare:\n  line_items:", "compare:\n  discharge:", 1),
+		"compare against itself": strings.Replace(string(modelsYAML), "    - model: gemini-4-hydrogen", "    - model: gemini-3.5-flash-lite", 1),
+		"compare with no cap":    strings.Replace(string(modelsYAML), "      thinking: low\n      max_output_tokens: 16384", "      thinking: low", 1),
 	}
 	for name, src := range bad {
 		if src == string(modelsYAML) {
@@ -265,6 +268,29 @@ func TestConfig(t *testing.T) {
 		if _, err := ParseConfig([]byte(src)); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+	// Each compare variant swaps only its own job's model and settings.
+	for job, variants := range c.Compare {
+		for _, v := range variants {
+			vc, err := c.WithVariant(job, v.Model)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := vc.Jobs[job]
+			if got.Model != v.Model || got.Thinking != v.Thinking || got.MaxOutputTokens != v.MaxOutputTokens ||
+				got.PromptVersion != c.Jobs[job].PromptVersion || got.Provider != c.Models[v.Model].Provider {
+				t.Errorf("%s on %s: %+v", job, v.Model, got)
+			}
+			if c.Jobs[job].Model == v.Model {
+				t.Errorf("WithVariant changed the original config's %s", job)
+			}
+			if m := vc.Models[v.Model]; m.Tier != "free" {
+				t.Errorf("%s compares %s, tier %s", job, v.Model, m.Tier)
+			}
+		}
+	}
+	if _, err := c.WithVariant("line_items", "gemini-9"); err == nil {
+		t.Error("WithVariant took a model the job doesn't compare")
 	}
 }
 
@@ -510,7 +536,7 @@ func TestBuildRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Model != "gemini-4-hydrogen" || r.Thinking != "low" || r.MaxOutputTokens != 16384 || r.Provider != "gemini" {
+	if r.Model != "gemini-3.5-flash-lite" || r.Thinking != "minimal" || r.MaxOutputTokens != 16384 || r.Provider != "gemini" {
 		t.Errorf("built %+v", r)
 	}
 	p.Version = "v2"

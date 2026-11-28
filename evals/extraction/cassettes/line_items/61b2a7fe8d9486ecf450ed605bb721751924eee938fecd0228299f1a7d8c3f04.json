@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "61b2a7fe8d9486ecf450ed605bb721751924eee938fecd0228299f1a7d8c3f04",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "3f8a4af0fd5ef2bdd59ecf757bbf9ca62646b1e54fbeba1839e261db884b7979",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"25-Sep-2025\",\n    \"bill_number\": \"SYN-IP-204401\",\n    \"discount\": null,\n    \"gross_total\": \"1,16,050.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"1,16,050.00\",\n    \"patient_name\": \"Kunal Chatterjee\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"67,500.00\",\n      \"description\": \"Room Rent - Deluxe Single\",\n      \"page\": \"1\",\n      \"quantity\": \"15\",\n      \"service_date\": \"10-Sep-2025\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"15\",\n      \"service_date\": \"10-Sep-2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"22,500.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"15\",\n      \"service_date\": \"10-Sep-2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"1,800.00\",\n      \"description\": \"Ultrasound Abdomen\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22-Sep-2025\",\n      \"unit_price\": \"1,800.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15-Sep-2025\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"24-Sep-2025\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"6,500.00\",\n      \"description\": \"CT Abdomen with Contrast\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16-Sep-2025\",\n      \"unit_price\": \"6,500.00\"\n    },\n    {\n      \"amount\": \"950.00\",\n      \"description\": \"Coagulation Profile\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"18-Sep-2025\",\n      \"unit_price\": \"950.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17-Sep-2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Physiotherapy Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"10-Sep-2025\",\n      \"unit_price\": \"500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 958,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:45Z"
+}

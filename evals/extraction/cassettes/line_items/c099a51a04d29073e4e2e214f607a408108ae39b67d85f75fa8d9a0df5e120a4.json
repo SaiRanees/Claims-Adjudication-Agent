@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "c099a51a04d29073e4e2e214f607a408108ae39b67d85f75fa8d9a0df5e120a4",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-4-hydrogen",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "low",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "f0177f325518b7c07a7a57ce4f05343f7dc0bb9a5f56e168cafd83f7f4b50980",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"11/12/2025\",\n    \"bill_number\": \"SYN-IP-001301\",\n    \"discount\": null,\n    \"gross_total\": \"₹37,000.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"₹37,000.00\",\n    \"patient_name\": \"Meera Pillai\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"Room Rent - Twin Sharing\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"08/12/2025\",\n      \"unit_price\": \"6,000.00\"\n    },\n    {\n      \"amount\": \"7,000.00\",\n      \"description\": \"X-Ray Chest PA View\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/12/2025\",\n      \"unit_price\": \"7,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2118,
+    "cached_input_tokens": 0,
+    "output_tokens": 328,
+    "thinking_tokens": 335
+  },
+  "model_version": "gemini-4-hydrogen",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:04:54Z"
+}

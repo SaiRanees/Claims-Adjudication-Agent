@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "941d58ec224b5ccdbf80b6de1e7d25c5d707215f5f6a3b991e5675de0c10577e",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "322189ef5a0cfa6ed5bb5d19d6497086bae17074d825b463b0dac192f20ecccc",
+          "pages": [
+            6,
+            7
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"21/11/2025\",\n    \"bill_number\": \"SYN-IP-200301\",\n    \"discount\": null,\n    \"gross_total\": \"₹25,450.00\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"₹25,450.00\",\n    \"patient_name\": \"Bhavana Bhosale\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"17/11/2025\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"3,600.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"17/11/2025\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"3,200.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"17/11/2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"20/11/2025\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20/11/2025\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17/11/2025\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17/11/2025\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"18/11/2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"2,000.00\",\n      \"description\": \"Physiotherapy Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"17/11/2025\",\n      \"unit_price\": \"500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 876,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:29Z"
+}

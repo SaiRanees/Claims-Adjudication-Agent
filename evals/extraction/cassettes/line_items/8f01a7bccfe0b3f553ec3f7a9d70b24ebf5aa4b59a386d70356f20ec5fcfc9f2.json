@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "8f01a7bccfe0b3f553ec3f7a9d70b24ebf5aa4b59a386d70356f20ec5fcfc9f2",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-4-hydrogen",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "low",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "31fa86db2925fb00b89d440509a284d97427ccab3540c3b792bcd193c1f9ee71",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\"bill\": {\"bill_date\": \"14/01/2026\", \"bill_number\": \"SYN-IP-000701\", \"discount\": null, \"gross_total\": \"₹68,000.00\", \"hospital_name\": \"Tarangpur City Hospital\", \"net_total\": \"₹68,000.00\", \"patient_name\": \"Nisha Varkey\"}, \"instruction_like_text\": [], \"lines\": [{\"amount\": \"8,000.00\", \"description\": \"Ward Charges - General Ward\", \"page\": \"1\", \"quantity\": \"2\", \"service_date\": \"12/01/2026\", \"unit_price\": \"4,000.00\"}, {\"amount\": \"60,000.00\", \"description\": \"Surgeon Fees\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"13/01/2026\", \"unit_price\": \"60,000.00\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2113,
+    "cached_input_tokens": 0,
+    "output_tokens": 261,
+    "thinking_tokens": 376
+  },
+  "model_version": "gemini-4-hydrogen",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:03:49Z"
+}

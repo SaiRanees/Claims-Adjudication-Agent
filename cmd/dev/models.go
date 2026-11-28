@@ -31,6 +31,23 @@ var recordPagesRun = []string{
 	"./evals/extraction/",
 }
 
+// recordLinesRun records line-item extraction on the dev half, the job's
+// model on every bill and each compare variant on the first ten, calling
+// only for requests without a cassette. No timeout, as for record-pages.
+var recordLinesRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordLineItems$",
+	"./evals/extraction/",
+}
+
+// recordLines runs the line-item record with the key from .env.
+func recordLines(ctx context.Context, _ []string) error {
+	if err := useModelKey(); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", recordLinesRun...)
+}
+
 // recordPages runs the classification record with the key from .env.
 func recordPages(ctx context.Context, _ []string) error {
 	if err := useModelKey(); err != nil {

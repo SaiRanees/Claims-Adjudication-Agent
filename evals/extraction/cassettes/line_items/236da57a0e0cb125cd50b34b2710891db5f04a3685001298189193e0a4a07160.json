@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "236da57a0e0cb125cd50b34b2710891db5f04a3685001298189193e0a4a07160",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "7ab0e7dcf8b82ac487800cfa14d932d468d5b41a51a1ad57b168657586c3912e",
+          "pages": [
+            3,
+            4
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"13/10/2025\",\n    \"bill_number\": \"SYN-PH-204601\",\n    \"discount\": null,\n    \"gross_total\": \"₹3,053.20\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"₹3,053.20\",\n    \"patient_name\": \"Mohan Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"110.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"28/09/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"48.60\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"27\",\n      \"service_date\": \"28/09/2025\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"124.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28/09/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"64.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"30/09/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"186.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"30/09/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"126.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"01/10/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"1.50\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/10/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"12.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/10/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"64.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"02/10/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"78.00\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"12\",\n      \"service_date\": \"02/10/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"03/10/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"126.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"04/10/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"330.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"04/10/2025\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"99.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"05/10/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"12.00\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"05/10/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"330.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"05/10/2025\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"7.20\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"05/10/2025\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"392.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"06/10/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"58.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"9\",\n      \"service_date\": \"06/10/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"62.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"06/10/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"392.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"07/10/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"75.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"6\",\n      \"service_date\": \"08/10/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"19.50\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"13\",\n      \"service_date\": \"09/10/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"165.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/10/2025\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"71.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"11\",\n      \"service_date\": \"10/10/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"50.40\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"28\",\n      \"service_date\": \"11/10/2025\",\n      \"unit_price\": \"1.80\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 2318,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:59Z"
+}

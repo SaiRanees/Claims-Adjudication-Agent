@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "183c30c45fc5f082ac018b4c51c920ccf83b85bd10f2b499202bdf8e4daef556",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "0b7919ea66ee7dacf5e5f03f2a017bb28ad8ee28146055e1ba381c6b5b98e470",
+          "pages": [
+            10
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"02/03/2026\",\n    \"bill_number\": \"SYN-PH-200901\",\n    \"discount\": null,\n    \"gross_total\": \"₹5,396.00\",\n    \"hospital_name\": \"Chandmora Medical Centre\",\n    \"net_total\": \"₹5,396.00\",\n    \"patient_name\": \"Farzana Gill\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"96.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"26/02/2026\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/02/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"385.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/02/2026\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"350.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/03/2026\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"4,350.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"01/03/2026\",\n      \"unit_price\": \"1,450.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 566,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:03:10Z"
+}

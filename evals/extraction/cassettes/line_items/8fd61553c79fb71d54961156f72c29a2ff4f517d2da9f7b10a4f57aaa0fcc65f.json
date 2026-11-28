@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "8fd61553c79fb71d54961156f72c29a2ff4f517d2da9f7b10a4f57aaa0fcc65f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "3039c5032ae71c62a9e8a8e628c6c0fa52a4411aa2b08a13e5bef6d937b57105",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"10-Jul-2026\",\n    \"bill_number\": \"SYN-IP-200701\",\n    \"discount\": \"Rs. 1,850.00\",\n    \"gross_total\": \"Rs. 37,000.00\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"Rs. 35,150.00\",\n    \"patient_name\": \"Deepika Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"22,500.00\",\n      \"description\": \"Room Rent - Deluxe Single\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"05-Jul-2026\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"4,000.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"05-Jul-2026\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"05-Jul-2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"5,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"05-Jul-2026\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"07-Jul-2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"350.00\",\n      \"description\": \"Widal Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05-Jul-2026\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"1,400.00\",\n      \"description\": \"Blood Culture and Sensitivity\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06-Jul-2026\",\n      \"unit_price\": \"1,400.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08-Jul-2026\",\n      \"unit_price\": \"900.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 804,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:54Z"
+}

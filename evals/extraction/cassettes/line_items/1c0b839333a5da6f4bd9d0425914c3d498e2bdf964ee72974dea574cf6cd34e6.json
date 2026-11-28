@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "1c0b839333a5da6f4bd9d0425914c3d498e2bdf964ee72974dea574cf6cd34e6",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "cde558cdd8122a1136c5fb813daa6b6f3545b3bd3ed927c8086d0bc6f2870991",
+          "pages": [
+            8
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"31/12/2025\",\n    \"bill_number\": \"SYN-PH-203001\",\n    \"discount\": null,\n    \"gross_total\": \"₹4,961.00\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"₹4,961.00\",\n    \"patient_name\": \"Chetan Jadhav\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"96.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"24/12/2025\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"2,900.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"24/12/2025\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"11.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25/12/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"350.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/12/2025\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"28/12/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"336.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"29/12/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"29/12/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"36.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"30/12/2025\",\n      \"unit_price\": \"9.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 818,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:25Z"
+}

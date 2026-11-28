@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "e3ec3e1dee6439aa43dc6c6ef5736f62b1b0d554d65437a32d29ebae38f2238f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "9969e5e0449416c4d575d448b587cacae0abe05f95ff7acf0f9ea45ab080289a",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"16/09/2025\",\n    \"bill_number\": \"SYN-PH-001501\",\n    \"discount\": null,\n    \"gross_total\": \"₹8,000.00\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"₹8,000.00\",\n    \"patient_name\": \"Aarti Deshmane\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"Surgical Consumables Kit\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15/09/2025\",\n      \"unit_price\": \"8,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 226,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:58:20Z"
+}

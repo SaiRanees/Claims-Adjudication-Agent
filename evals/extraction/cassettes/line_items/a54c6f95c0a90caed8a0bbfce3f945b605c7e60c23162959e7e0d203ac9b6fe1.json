@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "hash": "a54c6f95c0a90caed8a0bbfce3f945b605c7e60c23162959e7e0d203ac9b6fe1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d99bcd334d92440c747d2bdc010850035d684dce1122ace38a080b9e36588536"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "ed7b6d3925f5fa657d88144cfa51abb290d650dc090282cd42d48bd5d9134534",
+          "pages": [
+            7,
+            8,
+            9
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"17/03/2025\",\n    \"bill_number\": \"SYN-IP-203601\",\n    \"discount\": null,\n    \"gross_total\": \"₹1,20,250.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"₹1,20,250.00\",\n    \"patient_name\": \"Gopal Mistry\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Road Ambulance Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"1,000.00\",\n      \"description\": \"Emergency Room Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Room Rent - Twin Sharing\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"2,000.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"1,000.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"41,000.00\",\n      \"description\": \"Surgeon Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"41,000.00\"\n    },\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Anaesthetist Fees\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"12,000.00\"\n    },\n    {\n      \"amount\": \"20,000.00\",\n      \"description\": \"Operation Theatre Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"20,000.00\"\n    },\n    {\n      \"amount\": \"19,700.00\",\n      \"description\": \"Locking Plate and Screw Set\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"19,700.00\"\n    },\n    {\n      \"amount\": \"4,800.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"1,200.00\"\n    },\n    {\n      \"amount\": \"650.00\",\n      \"description\": \"X-Ray of the Injured Part\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"650.00\"\n    },\n    {\n      \"amount\": \"450.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"950.00\",\n      \"description\": \"Coagulation Profile\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"950.00\"\n    },\n    {\n      \"amount\": \"800.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16/03/2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"2,000.00\",\n      \"description\": \"Physiotherapy Charges\",\n      \"page\": \"3\",\n      \"quantity\": \"4\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"400.00\",\n      \"description\": \"LAUNDRY CHARGES\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2025\",\n      \"unit_price\": \"400.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2217,
+    "cached_input_tokens": 0,
+    "output_tokens": 1473,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:59:37Z"
+}
