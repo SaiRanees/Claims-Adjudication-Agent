@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "27a340bc6837fee059fe4d0df79da3b0c0b1f7fab2e0b07593f8d55e886e8ec7",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b2da7e0fb133ef41576d62ab7a491c72e4a3d8bf1bdece79cd72a8f428457ba4",
+          "pages": [
+            9
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"23/06/2026\",\n    \"bill_number\": \"SYN-PH-202101\",\n    \"discount\": null,\n    \"gross_total\": \"₹525.00\",\n    \"hospital_name\": \"Nayanpur Eye Care Centre\",\n    \"net_total\": \"₹525.00\",\n    \"patient_name\": \"Lata Mistry\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"165.00\",\n      \"description\": \"Carboxymethylcellulose Eye Drops 10 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23/06/2026\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"145.00\",\n      \"description\": \"Moxifloxacin Eye Drops 5 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23/06/2026\",\n      \"unit_price\": \"145.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Nepafenac Eye Drops 5 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23/06/2026\",\n      \"unit_price\": \"215.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 393,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:00:38Z"
+}

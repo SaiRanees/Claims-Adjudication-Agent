@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "838ccc88ea0407fb570de88b6a3caf422d02b9cada1f29fe7192a4c1955d1df5",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-4-hydrogen",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "low",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "f0177f325518b7c07a7a57ce4f05343f7dc0bb9a5f56e168cafd83f7f4b50980",
+          "pages": [
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"11/12/2025\",\n    \"bill_number\": \"SYN-PH-001301\",\n    \"discount\": null,\n    \"gross_total\": \"₹10,000.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"₹10,000.00\",\n    \"patient_name\": \"Meera Pillai\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"10,000.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"09/12/2025\",\n      \"unit_price\": \"10,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2060,
+    "cached_input_tokens": 0,
+    "output_tokens": 248,
+    "thinking_tokens": 251
+  },
+  "model_version": "gemini-4-hydrogen",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:08:07Z"
+}

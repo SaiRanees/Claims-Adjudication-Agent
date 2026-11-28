@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "aedb401ac85f923b64ff8971e73c8efafed265f76383358f174f1824c3b5f283",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "2bf875708d55384b474b69212af9e09cd97fcc747cc8714109801a4d13ebae93",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"02/08/2026\",\n    \"bill_number\": \"SYN-PH-203101\",\n    \"discount\": null,\n    \"gross_total\": \"₹967.10\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"₹967.10\",\n    \"patient_name\": \"Deepika Kamath\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"142.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"15\",\n      \"service_date\": \"29/07/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"18.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"29/07/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"44.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"29/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"66.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"30/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"8.40\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"30/07/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"16.20\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"30/07/2026\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"75.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"30/07/2026\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"485.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"31/07/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"59.50\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"31/07/2026\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"01/08/2026\",\n      \"unit_price\": \"6.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 979,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:32Z"
+}

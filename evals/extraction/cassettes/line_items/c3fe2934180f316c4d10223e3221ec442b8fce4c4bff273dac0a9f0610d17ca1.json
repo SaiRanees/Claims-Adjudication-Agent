@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "c3fe2934180f316c4d10223e3221ec442b8fce4c4bff273dac0a9f0610d17ca1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d5c716e062b5dc3924521a37452600e6636d694be9a9bcdca718cf6ae54759fc",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"22/09/2025\",\n    \"bill_number\": \"SYN-IP-005201\",\n    \"discount\": null,\n    \"gross_total\": \"₹33,000.00\",\n    \"hospital_name\": \"Drishtipur Eye Hospital\",\n    \"net_total\": \"₹33,000.00\",\n    \"patient_name\": \"Sanjay Kulkarni\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"16,000.00\",\n      \"description\": \"Cataract Surgery - Surgeon Fees - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22/09/2025\",\n      \"unit_price\": \"16,000.00\"\n    },\n    {\n      \"amount\": \"14,000.00\",\n      \"description\": \"Foldable IOL - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22/09/2025\",\n      \"unit_price\": \"14,000.00\"\n    },\n    {\n      \"amount\": \"3,000.00\",\n      \"description\": \"Road Ambulance Charges - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22/09/2025\",\n      \"unit_price\": \"3,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 411,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:59:25Z"
+}

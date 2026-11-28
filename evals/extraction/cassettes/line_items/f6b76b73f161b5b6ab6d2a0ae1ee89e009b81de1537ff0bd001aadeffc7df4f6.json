@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "f6b76b73f161b5b6ab6d2a0ae1ee89e009b81de1537ff0bd001aadeffc7df4f6",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "a19ba754ac65a8aaf51cf780dcfb96be60b86ab2a7e87153f7103fddba547e37",
+          "pages": [
+            6,
+            7
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"15/01/2026\",\n    \"bill_number\": \"SYN-IP-204201\",\n    \"discount\": null,\n    \"gross_total\": \"₹81,050.00\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"₹81,050.00\",\n    \"patient_name\": \"Jatin Bhosale\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"49,500.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"04/01/2026\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"6,600.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"04/01/2026\",\n      \"unit_price\": \"600.00\"\n    },\n    {\n      \"amount\": \"3,300.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"04/01/2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"16,500.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"04/01/2026\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"Peripheral Smear for Malaria\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/01/2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/01/2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"07/01/2026\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/01/2026\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04/01/2026\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"07/01/2026\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"800.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14/01/2026\",\n      \"unit_price\": \"800.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 1037,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:36Z"
+}

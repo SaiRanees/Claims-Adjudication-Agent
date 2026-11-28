@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "db5532c72e826ae21d5993b2a0a492f7e460d72e93a99aab3b43d94d2906127f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "cf93628723778bbd4e249d16219de9dfd7bf8bb0bf6d7b50de63ee821ff97b27",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"14/04/2025\",\n    \"bill_number\": \"SYN-PH-203401\",\n    \"discount\": null,\n    \"gross_total\": \"₹3,463.00\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"₹3,463.00\",\n    \"patient_name\": \"Farhan Lobo\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12/04/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"47.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"12/04/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"104.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12/04/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"1,095.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"13/04/2025\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"485.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/04/2025\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"68.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/04/2025\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"98.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/04/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"385.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/04/2025\",\n      \"unit_price\": \"385.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 833,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:59:32Z"
+}

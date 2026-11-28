@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "81d12c8f8468192aa9d703b1509ecb14a09d3f7c34bdb09b3eb71fbfbe6b260d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-4-hydrogen",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "low",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "5037de93a999336d841ab31396d562747139bfadcfad281696f176f51ceaebc3",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\"bill\": {\"bill_date\": \"21-Nov-2025\", \"bill_number\": \"SYN-IP-001201\", \"discount\": null, \"gross_total\": \"42,000.00\", \"hospital_name\": \"Sundervan Care Centre\", \"net_total\": \"42,000.00\", \"patient_name\": \"Vikram Sodhi\"}, \"instruction_like_text\": [], \"lines\": [{\"amount\": \"16,000.00\", \"description\": \"Room Rent - Deluxe Single\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"17-Nov-2025\", \"unit_price\": \"16,000.00\"}, {\"amount\": \"20,000.00\", \"description\": \"Surgeon Fees\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"18-Nov-2025\", \"unit_price\": \"20,000.00\"}, {\"amount\": \"6,000.00\", \"description\": \"Drugs and Disposables\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"18-Nov-2025\", \"unit_price\": \"6,000.00\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2144,
+    "cached_input_tokens": 0,
+    "output_tokens": 323,
+    "thinking_tokens": 401
+  },
+  "model_version": "gemini-4-hydrogen",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:04:50Z"
+}

@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "7f8e1df77b35f58b881eae4f41c9c4b391d5d538413b58ab2c7b0446629c1b57",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "a19ba754ac65a8aaf51cf780dcfb96be60b86ab2a7e87153f7103fddba547e37",
+          "pages": [
+            8,
+            9
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"15/01/2026\",\n    \"bill_number\": \"SYN-PH-204201\",\n    \"discount\": null,\n    \"gross_total\": \"₹17,722.00\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"₹17,722.00\",\n    \"patient_name\": \"Jatin Bhosale\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"16.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04/01/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"14.50\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/01/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"980.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"06/01/2026\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"07/01/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"07/01/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"24.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"07/01/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"08/01/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"490.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"08/01/2026\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"45.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"08/01/2026\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/01/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"37.00\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09/01/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"203.00\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"14\",\n      \"service_date\": \"09/01/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/01/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"430.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"10/01/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"18.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/01/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"64.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"11/01/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"590.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"11/01/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12/01/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"49.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"14\",\n      \"service_date\": \"12/01/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"12/01/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/01/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"17.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"13/01/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"203.00\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"14\",\n      \"service_date\": \"13/01/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"55.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"14/01/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"45.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"14/01/2026\",\n      \"unit_price\": \"9.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 2270,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:42Z"
+}

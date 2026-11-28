@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "3857df2dbd7fec64496a68489b469cdfd4d8f050a0ef172b617fa56dc25e6458",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-4-hydrogen",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "low",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "31fa86db2925fb00b89d440509a284d97427ccab3540c3b792bcd193c1f9ee71",
+          "pages": [
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\"bill\": {\"bill_date\": \"14/01/2026\", \"bill_number\": \"SYN-PH-000701\", \"discount\": null, \"gross_total\": \"₹34,000.00\", \"hospital_name\": \"Tarangpur City Hospital\", \"net_total\": \"₹34,000.00\", \"patient_name\": \"Nisha Varkey\"}, \"instruction_like_text\": [], \"lines\": [{\"amount\": \"34,000.00\", \"description\": \"Tab. Paracetamol 650 mg\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"13/01/2026\", \"unit_price\": \"34,000.00\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2057,
+    "cached_input_tokens": 0,
+    "output_tokens": 200,
+    "thinking_tokens": 306
+  },
+  "model_version": "gemini-4-hydrogen",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:03:53Z"
+}

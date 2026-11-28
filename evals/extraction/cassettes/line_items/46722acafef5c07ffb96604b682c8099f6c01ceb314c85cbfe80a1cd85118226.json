@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "46722acafef5c07ffb96604b682c8099f6c01ceb314c85cbfe80a1cd85118226",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b22451e38afe4efeb88840e95d3e72091df35c0d02b0aa33ce10b3155ad9e219",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"08/11/2025\",\n    \"bill_number\": \"SYN-PH-202901\",\n    \"discount\": null,\n    \"gross_total\": \"₹8,334.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹8,334.00\",\n    \"patient_name\": \"Chitra Jadhav\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"196.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"03/11/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"174.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"03/11/2025\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"7.50\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"03/11/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"04/11/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"16.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/11/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"114.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"12\",\n      \"service_date\": \"05/11/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06/11/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"06/11/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"07/11/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"137.00\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"07/11/2025\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"385.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"07/11/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"92.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"07/11/2025\",\n      \"unit_price\": \"18.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 1160,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:19Z"
+}

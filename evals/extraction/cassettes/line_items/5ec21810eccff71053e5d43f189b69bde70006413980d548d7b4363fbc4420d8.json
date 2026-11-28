@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "5ec21810eccff71053e5d43f189b69bde70006413980d548d7b4363fbc4420d8",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b5ae9ccbf4bc55921181da9c94a795ad8bf8df6ee2c0562346aeffc9d9d9cd5f",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04/05/2026\",\n    \"bill_number\": \"SYN-PH-202801\",\n    \"discount\": null,\n    \"gross_total\": \"₹9,671.30\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"₹9,671.30\",\n    \"patient_name\": \"Bharat Iyengar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,155.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"28/04/2026\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"15.60\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"29/04/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"16.50\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"30/04/2026\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"1,450.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/04/2026\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"7.20\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"01/05/2026\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"210.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"01/05/2026\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"01/05/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"45.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"02/05/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"68.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03/05/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"03/05/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03/05/2026\",\n      \"unit_price\": \"5,200.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 1084,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:01:12Z"
+}

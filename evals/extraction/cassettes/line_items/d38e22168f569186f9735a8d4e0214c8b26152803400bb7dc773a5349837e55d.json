@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "d38e22168f569186f9735a8d4e0214c8b26152803400bb7dc773a5349837e55d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "78712b630f70dd91ceda38e096e49dc442699bf31f0c103d1f01c8def66b7d6f",
+          "pages": [
+            7
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"03/01/2026\",\n    \"bill_number\": \"SYN-PH-200601\",\n    \"discount\": null,\n    \"gross_total\": \"₹363.50\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"₹363.50\",\n    \"patient_name\": \"Chetan Chatterjee\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"175.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"30/12/2025\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"45.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"30/12/2025\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"30/12/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"45.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"30/12/2025\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"50.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"31/12/2025\",\n      \"unit_price\": \"12.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 551,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:48Z"
+}

@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "05e77567d9769c743563004e10a54d94c1a797c941a63b6656e6192c952e1c4a",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "2665e21fe63dddd3831eb270c2d1a416bc51aa8fd5fab571613ebccd8113874a",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"08/01/2026\",\n    \"bill_number\": \"SYN-IP-002201\",\n    \"discount\": null,\n    \"gross_total\": \"₹86,000.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹86,000.00\",\n    \"patient_name\": \"Harish Nambiar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"40,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"05/01/2026\",\n      \"unit_price\": \"8,000.00\"\n    },\n    {\n      \"amount\": \"40,000.00\",\n      \"description\": \"Surgeon Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06/01/2026\",\n      \"unit_price\": \"40,000.00\"\n    },\n    {\n      \"amount\": \"6,000.00\",\n      \"description\": \"Pharmacy and Consumables\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06/01/2026\",\n      \"unit_price\": \"6,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 400,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T16:59:04Z"
+}

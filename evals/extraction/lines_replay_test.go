@@ -28,8 +28,9 @@ const compareBills = 10
 // date. Each reaches 0 when its recording is complete (go run ./cmd/dev
 // record-lines).
 var pendingLineItems = map[string]int{
-	"gemini-3.5-flash-lite": 84,
-	"gemini-4-hydrogen":     compareBills,
+	"gemini-3.5-flash-lite": 0,
+	// Two answered 503 (high demand) on 28 November.
+	"gemini-4-hydrogen": 2,
 }
 
 // devBill is one dev-half bill to extract, as the pipeline finds it.
@@ -140,8 +141,12 @@ func extractBills(t *testing.T, client *llm.Client, cfg llm.Config, bills []devB
 		run.bills++
 		switch {
 		case err == nil:
-		case errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnavailable):
+		case errors.Is(err, llm.ErrCassetteMiss):
 			run.missed++
+			continue
+		case errors.Is(err, llm.ErrUnavailable):
+			run.missed++
+			t.Logf("%s on %s: %v; left for the next run", b, run.model, err)
 			continue
 		case errors.Is(err, jobs.ErrExtractionFailed):
 			run.failed++

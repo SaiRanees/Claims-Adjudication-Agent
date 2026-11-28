@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "7f0c5d7feff490af86b6a8bf3de78bbbc2e84ede088458a9cd72183ad262d6a7",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-4-hydrogen",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "low",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "85f30af023fcc4a0b2c862403fcb09fd721b0e0eaf12cef58544dea2e522f103",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"15/10/2025\",\n    \"bill_number\": \"SYN-PH-001101\",\n    \"discount\": null,\n    \"gross_total\": \"₹8,000.00\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"₹8,000.00\",\n    \"patient_name\": \"Lalitha Venugopal\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14/10/2025\",\n      \"unit_price\": \"8,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2054,
+    "cached_input_tokens": 0,
+    "output_tokens": 246,
+    "thinking_tokens": 249
+  },
+  "model_version": "gemini-4-hydrogen",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:07:55Z"
+}

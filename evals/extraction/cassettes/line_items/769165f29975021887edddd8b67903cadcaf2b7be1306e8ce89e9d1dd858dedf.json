@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "769165f29975021887edddd8b67903cadcaf2b7be1306e8ce89e9d1dd858dedf",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "8a631115f6119386c43aa9270524fe19fd247785a4f2ed672ca10309b189f413",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"29-Apr-2025\",\n    \"bill_number\": \"SYN-IP-200501\",\n    \"discount\": null,\n    \"gross_total\": \"21,350.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"21,350.00\",\n    \"patient_name\": \"Chitra Chatterjee\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"10,500.00\",\n      \"description\": \"Room Rent - Deluxe Single\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"26-Apr-2025\",\n      \"unit_price\": \"3,500.00\"\n    },\n    {\n      \"amount\": \"1,800.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"26-Apr-2025\",\n      \"unit_price\": \"600.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"26-Apr-2025\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"4,500.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"26-Apr-2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"650.00\",\n      \"description\": \"HbA1c\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26-Apr-2025\",\n      \"unit_price\": \"650.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"27-Apr-2025\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28-Apr-2025\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28-Apr-2025\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"1,200.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28-Apr-2025\",\n      \"unit_price\": \"1,200.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 862,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-28T17:02:36Z"
+}
