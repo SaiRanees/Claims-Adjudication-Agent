@@ -108,6 +108,8 @@ func tasks() []task {
 			help: "Record page classification on the dev half, calling Gemini only for pages without a cassette; stops at the day's limit (never in CI)"},
 		{name: "record-lines", group: groupGo, run: recordLines,
 			help: "Record line-item extraction on the dev half, calling Gemini only for requests without a cassette; stops at each model's daily limit (never in CI)"},
+		{name: "eval-extraction", args: "[flags]", group: groupGo, run: evalExtraction,
+			help: "Run the extraction eval and write its report (replay by default; --check compares with the latest report, --mode record or live passes GEMINI_API_KEY from .env)"},
 
 		{name: "images", group: groupApp, run: compose("--profile", "app", "build"),
 			help: "Build the api, relay and worker images"},

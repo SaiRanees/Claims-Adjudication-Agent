@@ -181,6 +181,22 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
 
+  extraction-eval:
+    name: Extraction eval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      # Replays the committed cassettes with no key, on every pull request
+      # rather than a path filter, since a go.mod bump can move packet
+      # bytes. Fails on any setup, metric or cassette miss that differs
+      # from the latest committed report in evals/reports/extraction.
+      - name: The replay reproduces the committed report
+        run: go run ./cmd/evalrunner extraction --check
+
   windows:
     name: Windows
     runs-on: windows-latest

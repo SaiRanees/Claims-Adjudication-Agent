@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"strings"
 )
 
 // modelKeyVar is the model provider's key (ADR 0016). It lives only in .env,
@@ -38,6 +39,41 @@ var recordLinesRun = []string{
 	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
 	"-run", "^TestRecordLineItems$",
 	"./evals/extraction/",
+}
+
+// evalExtraction runs go run ./cmd/evalrunner extraction with the task's
+// arguments, passing the key from .env only to a record or live run, so a
+// replay never has it.
+func evalExtraction(ctx context.Context, args []string) error {
+	if callsModel(args) {
+		if err := useModelKey(); err != nil {
+			return err
+		}
+	}
+	return run(ctx, nil, "go", append([]string{"run", "./cmd/evalrunner", "extraction"}, args...)...)
+}
+
+// callsModel reports whether the eval's arguments ask for a record or live
+// run: --mode record, --mode=live and the like.
+func callsModel(args []string) bool {
+	for i, a := range args {
+		if !strings.HasPrefix(a, "-") {
+			continue
+		}
+		v, ok := strings.CutPrefix(strings.TrimLeft(a, "-"), "mode")
+		switch {
+		case !ok:
+			continue
+		case v == "" && i+1 < len(args):
+			v = args[i+1]
+		default:
+			v = strings.TrimPrefix(v, "=")
+		}
+		if v == "record" || v == "live" {
+			return true
+		}
+	}
+	return false
 }
 
 // recordLines runs the line-item record with the key from .env.
