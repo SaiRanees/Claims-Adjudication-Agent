@@ -35,7 +35,7 @@ The order of the postponed list is right as Sai gave it: degraded scans first, b
 
 ## Decide first
 
-- [ ] **Every demo claim stops at a person.** Auto-finalizing stays off (architecture.md), so every claim ends in `in_review` with a proposed adjudication and a `review_tasks` row, never `decided`. Routing therefore decides the *reasons* a claim carries, and a clean claim carries none. A **silent error** is a payable that differs from the truth's with no reason on the claim. The end-to-end eval counts them, and the target is zero.
+- [ ] **Every demo claim stops at a person.** Auto-finalizing stays off (architecture.md), so every claim ends in `in_review` with a proposed adjudication and a `review_tasks` row, never `decided`. Routing therefore decides the *reasons* a claim carries, and a clean claim carries none. A **silent error** is a payable that differs from the truth's with no reason on the claim. The end-to-end eval reports payable exact match on every packet. It counts silent errors twice: once with every reason, and once ignoring the incomplete-packet reason. That reason is on every packet over ₹1 lakh without KYC and on all 22 dev packets without a discharge summary, so on its own it would excuse any wrong payable among them. Both counts have a target of zero.
 - [ ] **Requests name content, never rows** ([ADR 0017](../adr/0017-extraction-activities-in-the-claim-workflow.md), proposed). No database ID, timestamp or row order reaches a model request. A page or range is named by its file's SHA-256, its page numbers and its derivation version (ADR 0014), and a line by a label assigned in claim order (`B1-L007`). IDs are mapped outside the request. Without this, the workflow's request hashes never match the eval's, so the committed cassettes can't test the workflow, and a retried activity that re-inserts rows hashes differently and calls again. Session 7's done-when proves it on one packet.
 - [ ] **The facts job copies; conditions are judged later.** Recommended: `claim_facts.v1` copies, as printed, the diagnosis, procedure, accident answer, onset date, admission and discharge dates, the stay's rows, the surgery date, the hospital's registration number and the history paragraph (capped at 500 characters, the cut recorded). It doesn't match the diagnosis to Excl02 or judge a pre-existing disease. Three reasons:
   - Matching is a judgment, not a copy (ADR 0015).
@@ -43,11 +43,11 @@ The order of the postponed list is right as Sai gave it: degraded scans first, b
   - Architecture.md already makes the match the model's call with a reviewer's confirmation, through `check_waiting_period`. So week 5's classifier proposes the listed condition and the pre-existing judgment with a confidence, code matches the diagnosis against the transcribed list beside it, and either proposal on its own is a routing reason.
 - [ ] **Facts no page prints come from reference data** ([ADR 0019](../adr/0019-reference-data-for-facts-no-page-prints.md), proposed). Checked in the repo:
   - Nothing in a packet prints whether the hospital bills by room category: 88 specs say yes, 11 no and 1 unknown. Recommended: a seeded `hospitals` register keyed by the registration number every hospital page prints (`Regd. No. SYN-HR-0038`), which the facts job copies. A hospital not in the register is `unknown`, which the engine flags.
-  - Cover comes from the policy tables. Those hold one continuous-cover date and a cumulative bonus but no use from earlier claims, and 19 specs have earlier use. So the seed covers only the scenarios whose cover the tables can hold, and lists the rest as skipped until the ledger arrives.
+  - Cover comes from the policy tables. Those hold one continuous-cover date and a cumulative bonus, which 16 specs use, but no use from earlier claims, which 5 golden specs have, and one spec has two tranches. So the seed covers only the scenarios whose cover the tables can hold, and lists the rest as skipped until the ledger arrives. `seeded-surgery-implant-03` (one tranche, no earlier use) can be seeded, and session 2's new specs must be too.
   - The end-to-end eval runs in process with the truth's cover and register entry as inputs. They're reference data, not something extraction produces.
-  - A packet can also lack facts entirely: 22 of the 51 dev packets have no discharge summary, so their condition facts aren't printed anywhere. Those packets fail the checklist and go to review, and session 1 lists, per packet, which truth facts the packet prints, so none is scored against a value it never shows.
+  - A packet can also lack facts entirely: 22 of the 51 dev packets have no discharge summary, so their condition facts and stay rows aren't printed anywhere. Those packets fail the checklist and go to review, but that reason doesn't excuse a wrong payable (see the first item). Session 1 lists, per packet, which truth facts the packet prints, so none is scored against a value it never shows.
 - [ ] **The wording's lists are transcribed once and checked by hand** ([ADR 0018](../adr/0018-hand-checked-wording-lists.md), proposed). Annexure A's five lists, Excl02's listed conditions and C.I.6's modern treatments go in one file beside the rule pack, with stable IDs (`list-ii/27`). The file is unpublished until Sai checks it against the wording, then pinned by SHA-256 like the pack; a correction after that is a new version. The week 5 classifier's request carries these IDs, so Sai's check has to finish before week 5's session 1 records anything. It isn't on any week 4 recording's path.
-- [ ] **Activities per file and per part** (ADR 0017). Prepare and classify run once per file and extract once per part, with each page's or range's result committed as it lands, so a retry resumes. A claim's files can hold 50 × 500 pages, and one activity per page would outgrow Temporal's history limit. Submit refuses a packet over 300 pages in all, with a new `409` code. Model calls run on their own task queue, `claims-model`, with Temporal's per-queue rate limit and a concurrency cap.
+- [ ] **Activities per file and per part** (ADR 0017). Prepare and classify run once per file and extract once per part, with each page's or range's result committed as it lands, so a retry resumes. A claim's files can hold 50 × 500 pages, and one activity per page would outgrow Temporal's history limit; per file, a claim's history stays at about a hundred activities whatever its page count. Submit separately refuses a packet over 300 pages in all, with a new `409` code, because of quota, not history: one 300-page claim already takes 60% of a day's 500 classifications, which recording also draws on. Model calls run on their own task queue, `claims-model`, with Temporal's per-queue rate limit and a concurrency cap.
 - [ ] **The checklist keeps session 6's required documents for the demo.** Admission advice, investigation reports, prescriptions and bank details get templates and are recognised and scored, but they aren't required yet. If they were, all 100 existing packets would become incomplete, the checklist metric would move for reasons that aren't errors, and every demo claim would route to review for that alone. The full list from the wording becomes required with asking for missing documents, as checklist v2.
 - [ ] **Twelve new packets, appended.** Two seeded scenarios per claim type, each with an admission advice, an investigation report, a prescription, bank details, a KYC form and one `other` page. The split rule alternates within each claim type, starting with the half the type has fewer of. With two new per type, one lands in each half, whatever the hashes, so the dev half gets six and sees every page type. Session 2 runs the append on a scratch copy and counts the dev half's packets per page type before writing `split.csv`. The first 100 entries stay pinned.
 - [ ] **The gate can't be bypassed by a worse report.** Today `TestEvalReplay` and CI read the expected misses from the latest report, so a fresh report that scores fewer bills with more misses passes `--check`. `evals/thresholds.yaml` therefore:
@@ -91,9 +91,9 @@ Steps 1 to 5 already run (week 3). Week 4 adds steps 6 to 9 to the workflow; wee
 4. **Check** each file.
 5. **Submit**, now refused above 300 pages (session 5).
 6. **Prepare** (`validating`). One activity per accepted file splits it, reads each page's text and spans, and fingerprints it, committing `document_pages`.
-7. **Classify and group.** One activity per file, on `claims-model`, classifies each page that has no stored result and commits each answer as an `extractions` row with its `model_calls` row. Then code groups pages into `document_parts` and checks the packet against the checklist, recording the missing document types as codes in an audit event.
+7. **Classify and group.** One activity per file, on `claims-model`, classifies each page that has no stored result and commits each answer as an `extractions` row with its `model_calls` row. Then code groups pages into `document_parts`.
 8. **Extract** (`extracting`). One activity per bill part runs line items and their checks, and one per discharge-summary part runs claim facts. Each commits `extractions` rows.
-9. **Normalise** (`adjudicating`). Code turns the stored extractions and the register entry into draft engine facts: lines with IDs, dates, quantities, unit prices and amounts, segments, the discount and differential billing, with the code-side lookups beside them. It's a pure function of stored rows; week 5 stores its result as `line_items`. Week 4's workflow ends here, with the claim `adjudicating`.
+9. **Normalise** (`adjudicating`). Code turns the stored extractions and the register entry into draft engine facts: lines with IDs, dates, quantities, unit prices and amounts, segments, the discount and differential billing, with the code-side lookups beside them. It's a pure function of stored rows; week 5 stores its result as `line_items`. Only now is the packet checked against the checklist, because two of its conditions need extracted facts: surgery (a procedure copied by the facts job) and an implant billed (the normaliser's candidate, or an implant invoice among the parts). The missing document types are recorded as codes in an audit event. Week 4's workflow ends here, with the claim `adjudicating`.
 10. **Classify lines** (week 5). The classifier, or later the loop, proposes each line's category, item-list match, treatment tie, clause IDs and confidence, plus the claim's listed condition and pre-existing judgment.
 11. **Compute** (week 5). The engine runs on the validated classification and the member's cover.
 12. **Route** (week 5). Code collects the reasons, writes the `review_tasks` row, and moves the claim to `in_review`.
@@ -145,7 +145,7 @@ Done when the replay of the facts job on the dev half has no misses, every print
   - The bank is a "Synthetic Test Bank", and account and branch codes use a `SYN-` format, never a real bank's design or code format.
   - The KYC form comes from the invented registry, in no government document's design or number format ([ADR 0006](../adr/0006-synthetic-data-only.md)).
   - Truth's `other_documents` records every value printed, and the generator's version becomes 3.
-- [ ] `datagen scenarios` writes twelve new seeded specs once, `-09` and `-10` of each claim type, each with all six new pages. Each must parse, render and adjudicate under the same rules as the first 48. Run the split's append on a scratch copy first, and count the dev half's packets per page type. Then append to `split.csv`.
+- [ ] `datagen scenarios` writes twelve new seeded specs once, `-09` and `-10` of each claim type, each with all six new pages. Each must parse, render and adjudicate under the same rules as the first 48. Each also needs a cover the policy tables can hold (one tranche, no earlier use), so every new dev packet can be seeded and uploaded for the demo. Run the split's append on a scratch copy first, and count the dev half's packets per page type. Then append to `split.csv`.
 - [ ] The first 100 packets don't move. The generator's version isn't printed on any page, so their bytes, and so their cassettes, stay the same. The pinned SHA-256s of `golden-01-worked-example` and `seeded-surgery-implant-03` prove it.
 - [ ] Record the six new dev packets: their pages, bills and discharge summaries, about 110 requests. If the session runs long, the recording moves to the start of session 3; never the self-check or the split.
 
@@ -174,8 +174,8 @@ Done when every list parses with contiguous numbering, the cross-check with the 
 ## Session 4: normalisation
 
 - [ ] `extraction.Normalize`, a pure function, turns a claim's assembled bills, its claim facts and its register entry into draft engine facts:
-  - Admission and discharge come from the claim facts, and are checked against the claim's own dates.
-  - Segments come from the stay's rows.
+  - Admission and discharge come from the claim facts, and are checked against the claim's own dates. With no discharge summary (22 dev packets), they come from the claim's own dates.
+  - Segments come from the stay's rows. With no stay printed, one segment from admission to discharge is inferred only when every room or ICU line is of one kind, flagged `stay_inferred`. Otherwise the draft is flagged `no_stay`, and week 5's engine doesn't run on it.
   - Each line carries its date, quantity, unit price and amount, and a label in claim order: bills by file and first page, lines by page and printed order.
   - The bill discount comes from the totals, and differential billing from the register.
 - [ ] Code-side rules, each recorded beside the line with the rule that fired:
@@ -186,11 +186,13 @@ Done when every list parses with contiguous numbering, the cross-check with the 
   Category and tie are otherwise left for the classifier. A disagreement later is a routing reason.
 - [ ] Flags carried forward: an undated line in a stay with more than one segment, a stay that doesn't tile, extraction checks that failed, a page without a text layer, and a hospital missing from the register.
 - [ ] The canonical encoding of the draft (no maps, lines in label order) is pinned by a golden JSON file. The classifier's requests carry it, so a change shows as a diff here before any cassette misses.
-- [ ] The eval scores the draft against the truth's engine facts: every field except the categories and ties the classifier decides, plus the Definition 24 categories and the code-decided ties.
+- [ ] The eval scores the draft against the truth's engine facts: every field the packet prints, except the categories and ties the classifier decides, plus the Definition 24 categories and the code-decided ties. Inferred segments are scored on their own line.
+- [ ] The checklist's context comes from the packet, not the truth. `ClaimContextOf(truth)` is replaced in the eval by the context derived above, so the eval and the workflow compute the same checklist. The checklist metric may move from 247/247, and a fresh report records it.
 
 Done when:
 
-- `TestNormalizeOnTruth` passes on every dev-half packet, from bills copied from their truth (like `TestAssembleOnTruth`);
+- `TestNormalizeOnTruth` passes on every dev-half packet, from bills and facts copied from their truth (like `TestAssembleOnTruth`), on every field the packet prints;
+- a packet with no discharge summary gets `stay_inferred` or `no_stay` by the rule above, in a table test;
 - the replayed run gives the same draft;
 - the intensivist and critical-care nursing lines in `seeded-icu-step-down-03` to `-07` come out `icu-charges`, and `golden-52`'s ambulance line is tied to its cataract;
 - the golden JSON matches;
@@ -218,8 +220,9 @@ Done when:
 - [ ] `ClassifyFile` runs once per file on `claims-model`. It heartbeats, classifies each page with no stored answer through the same function the eval calls, and commits each answer and its `model_calls` row as it lands.
   - A `started` call older than the attempt's timeout is taken over, as in Data.
   - A 429 or 503 is retried with backoff up to a 5-minute interval, for about an hour. After that the claim is `failed`, with an error log for an operator.
-- [ ] `GroupClaim` writes `document_parts` and records the checklist's missing types as codes in an audit event (`packet.checked`). Re-running it writes nothing new.
+- [ ] `GroupClaim` writes `document_parts`. Re-running it writes nothing new. The checklist waits for session 7, after normalisation.
 - [ ] The worker runs a second worker on `claims-model`, with a concurrency cap and Temporal's per-queue activity rate held under 15 a minute. The limiter's day count is bind-mounted from `out/`. The model client is built only in `live` mode, as now.
+- [ ] The dev tool's `record-*`, `smoke` and live eval tasks refuse to start while the app profile's worker container is running, naming it (see "One quota, one count").
 - [ ] `ClaimWorkflow` changes, so dev workflows started on the old code are terminated (`go run ./cmd/dev reset` clears them). Versioning waits (see the postponed list).
 
 Done when:
@@ -233,7 +236,7 @@ Done when:
 ## Session 7: the workflow, part 2: extract and normalise
 
 - [ ] The workflow moves the claim to `extracting` and runs `ExtractBill` for each hospital or pharmacy bill part and `ExtractFacts` for each discharge-summary part, on `claims-model`. Each commits `extractions` rows with every check's result, through the same functions the eval calls.
-- [ ] Then the claim moves to `adjudicating`. `NormalizeClaim` reads the stored rows and the register and returns only a count and the flag codes; the draft itself is recomputed from stored rows wherever it's needed. Week 4's workflow ends here.
+- [ ] Then the claim moves to `adjudicating`. `NormalizeClaim` reads the stored rows and the register and returns only a count and the flag codes; the draft itself is recomputed from stored rows wherever it's needed. Then `CheckPacket` runs the checklist with the derived context (session 4) and records the missing types as codes in an audit event (`packet.checked`). Week 4's workflow ends here.
 - [ ] Failure paths are recorded, never hidden:
   - a bill whose totals fail twice is flagged `totals_mismatch`;
   - a part with no text layer is flagged `ungrounded`;
@@ -243,7 +246,7 @@ Done when an acceptance test on `seeded-surgery-implant-03`, which holds every w
 
 - sees every request hash the activities made equal the eval's for that packet;
 - sees the stored extractions decode equal to the eval's results;
-- sees the normalised draft equal session 4's for that packet;
+- sees the normalised draft and the checklist's result equal the eval's for that packet;
 - sees the claim end `adjudicating` with an audit event for each status;
 
 and `go run ./cmd/dev check` passes.
@@ -313,7 +316,12 @@ A review of the draft against the repo, the ADRs and the free tier's limits chan
 | A stale `started` model call is taken over under an optimistic check | Data; session 6 | A timed-out attempt can still be running when the retry starts, and the unique key alone would block the retry forever |
 | Listed conditions and pre-existing judgments move from the facts job to the classifier, with a code lookup beside them | Scope; Decide first | They're judgments, not copies (ADR 0015), and a list in the schema would tie the facts cassettes to the transcription |
 | Facts are scored against what each packet prints | Session 1 | 22 dev packets have no discharge summary, and none prints a pre-existing status or a listed group |
-| Differential billing comes from a hospital register keyed by the printed registration; cover from the policy tables, seeding only the covers they can hold | Decide first; ADR 0019 | No page prints differential billing, and 19 specs have earlier use the tables can't hold |
+| Differential billing comes from a hospital register keyed by the printed registration; cover from the policy tables, seeding only the covers they can hold | Decide first; ADR 0019 | No page prints differential billing, and 5 golden specs have earlier use and one has two tranches, which the tables can't hold |
+| The checklist runs after normalisation, with its context derived from the packet, and the eval stops reading it from the truth | How a packet moves; sessions 4, 6 and 7 | Surgery and an implant billed come from the facts job and the normaliser, so grouping can't decide them, and the eval's 247/247 used the truth's context |
+| Silent errors are counted a second time, ignoring the incomplete-packet reason | Decide first; ADR 0019 | That reason is on every packet without a discharge summary or a needed KYC, and would otherwise excuse any wrong payable among them |
+| A packet with no discharge summary takes the claim's dates, and one segment only when the stay is unambiguous (`stay_inferred`), else `no_stay` | Session 4 | 22 dev packets print no stay, so "every field equals the truth" couldn't pass on them |
+| The new specs must have seedable covers, and `seeded-surgery-implant-03`'s is checked | Decide first; session 2 | The seed skips covers the tables can't hold, which would break session 5's test and the demo |
+| The 300-page cap is about quota, not history | Decide first; ADR 0017 | Per-file activities already bound the history; one 300-page claim takes 60% of a day's classifications |
 | Seeding, `datagen upload`, the full lists, the end-to-end eval, the adjudication read and row grounding join the demo | Scope | Without each one, the demo can't run, or shows an unchecked number |
 | The gate pins denominators, allows no misses for the worker's jobs, and a worse report must fail | Decide first; session 8 | A fresh report with fewer bills and more misses passes `--check` today |
 | The checklist keeps session 6's required set | Decide first | Requiring the new types would make every existing packet incomplete |

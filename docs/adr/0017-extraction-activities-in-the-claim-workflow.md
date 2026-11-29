@@ -20,9 +20,11 @@ Week 3 built preparation, page classification, grouping and line-item extraction
 - `ClassifyFile`, one per file, on `claims-model`, classifying each page that has no stored answer and heartbeating;
 - `GroupClaim`, once, on `claims`;
 - `ExtractBill`, one per bill part, and `ExtractFacts`, one per discharge-summary part, on `claims-model`;
-- `NormalizeClaim`, once, on `claims`.
+- `NormalizeClaim`, then `CheckPacket` (the checklist), once each, on `claims`.
 
-Each commits its results as they land, so a retry resumes where the last attempt stopped. Submit refuses a packet over 300 pages in all, so no claim's history can outgrow the limit.
+Each commits its results as they land, so a retry resumes where the last attempt stopped. A claim's history therefore grows with its files and parts, about a hundred activities at most, whatever its page count. Submit also refuses a packet over 300 pages in all. That limit is about quota, not history: one 300-page claim takes 60% of a day's 500 classifications, which the dev tool's recordings share.
+
+The checklist runs after `NormalizeClaim`, not at grouping, because two of its conditions need extracted facts: surgery (the copied procedure) and an implant billed (the normaliser's candidate, or an implant invoice among the parts).
 
 **Requests name content, never rows.** A model request built in an activity is byte-for-byte the request the eval builds for the same packet:
 
