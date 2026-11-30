@@ -58,7 +58,7 @@ func seedScenarios(args []string, stdout, stderr io.Writer) error {
 	if err := os.MkdirAll(filepath.Dir(*out), 0o750); err != nil {
 		return err
 	}
-	if err := os.WriteFile(*out, plan.SQL(), 0o600); err != nil {
+	if err := os.WriteFile(*out, plan.SQL(), 0o600); err != nil { //nolint:gosec // the developer's own -out flag, written only when the file doesn't exist
 		return err
 	}
 	fmt.Fprintf(stdout, "wrote %s: %d scenarios and %d hospitals seeded, %d skipped\n",

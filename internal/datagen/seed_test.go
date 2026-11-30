@@ -53,7 +53,8 @@ func TestSeedIDs(t *testing.T) {
 	if SeedID(SeedPolicy, "a") == SeedID(SeedMember, "a") || SeedID(SeedMember, "a") == SeedID(SeedMember, "b") {
 		t.Error("two different things share an ID")
 	}
-	if SeedID(SeedMember, "a") != SeedID(SeedMember, "a") {
+	first, again := SeedID(SeedMember, "a"), SeedID(SeedMember, "a")
+	if first != again {
 		t.Error("the same thing has two IDs")
 	}
 }
