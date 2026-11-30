@@ -1523,6 +1523,96 @@
       "stay_inferred"
     ]
   },
+  "golden-52-ambulance-tied-to-cataract": {
+    "admission": "2025-09-22",
+    "discharge": "2025-09-22",
+    "segments": [],
+    "differential_billing": "unknown",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": null,
+      "procedure": null,
+      "accident": null,
+      "onset": null,
+      "history": null
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": "2025-09-22",
+        "description": {
+          "text": "Cataract Surgery - Surgeon Fees - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1600000,
+        "amount_paise": 1600000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": "2025-09-22",
+        "description": {
+          "text": "Foldable IOL - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1400000,
+        "amount_paise": 1400000,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": "2025-09-22",
+        "description": {
+          "text": "Road Ambulance Charges - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 300000,
+        "amount_paise": 300000,
+        "category_candidate": {
+          "category": "road-ambulance",
+          "rule": "road-ambulance-name",
+          "clause": "C.I.1.1(v)"
+        },
+        "item_candidates": [
+          {
+            "id": "list-i/67",
+            "list": "list-i",
+            "rule": "name",
+            "matched": "ambulance"
+          }
+        ],
+        "treatment_candidate": {
+          "kind": "cataract",
+          "eye": "left",
+          "rule": "bill-treatment"
+        },
+        "flags": []
+      }
+    ],
+    "flags": [
+      "no_discharge_summary",
+      "no_hospital_registration",
+      "no_stay"
+    ]
+  },
   "golden-15-no-room-charge": {
     "admission": "2025-09-15",
     "discharge": "2025-09-16",

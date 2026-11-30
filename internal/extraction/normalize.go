@@ -359,6 +359,9 @@ func Normalize(in NormalizeInput) Draft {
 
 	// The lines.
 	treatment := claimTreatment(d.Claim.Procedure, in.Index)
+	if treatment == nil && (d.Claim.Procedure == nil || d.Claim.Procedure.Text == "") {
+		treatment = billTreatment(bills)
+	}
 	for bi, b := range bills {
 		for li, l := range b.Lines {
 			d.Lines = append(d.Lines, normalizeLine(in, segs, treatment, bi, li, b, l, noLayer(b.Part.File, l.Page)))

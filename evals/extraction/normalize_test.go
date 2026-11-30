@@ -118,18 +118,15 @@ func draftByPacket(t *testing.T, drafts []PacketDraft, id string) PacketDraft {
 // on every field the packet prints. A failure here is the code's, so a
 // failure in the eval is the model's.
 //
-// One expectation isn't met yet, and the test says so rather than hiding it:
-// golden-52's road-ambulance line should be tied to its cataract (ADR 0012),
-// but that packet has no discharge summary, so no procedure was copied, and
-// the plan's rule ties an ambulance line only to a copied procedure. The
-// test requires that to be the only tie missed (week-4.md, session 4).
+// golden-52's road-ambulance line is tied to its cataract (ADR 0012) from the
+// bill's own cataract line, because that packet has no discharge summary and
+// so no copied procedure: it is the only dev packet that exercises the tie.
 func TestNormalizeOnTruth(t *testing.T) {
 	drafts := devTruthDrafts(t)
 	if len(drafts) != 57 {
 		t.Fatalf("%d dev-half drafts, want 57", len(drafts))
 	}
 	var total Normalization
-	var tiesMissed []string
 	for _, pd := range drafts {
 		pk := preparedPacket(t, pd.Packet)
 		s, err := scoreNormalization(pd, pk.Truth)
@@ -137,9 +134,6 @@ func TestNormalizeOnTruth(t *testing.T) {
 			t.Fatal(err)
 		}
 		total.plus(s)
-		if s.Rules.TiesExpected.N != s.Rules.TiesExpected.Of {
-			tiesMissed = append(tiesMissed, pd.Packet)
-		}
 		for _, l := range pd.Draft.Lines {
 			for _, f := range l.Flags {
 				t.Errorf("%s %s: line flag %s", pd.Packet, l.Label, f)
@@ -166,12 +160,8 @@ func TestNormalizeOnTruth(t *testing.T) {
 	eq("onset", total.Onset)
 	eq("Definition 24 decided", total.Rules.Definition24Decided)
 	eq("Definition 24 expected", total.Rules.Definition24Expected)
-	// No dev packet has a copied procedure that ties an ambulance line, so no
-	// tie is decided there yet: the rule is covered by internal/extraction's
-	// table tests, and this holds that none that is decided is wrong.
-	if total.Rules.TiesDecided.N != total.Rules.TiesDecided.Of {
-		t.Errorf("ties decided: %d of %d", total.Rules.TiesDecided.N, total.Rules.TiesDecided.Of)
-	}
+	eq("ties decided", total.Rules.TiesDecided)
+	eq("ties expected", total.Rules.TiesExpected)
 	eq("Annexure listed", total.Rules.AnnexureListed)
 	eq("implant lines", total.Rules.ImplantLines)
 	if total.Rules.ImplantExtra != 0 {
@@ -180,11 +170,8 @@ func TestNormalizeOnTruth(t *testing.T) {
 	if total.Skipped != 0 {
 		t.Errorf("%d packets skipped", total.Skipped)
 	}
-	if want := []string{"golden-52-ambulance-tied-to-cataract"}; !slices.Equal(tiesMissed, want) {
-		t.Errorf("ties missed in %v, want exactly %v", tiesMissed, want)
-	}
-	if total.Rules.TiesExpected.Of != 1 || total.Rules.TiesExpected.N != 0 {
-		t.Errorf("ties expected %d of %d, want 0 of 1 until golden-52 has a procedure to follow", total.Rules.TiesExpected.N, total.Rules.TiesExpected.Of)
+	if total.Rules.TiesExpected.Of != 1 {
+		t.Errorf("%d ties expected, want 1 (golden-52's)", total.Rules.TiesExpected.Of)
 	}
 	t.Logf("%d packets: %d lines, %d stays printed, %d inferred, %d with none; Definition 24 %d of %d; ties %d of %d; Annexure %d of %d (%d unlisted lines have a candidate)",
 		total.Packets, total.Lines.Of, total.Stay.Of, total.Inferred.Of, total.NoStay, total.Rules.Definition24Expected.N, total.Rules.Definition24Expected.Of,
@@ -309,6 +296,7 @@ var normalizeGoldenPackets = []string{
 	"seeded-cataract-day-care-02",
 	"seeded-accident-ambulance-04",
 	"golden-16-undated-line",
+	"golden-52-ambulance-tied-to-cataract",
 	"golden-15-no-room-charge",
 }
 

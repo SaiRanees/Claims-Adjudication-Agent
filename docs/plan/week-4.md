@@ -196,21 +196,21 @@ Session 3 result, 30 November: all of it held except the fourth box, which was S
 
 ## Session 4: normalisation
 
-- [ ] `extraction.Normalize`, a pure function, turns a claim's assembled bills, its claim facts and its register entry into draft engine facts:
+- [x] `extraction.Normalize`, a pure function, turns a claim's assembled bills, its claim facts and its register entry into draft engine facts:
   - Admission and discharge come from the claim facts, and are checked against the claim's own dates. With no discharge summary (22 dev packets), they come from the claim's own dates.
   - Segments come from the stay's rows. With no stay printed, one segment from admission to discharge is inferred only when every room or ICU line is of one kind, flagged `stay_inferred`. Otherwise the draft is flagged `no_stay`, and week 5's engine doesn't run on it.
   - Each line carries its date, quantity, unit price and amount, and a label in claim order: bills by file and first page, lines by page and printed order.
   - The bill discount comes from the totals, and differential billing from the register.
-- [ ] Code-side rules, each recorded beside the line with the rule that fired:
+- [x] Code-side rules, each recorded beside the line with the rule that fired:
   - Definition 24: a line whose description names an intensivist or critical-care nursing, dated in an ICU segment, is `icu-charges`.
   - The Annexure A lookup's candidate.
   - A road-ambulance candidate, and its tie to the claim's treatment (ADR 0012) when the procedure matches cataract or a C.I.6 treatment.
 
   Category and tie are otherwise left for the classifier. A disagreement later is a routing reason.
-- [ ] Flags carried forward: an undated line in a stay with more than one segment, a stay that doesn't tile, extraction checks that failed, a page without a text layer, and a hospital missing from the register.
-- [ ] The canonical encoding of the draft (no maps, lines in label order) is pinned by a golden JSON file. The classifier's requests carry it, so a change shows as a diff here before any cassette misses.
-- [ ] The eval scores the draft against the truth's engine facts: every field the packet prints, except the categories and ties the classifier decides, plus the Definition 24 categories and the code-decided ties. Inferred segments are scored on their own line.
-- [ ] The checklist's context comes from the packet, not the truth. `ClaimContextOf(truth)` is replaced in the eval by the context derived above, so the eval and the workflow compute the same checklist. The checklist metric may move from 247/247, and a fresh report records it.
+- [x] Flags carried forward: an undated line in a stay with more than one segment, a stay that doesn't tile, extraction checks that failed, a page without a text layer, and a hospital missing from the register.
+- [x] The canonical encoding of the draft (no maps, lines in label order) is pinned by a golden JSON file. The classifier's requests carry it, so a change shows as a diff here before any cassette misses.
+- [x] The eval scores the draft against the truth's engine facts: every field the packet prints, except the categories and ties the classifier decides, plus the Definition 24 categories and the code-decided ties. Inferred segments are scored on their own line.
+- [x] The checklist's context comes from the packet, not the truth. `ClaimContextOf(truth)` is replaced in the eval by the context derived above, so the eval and the workflow compute the same checklist. The checklist metric may move from 247/247, and a fresh report records it.
 
 Done when:
 
