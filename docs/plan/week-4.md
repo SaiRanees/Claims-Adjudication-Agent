@@ -133,14 +133,14 @@ Page text and copied fields are document content. They live in Postgres and neve
   - Each stay row's label and dates must sit on one text line.
   - The rows must tile admission to discharge, as the engine's segments do.
   - A schema failure gets one re-ask carrying the validation error.
-- [x] The eval scores each field against what the truth's discharge summary prints, field by field, as n of N, for golden, seeded and all packets. (Registration and history are scored against the scenario spec, because the truth doesn't record them; see the note below.)
+- [x] The eval scores each field against what the truth's discharge summary prints, field by field, as n of N, for golden, seeded and all packets. (Registration and history were scored against the scenario spec at first, because the truth didn't record them; generator version 3 records them in session 2, and every field is now scored against the truth.)
 - [x] Iterate on the prompt live with five dev packets, then record the dev half's 29 discharge summaries (`go run ./cmd/dev record-facts`).
 
 Done when the replay of the facts job on the dev half has no misses, every printed field is scored as n of N in a fresh report written by a run of the eval, a fixture whose copied diagnosis isn't on its page fails grounding, a stay that leaves a day uncovered is flagged, and `go run ./cmd/dev check` passes.
 
 Session 1 result, 30 November: 29 of 29 dev-half discharge summaries recorded on `gemini-3.5-flash-lite` (none re-asked): 347 of 347 printed fields exact, 0 invented, 0 silent errors, 420 of 420 copied strings grounded, and a replay with no facts misses. The first five read live scored 65 of 65, so the prompt didn't change. A smoke cassette covers the schema against Google's API. Where the plan didn't match the code:
 
-- **The registration number and the history paragraph aren't in the truth.** `truth.json` records neither (the generator prints the header's `Regd. No.` and the history paragraph without keeping them), so the eval scores those two against the scenario spec the packet was drawn from, and the report labels them "spec only". Recording them in the truth is a generator change and a `datagen.Version` bump, which moves the pinned `truth.json` hashes (the PDFs, and so every cassette, stay the same) and collides with session 2's version 3. It waits for Sai's decision.
+- **The registration number and the history paragraph weren't in the truth.** `truth.json` recorded neither (the generator printed the header's `Regd. No.` and the history paragraph without keeping them), so the eval scored those two against the scenario spec the packet was drawn from, and the report labelled them "spec only". Sai chose to record them in generator version 3 (session 2, below): the discharge summary's truth now holds `hospital_registration` and a wrapped `history`, the two truth pins moved and no PDF did, and the report of 30 November (`0f31fa3`) scores every field against the truth with the same 347 of 347.
 - **Grounding is per part, not per page.** The schema has no page for a value, so a copied string must appear in the text of any page of its part.
 
 ## Session 2: the generator, version 3: the missing page types and twelve packets
