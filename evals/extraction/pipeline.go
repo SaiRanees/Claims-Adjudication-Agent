@@ -37,6 +37,11 @@ type Packet struct {
 	ID    string
 	Group string // GroupGolden or GroupSeeded
 	Truth datagen.Truth
+	// Spec is the scenario the packet was drawn from. The truth doesn't
+	// record the hospital's registration number or the discharge summary's
+	// history paragraph, which the facts job copies, so PrintedFacts reads
+	// those two from it.
+	Spec datagen.Spec
 	// Pages in claim order: the packet's files in order, pages ascending.
 	Pages []jobs.PageInput
 }
@@ -104,7 +109,7 @@ func PreparePackets(ctx context.Context, half string, release bool) ([]Packet, e
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", s.ID, err)
 		}
-		pk := Packet{ID: s.ID, Group: g, Truth: p.Truth}
+		pk := Packet{ID: s.ID, Group: g, Truth: p.Truth, Spec: s}
 		for _, f := range p.Files {
 			sum := sha256.Sum256(f.Data)
 			fileSHA := hex.EncodeToString(sum[:])
