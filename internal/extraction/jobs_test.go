@@ -14,6 +14,7 @@ import (
 var jobTypes = map[string]any{
 	JobPageClassification: PageClassification{},
 	JobLineItems:          LineItems{},
+	JobClaimFacts:         ClaimFacts{},
 }
 
 // TestSchemaBounds holds every job's schema to llm's bounds (ADR 0016):

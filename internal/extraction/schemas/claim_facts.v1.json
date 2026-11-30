@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "properties": {
+    "document_number": {"type": ["string", "null"]},
+    "patient_name": {"type": ["string", "null"]},
+    "hospital_registration": {"type": ["string", "null"]},
+    "admission_date": {"type": ["string", "null"]},
+    "discharge_date": {"type": ["string", "null"]},
+    "onset_date": {"type": ["string", "null"]},
+    "surgery_date": {"type": ["string", "null"]},
+    "diagnosis": {"type": ["string", "null"]},
+    "procedure": {"type": ["string", "null"]},
+    "treating_doctor": {"type": ["string", "null"]},
+    "accident": {"type": ["string", "null"]},
+    "stay": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {"type": "string"},
+          "from": {"type": ["string", "null"]},
+          "to": {"type": ["string", "null"]}
+        },
+        "required": ["label", "from", "to"],
+        "additionalProperties": false
+      }
+    },
+    "history": {"type": ["string", "null"]},
+    "instruction_like_text": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {"type": "string"}
+    }
+  },
+  "required": [
+    "document_number",
+    "patient_name",
+    "hospital_registration",
+    "admission_date",
+    "discharge_date",
+    "onset_date",
+    "surgery_date",
+    "diagnosis",
+    "procedure",
+    "treating_doctor",
+    "accident",
+    "stay",
+    "history",
+    "instruction_like_text"
+  ],
+  "additionalProperties": false
+}
