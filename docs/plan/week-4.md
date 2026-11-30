@@ -233,10 +233,10 @@ Session 4 result, 30 November: all of it holds. `extraction.Normalize` (`interna
 
 ## Session 5: migration 000003, the seed and `datagen upload`
 
-- [ ] Migration 000003: `document_pages`, `document_parts`, `extractions` and `hospitals` (see Data), with grants and `scripts/db-check.sh` in the same commit.
-- [ ] Submit refuses a packet over 300 pages in all, under the claim's lock, with `409 too_many_pages`. The contract changes first, then `go run ./cmd/dev gen`.
-- [ ] `datagen seed` writes `db/seed/scenarios.sql` once: the policy, policy period, member and hospital for each dev-half scenario whose cover the tables can hold. The file lists the skipped ones and why. IDs derive from the scenario's ID, so a second seed changes nothing. `dev seed` loads it after `dev.sql`.
-- [ ] `datagen upload <scenario>` creates the claim through the API, with an idempotency key derived from the scenario and the dates and amount its claim form prints. It then registers, `PUT`s and completes each file, submits, and prints the claim's ID. It's a client of the public API only.
+- [x] Migration 000003: `document_pages`, `document_parts`, `extractions` and `hospitals` (see Data), with grants and `scripts/db-check.sh` in the same commit.
+- [x] Submit refuses a packet over 300 pages in all, under the claim's lock, with `409 too_many_pages`. The contract changes first, then `go run ./cmd/dev gen`.
+- [x] `datagen seed` writes `db/seed/scenarios.sql` once: the policy, policy period, member and hospital for each dev-half scenario whose cover the tables can hold. The file lists the skipped ones and why. IDs derive from the scenario's ID, so a second seed changes nothing. `dev seed` loads it after `dev.sql`.
+- [ ] (code written and committed; its acceptance test has not run, see the result below) `datagen upload <scenario>` creates the claim through the API, with an idempotency key derived from the scenario and the dates and amount its claim form prints. It then registers, `PUT`s and completes each file, submits, and prints the claim's ID. It's a client of the public API only.
 
 Done when:
 
@@ -246,6 +246,25 @@ Done when:
 - an acceptance test in CI's Database job uploads `seeded-surgery-implant-03` through `datagen upload`'s code and sees every file accepted and the claim submitted;
 - a 301-page packet is refused;
 - and `go run ./cmd/dev check` passes.
+
+Session 5 result, 30 November: most of it holds, and two of the done-when lines don't yet. What was checked:
+
+- `migrate` applies 000003 and a second run says "no change". `db-check` passes 67 of 67 (it was 35): the four tables' grants, and 32 new checks, each a rolled-back statement that must succeed or fail with an exact SQLSTATE. `seed` loaded twice leaves 57 policies, periods and members and 56 hospitals both times. ShellCheck is clean on the script.
+- `TestSubmitPageLimit` passes against Postgres (300 pages submit in one file or two; 301 in one, two or three files is a 409 `too_many_pages`, with the claim still a draft and no `submitted` signal queued) and `TestA301PagePacketIsRefused` passes with a real 301-page PDF through the worker's check.
+- `datagen seed` wrote `db/seed/scenarios.sql`: 56 of the 57 dev scenarios, with their 56 hospitals. `evals/extraction`'s drift test regenerates it from the committed specs and split and fails on any difference. `go run ./cmd/dev eval-extraction --check` still reproduces `620787802d5b`, after the approved deletion of the superseded report `3123994dd163`, which the latest-report choice (by `started_at`) never picked.
+
+What does not hold yet:
+
+- **The upload acceptance test has not run.** `datagen upload`, the client in `internal/datagen/upload.go` and `TestUploadClientSubmitsASeededPacket` build and vet, and the test is written to upload `seeded-surgery-implant-03`, expect 8 accepted files and a submitted claim, and a second upload to find the same claim and send nothing. Docker Desktop's VM stopped answering partway through the first run, and a restart didn't bring it back, so CI's Database job is the first place it runs.
+- **`go run ./cmd/dev check` has not passed this session,** for the same reason: its lint runs in Docker. `go build`, `go vet` and `gofmt` are clean, and the tests above passed.
+
+Where the plan didn't match the data, or a choice was mine:
+
+- **`golden-07-cover-exceeded` is skipped:** earlier claims used ₹4,00,000 this year, which the tables can't hold. It is the only one of the 57 dev scenarios.
+- **`members.member_code` takes capitals and digits only,** so a printed member ID `SYN-M-600011` is seeded as `SYNM600011`. Relaxing the column would be an edit to 000001's design, so the file's header states the rule instead. Week 5's check of the claim form's member ID against the claim's member must apply the same rule.
+- **21 members have a date of birth the packet doesn't print** (the golden packets), so it is the date as many years before the admission as the printed age, marked in the file. A seed row for the scenario whose cover starts before that date would be skipped; none is.
+- **A `too_many_pages` claim stays stuck as a draft:** accepted files can't be removed, and the contract has no way to withdraw one. The plan only asked for the refusal; a way out belongs with asking for missing documents.
+- **Page, part and extraction rows are tied to their claim's own files and model calls** by composite foreign keys, which needed two new unique keys on `documents` and `model_calls` (`(id, claim_id)`). A repeated page's reference to its earlier page is a foreign key, so files must be prepared in claim order, as `documents.Repeats` already assumes.
 
 ## Session 6: the workflow, part 1: prepare, classify and group
 

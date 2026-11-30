@@ -15,12 +15,19 @@ import (
 // empty; the relay adds the event ID.
 const SignalSubmitted = "submitted"
 
+// MaxPacketPages is the most pages a submitted claim's accepted files hold in all. It limits
+// quota, not Temporal's history: one 300-page claim takes 60% of a day's 500 classifications on
+// the free tier (ADR 0017).
+const MaxPacketPages = 300
+
 // Errors Submit returns for a claim that can't be submitted yet.
 var (
 	// ErrNoAcceptedDocuments: the claim has no accepted file.
 	ErrNoAcceptedDocuments = errors.New("the claim has no accepted document")
 	// ErrChecksPending: a file is uploaded and its check hasn't finished.
 	ErrChecksPending = errors.New("a document's check hasn't finished")
+	// ErrTooManyPages: the accepted files hold more than MaxPacketPages pages in all.
+	ErrTooManyPages = errors.New("the accepted documents hold too many pages")
 )
 
 // Submit moves the submitter's draft claim to submitted: the status, the submitted signal
@@ -46,10 +53,11 @@ func (s *Store) Submit(ctx context.Context, principal string, claimID uuid.UUID)
 		return c, nil
 	}
 
-	var accepted, uploaded int32
+	var accepted, uploaded, pages int32
 	if err := tx.QueryRow(ctx, `
-		SELECT count(*) FILTER (WHERE status = 'accepted'), count(*) FILTER (WHERE status = 'uploaded')
-		FROM documents WHERE claim_id = $1`, c.ID).Scan(&accepted, &uploaded); err != nil {
+		SELECT count(*) FILTER (WHERE status = 'accepted'), count(*) FILTER (WHERE status = 'uploaded'),
+		       coalesce(sum(page_count) FILTER (WHERE status = 'accepted'), 0)
+		FROM documents WHERE claim_id = $1`, c.ID).Scan(&accepted, &uploaded, &pages); err != nil {
 		return Claim{}, fmt.Errorf("counting claim %s's documents: %w", c.ID, err)
 	}
 	switch {
@@ -57,6 +65,8 @@ func (s *Store) Submit(ctx context.Context, principal string, claimID uuid.UUID)
 		return Claim{}, ErrChecksPending
 	case accepted == 0:
 		return Claim{}, ErrNoAcceptedDocuments
+	case pages > MaxPacketPages:
+		return Claim{}, ErrTooManyPages
 	}
 
 	at := s.now().UTC().Truncate(time.Microsecond)

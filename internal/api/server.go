@@ -326,6 +326,9 @@ func (s *Server) SubmitClaim(ctx context.Context, req apigen.SubmitClaimRequestO
 			"A document is uploaded and still being checked. Submit once every document is accepted or rejected."), nil
 	case errors.Is(err, claims.ErrNoAcceptedDocuments):
 		return conflict("no_accepted_documents", "The claim has no accepted document to submit."), nil
+	case errors.Is(err, claims.ErrTooManyPages):
+		return conflict("too_many_pages",
+			fmt.Sprintf("The accepted documents hold more than %d pages in all, which is the most a claim can submit.", claims.MaxPacketPages)), nil
 	case err != nil:
 		return nil, fmt.Errorf("submitting claim %s: %w", req.ClaimID, err)
 	}
