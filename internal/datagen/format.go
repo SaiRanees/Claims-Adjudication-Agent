@@ -170,6 +170,14 @@ func StyleOf(d Document) Style {
 		return clinicalStyle
 	case DocImplantInvoice:
 		return invoiceStyle
+	case DocAdmissionAdvice, DocInvestigationReport, DocPrescription:
+		return adviceStyle
+	case DocBankDetails:
+		return bankStyle
+	case DocKYC:
+		return kycStyle
+	case DocOther:
+		return sheetStyle
 	case DocPaymentReceipt:
 	}
 	return receiptStyle

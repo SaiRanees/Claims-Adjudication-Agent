@@ -162,6 +162,18 @@ func (r *renderer) file(f FileSpec) ([]byte, TruthFile, error) {
 			err = r.otNotes(pg, f.Name, d)
 		case DocImplantInvoice:
 			err = r.implantInvoice(pg, f.Name, d)
+		case DocAdmissionAdvice:
+			err = r.admissionAdvice(pg, f.Name, d)
+		case DocInvestigationReport:
+			err = r.investigationReport(pg, f.Name, d)
+		case DocPrescription:
+			err = r.prescription(pg, f.Name, d)
+		case DocBankDetails:
+			err = r.bankDetails(pg, f.Name, d)
+		case DocKYC:
+			err = r.kycForm(pg, f.Name, d)
+		case DocOther:
+			err = r.visitorSheet(pg, f.Name, d)
 		}
 		if err != nil {
 			return nil, TruthFile{}, fmt.Errorf("document %s: %w", id, err)
