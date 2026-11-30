@@ -1,0 +1,1598 @@
+{
+  "seeded-icu-step-down-03": {
+    "admission": "2025-11-30",
+    "discharge": "2025-12-04",
+    "segments": [
+      {
+        "from": "2025-11-30",
+        "to": "2025-12-02",
+        "kind": "icu"
+      },
+      {
+        "from": "2025-12-03",
+        "to": "2025-12-04",
+        "kind": "room"
+      }
+    ],
+    "differential_billing": "yes",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": {
+        "text": "Diabetic ketoacidosis"
+      },
+      "procedure": null,
+      "accident": false,
+      "onset": "2025-11-29",
+      "history": {
+        "text": "Known diabetic for twelve years. Vomiting, abdominal pain and fast breathing for a day after missing insulin."
+      }
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "ICU Bed Charges"
+        },
+        "quantity": 3,
+        "unit_price_paise": 750000,
+        "amount_paise": 2250000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "Intensivist Charges"
+        },
+        "quantity": 3,
+        "unit_price_paise": 250000,
+        "amount_paise": 750000,
+        "category_candidate": {
+          "category": "icu-charges",
+          "rule": "definition-24",
+          "clause": "Definition 24"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "Equipment Charges"
+        },
+        "quantity": 3,
+        "unit_price_paise": 200000,
+        "amount_paise": 600000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-12-03",
+        "description": {
+          "text": "Room Rent - Deluxe Single"
+        },
+        "quantity": 1,
+        "unit_price_paise": 300000,
+        "amount_paise": 300000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-12-03",
+        "description": {
+          "text": "Nursing Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 90000,
+        "amount_paise": 90000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "Consultant Visit Charges"
+        },
+        "quantity": 4,
+        "unit_price_paise": 150000,
+        "amount_paise": 600000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L007",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 6,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Arterial Blood Gas"
+        },
+        "quantity": 1,
+        "unit_price_paise": 120000,
+        "amount_paise": 120000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L008",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Serum Electrolytes"
+        },
+        "quantity": 1,
+        "unit_price_paise": 70000,
+        "amount_paise": 70000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L009",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "Renal Function Test"
+        },
+        "quantity": 1,
+        "unit_price_paise": 85000,
+        "amount_paise": 85000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L010",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "HbA1c"
+        },
+        "quantity": 1,
+        "unit_price_paise": 65000,
+        "amount_paise": 65000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L011",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-12-02",
+        "description": {
+          "text": "Urine Routine Examination"
+        },
+        "quantity": 1,
+        "unit_price_paise": 25000,
+        "amount_paise": 25000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L012",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-12-03",
+        "description": {
+          "text": "Physiotherapy Charges"
+        },
+        "quantity": 2,
+        "unit_price_paise": 50000,
+        "amount_paise": 100000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L013",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-12-03",
+        "description": {
+          "text": "ADMISSION KIT"
+        },
+        "quantity": 1,
+        "unit_price_paise": 75000,
+        "amount_paise": 75000,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-ii/27",
+            "list": "list-ii",
+            "rule": "name",
+            "matched": "admission kit"
+          }
+        ],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "Inj. Tramadol 50 mg"
+        },
+        "quantity": 3,
+        "unit_price_paise": 1250,
+        "amount_paise": 3750,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-11-30",
+        "description": {
+          "text": "Inj. Dexamethasone 8 mg"
+        },
+        "quantity": 2,
+        "unit_price_paise": 1600,
+        "amount_paise": 3200,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Inj. Enoxaparin 40 mg"
+        },
+        "quantity": 1,
+        "unit_price_paise": 38500,
+        "amount_paise": 38500,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L004",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Inj. Piperacillin-Tazobactam 4.5 g"
+        },
+        "quantity": 2,
+        "unit_price_paise": 48500,
+        "amount_paise": 97000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L005",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Syp. Potassium Chloride 200 ml"
+        },
+        "quantity": 1,
+        "unit_price_paise": 9500,
+        "amount_paise": 9500,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L006",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Tab. Cefixime 200 mg"
+        },
+        "quantity": 9,
+        "unit_price_paise": 1100,
+        "amount_paise": 9900,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L007",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Inj. Pantoprazole 40 mg"
+        },
+        "quantity": 4,
+        "unit_price_paise": 5200,
+        "amount_paise": 20800,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L008",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-01",
+        "description": {
+          "text": "Tab. Aspirin 75 mg"
+        },
+        "quantity": 4,
+        "unit_price_paise": 150,
+        "amount_paise": 600,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L009",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-02",
+        "description": {
+          "text": "Tab. Clopidogrel 75 mg"
+        },
+        "quantity": 5,
+        "unit_price_paise": 950,
+        "amount_paise": 4750,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L010",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-02",
+        "description": {
+          "text": "Inj. Artesunate 60 mg"
+        },
+        "quantity": 1,
+        "unit_price_paise": 35000,
+        "amount_paise": 35000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L011",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-12-02",
+        "description": {
+          "text": "IV Fluid Dextrose Saline 500 ml"
+        },
+        "quantity": 6,
+        "unit_price_paise": 3900,
+        "amount_paise": 23400,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      }
+    ],
+    "flags": []
+  },
+  "seeded-surgery-implant-03": {
+    "admission": "2025-12-09",
+    "discharge": "2025-12-11",
+    "segments": [
+      {
+        "from": "2025-12-09",
+        "to": "2025-12-11",
+        "kind": "room"
+      }
+    ],
+    "differential_billing": "yes",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": {
+        "text": "Coronary artery disease, single vessel"
+      },
+      "procedure": {
+        "text": "Coronary angioplasty with stenting"
+      },
+      "accident": false,
+      "onset": "2025-06-30",
+      "history": {
+        "text": "Chest pain on exertion for three months, relieved by rest. A treadmill test showed changes of reduced blood flow."
+      }
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Room Rent - Twin Sharing"
+        },
+        "quantity": 2,
+        "unit_price_paise": 450000,
+        "amount_paise": 900000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Nursing Charges"
+        },
+        "quantity": 2,
+        "unit_price_paise": 60000,
+        "amount_paise": 120000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-10",
+        "description": {
+          "text": "Surgeon Fees"
+        },
+        "quantity": 1,
+        "unit_price_paise": 4300000,
+        "amount_paise": 4300000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-10",
+        "description": {
+          "text": "Cath Lab Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 3000000,
+        "amount_paise": 3000000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-10",
+        "description": {
+          "text": "Drug Eluting Coronary Stent"
+        },
+        "quantity": 1,
+        "unit_price_paise": 2990000,
+        "amount_paise": 2990000,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-10",
+        "description": {
+          "text": "Consultant Visit Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 100000,
+        "amount_paise": 100000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L007",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "ECG"
+        },
+        "quantity": 1,
+        "unit_price_paise": 30000,
+        "amount_paise": 30000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L008",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 2,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Troponin I"
+        },
+        "quantity": 1,
+        "unit_price_paise": 150000,
+        "amount_paise": 150000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L009",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 2,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "2D Echocardiography"
+        },
+        "quantity": 1,
+        "unit_price_paise": 250000,
+        "amount_paise": 250000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L010",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 2,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Coronary Angiography"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1200000,
+        "amount_paise": 1200000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L011",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 2,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Renal Function Test"
+        },
+        "quantity": 1,
+        "unit_price_paise": 85000,
+        "amount_paise": 85000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L012",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 2,
+        "service_date": "2025-12-10",
+        "description": {
+          "text": "Bedside Procedure Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 80000,
+        "amount_paise": 80000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L013",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 2,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "ADMISSION/REGISTRATION CHARGES"
+        },
+        "quantity": 1,
+        "unit_price_paise": 30000,
+        "amount_paise": 30000,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-iv/1",
+            "list": "list-iv",
+            "rule": "name",
+            "matched": "admission registration"
+          }
+        ],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "file": "pharmacy-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Inj. Meropenem 1 g"
+        },
+        "quantity": 3,
+        "unit_price_paise": 145000,
+        "amount_paise": 435000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "file": "pharmacy-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Inj. Heparin 5000 IU"
+        },
+        "quantity": 3,
+        "unit_price_paise": 9800,
+        "amount_paise": 29400,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "file": "pharmacy-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-09",
+        "description": {
+          "text": "Tab. Pantoprazole 40 mg"
+        },
+        "quantity": 12,
+        "unit_price_paise": 650,
+        "amount_paise": 7800,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L004",
+        "bill_type": "pharmacy_bill",
+        "file": "pharmacy-bill.pdf",
+        "page": 1,
+        "service_date": "2025-12-10",
+        "description": {
+          "text": "Inj. Dexamethasone 8 mg"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1600,
+        "amount_paise": 1600,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      }
+    ],
+    "flags": []
+  },
+  "seeded-cataract-day-care-02": {
+    "admission": "2025-10-28",
+    "discharge": "2025-10-28",
+    "segments": [
+      {
+        "from": "2025-10-28",
+        "to": "2025-10-28",
+        "kind": "room"
+      }
+    ],
+    "differential_billing": "no",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": {
+        "text": "Mature senile cataract, left eye"
+      },
+      "procedure": {
+        "text": "Phacoemulsification with foldable IOL, left eye"
+      },
+      "accident": false,
+      "onset": "2024-08-11",
+      "history": {
+        "text": "Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance."
+      }
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Day Care Bed Charges - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 250000,
+        "amount_paise": 250000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Biometry and A-Scan - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 150000,
+        "amount_paise": 150000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Cataract Surgery - Surgeon Fees - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 2500000,
+        "amount_paise": 2500000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "OT Charges - Cataract - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 800000,
+        "amount_paise": 800000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Foldable IOL - Left Eye"
+        },
+        "quantity": 1,
+        "unit_price_paise": 2200000,
+        "amount_paise": 2200000,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "EYE PAD"
+        },
+        "quantity": 1,
+        "unit_price_paise": 25000,
+        "amount_paise": 25000,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-iii/3",
+            "list": "list-iii",
+            "rule": "name",
+            "matched": "eye pad"
+          }
+        ],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 10,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Moxifloxacin Eye Drops 5 ml"
+        },
+        "quantity": 1,
+        "unit_price_paise": 14500,
+        "amount_paise": 14500,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 10,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Nepafenac Eye Drops 5 ml"
+        },
+        "quantity": 1,
+        "unit_price_paise": 21500,
+        "amount_paise": 21500,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 10,
+        "service_date": "2025-10-28",
+        "description": {
+          "text": "Prednisolone Acetate Eye Drops 5 ml"
+        },
+        "quantity": 1,
+        "unit_price_paise": 9800,
+        "amount_paise": 9800,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      }
+    ],
+    "flags": []
+  },
+  "seeded-accident-ambulance-04": {
+    "admission": "2025-03-13",
+    "discharge": "2025-03-17",
+    "segments": [
+      {
+        "from": "2025-03-13",
+        "to": "2025-03-17",
+        "kind": "room"
+      }
+    ],
+    "differential_billing": "yes",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": {
+        "text": "Bimalleolar fracture of the right ankle"
+      },
+      "procedure": {
+        "text": "Open reduction and internal fixation, right ankle"
+      },
+      "accident": true,
+      "onset": "2025-03-13",
+      "history": {
+        "text": "Twisted the right ankle falling down a flight of stairs at a railway station. Swelling and inability to stand. Brought by ambulance."
+      }
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Road Ambulance Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 150000,
+        "amount_paise": 150000,
+        "category_candidate": {
+          "category": "road-ambulance",
+          "rule": "road-ambulance-name",
+          "clause": "C.I.1.1(v)"
+        },
+        "item_candidates": [
+          {
+            "id": "list-i/67",
+            "list": "list-i",
+            "rule": "name",
+            "matched": "ambulance"
+          }
+        ],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Emergency Room Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 100000,
+        "amount_paise": 100000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Room Rent - Twin Sharing"
+        },
+        "quantity": 4,
+        "unit_price_paise": 300000,
+        "amount_paise": 1200000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Nursing Charges"
+        },
+        "quantity": 4,
+        "unit_price_paise": 50000,
+        "amount_paise": 200000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Patient Diet Charges"
+        },
+        "quantity": 4,
+        "unit_price_paise": 25000,
+        "amount_paise": 100000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 7,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Surgeon Fees"
+        },
+        "quantity": 1,
+        "unit_price_paise": 4100000,
+        "amount_paise": 4100000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L007",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Anaesthetist Fees"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1200000,
+        "amount_paise": 1200000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L008",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Operation Theatre Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 2000000,
+        "amount_paise": 2000000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L009",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Locking Plate and Screw Set"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1970000,
+        "amount_paise": 1970000,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L010",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Consultant Visit Charges"
+        },
+        "quantity": 4,
+        "unit_price_paise": 120000,
+        "amount_paise": 480000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L011",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "X-Ray of the Injured Part"
+        },
+        "quantity": 1,
+        "unit_price_paise": 65000,
+        "amount_paise": 65000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L012",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 8,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Complete Blood Count"
+        },
+        "quantity": 1,
+        "unit_price_paise": 45000,
+        "amount_paise": 45000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L013",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 9,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Coagulation Profile"
+        },
+        "quantity": 1,
+        "unit_price_paise": 95000,
+        "amount_paise": 95000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L014",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 9,
+        "service_date": "2025-03-16",
+        "description": {
+          "text": "Bedside Procedure Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 80000,
+        "amount_paise": 80000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L015",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 9,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Physiotherapy Charges"
+        },
+        "quantity": 4,
+        "unit_price_paise": 50000,
+        "amount_paise": 200000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L016",
+        "bill_type": "hospital_bill",
+        "file": "claim-packet.pdf",
+        "page": 9,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "LAUNDRY CHARGES"
+        },
+        "quantity": 1,
+        "unit_price_paise": 40000,
+        "amount_paise": 40000,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-i/11",
+            "list": "list-i",
+            "rule": "name",
+            "matched": "laundry"
+          }
+        ],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Tab. Pantoprazole 40 mg"
+        },
+        "quantity": 4,
+        "unit_price_paise": 650,
+        "amount_paise": 2600,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-13",
+        "description": {
+          "text": "Inj. Ondansetron 4 mg"
+        },
+        "quantity": 5,
+        "unit_price_paise": 1850,
+        "amount_paise": 9250,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-14",
+        "description": {
+          "text": "IV Fluid Dextrose Saline 500 ml"
+        },
+        "quantity": 2,
+        "unit_price_paise": 3900,
+        "amount_paise": 7800,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L004",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-16",
+        "description": {
+          "text": "Inj. Levetiracetam 500 mg"
+        },
+        "quantity": 3,
+        "unit_price_paise": 24500,
+        "amount_paise": 73500,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L005",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-16",
+        "description": {
+          "text": "Inj. Ceftriaxone 1 g"
+        },
+        "quantity": 4,
+        "unit_price_paise": 6850,
+        "amount_paise": 27400,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L006",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-16",
+        "description": {
+          "text": "Inj. Human Albumin 20% 100 ml"
+        },
+        "quantity": 1,
+        "unit_price_paise": 520000,
+        "amount_paise": 520000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L007",
+        "bill_type": "pharmacy_bill",
+        "file": "claim-packet.pdf",
+        "page": 11,
+        "service_date": "2025-03-16",
+        "description": {
+          "text": "Tab. Isoniazid 300 mg"
+        },
+        "quantity": 11,
+        "unit_price_paise": 120,
+        "amount_paise": 1320,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      }
+    ],
+    "flags": []
+  },
+  "golden-16-undated-line": {
+    "admission": "2026-02-09",
+    "discharge": "2026-02-14",
+    "segments": [
+      {
+        "from": "2026-02-09",
+        "to": "2026-02-14",
+        "kind": "room"
+      }
+    ],
+    "differential_billing": "unknown",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": null,
+      "procedure": null,
+      "accident": null,
+      "onset": null,
+      "history": null
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": "2026-02-09",
+        "description": {
+          "text": "Room Rent - Deluxe Single"
+        },
+        "quantity": 3,
+        "unit_price_paise": 600000,
+        "amount_paise": 1800000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": "2026-02-12",
+        "description": {
+          "text": "Room Rent - Deluxe Single"
+        },
+        "quantity": 2,
+        "unit_price_paise": 500000,
+        "amount_paise": 1000000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": "2026-02-13",
+        "description": {
+          "text": "Consultant Visit Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1000000,
+        "amount_paise": 1000000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 1,
+        "service_date": null,
+        "description": {
+          "text": "Surgeon Fees"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1200000,
+        "amount_paise": 1200000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "file": "claim-documents.pdf",
+        "page": 2,
+        "service_date": "2026-02-10",
+        "description": {
+          "text": "CT Scan Abdomen"
+        },
+        "quantity": 1,
+        "unit_price_paise": 600000,
+        "amount_paise": 600000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      }
+    ],
+    "flags": [
+      "no_discharge_summary",
+      "no_hospital_registration",
+      "stay_inferred"
+    ]
+  },
+  "golden-15-no-room-charge": {
+    "admission": "2025-09-15",
+    "discharge": "2025-09-16",
+    "segments": [],
+    "differential_billing": "unknown",
+    "bill_discount_paise": 0,
+    "claim": {
+      "diagnosis": null,
+      "procedure": null,
+      "accident": null,
+      "onset": null,
+      "history": null
+    },
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-09-15",
+        "description": {
+          "text": "Specialist Visit Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 2500000,
+        "amount_paise": 2500000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "file": "hospital-bill.pdf",
+        "page": 1,
+        "service_date": "2025-09-15",
+        "description": {
+          "text": "Operation Theatre Charges"
+        },
+        "quantity": 1,
+        "unit_price_paise": 1000000,
+        "amount_paise": 1000000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "file": "pharmacy-bill.pdf",
+        "page": 1,
+        "service_date": "2025-09-15",
+        "description": {
+          "text": "Surgical Consumables Kit"
+        },
+        "quantity": 1,
+        "unit_price_paise": 800000,
+        "amount_paise": 800000,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null,
+        "flags": []
+      }
+    ],
+    "flags": [
+      "no_discharge_summary",
+      "no_hospital_registration",
+      "no_stay"
+    ]
+  }
+}

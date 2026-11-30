@@ -224,13 +224,18 @@ func Normalize(in NormalizeInput) Draft {
 		}
 	}
 
+	// The discharge summaries, in claim order: the first is the one used.
+	summaries := slices.Clone(in.Facts)
+	slices.SortStableFunc(summaries, func(a, b ExtractedFacts) int {
+		return cmp.Or(cmp.Compare(a.Part.File, b.Part.File), cmp.Compare(a.Part.FirstPage, b.Part.FirstPage))
+	})
 	var facts *ExtractedFacts
-	switch len(in.Facts) {
+	switch len(summaries) {
 	case 0:
 		d.flag(FlagNoDischargeSummary)
 	default:
-		facts = &in.Facts[0]
-		if len(in.Facts) > 1 {
+		facts = &summaries[0]
+		if len(summaries) > 1 {
 			d.flag(FlagMultipleSummaries)
 		}
 	}

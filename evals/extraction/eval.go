@@ -159,6 +159,9 @@ type Metrics struct {
 	// scores the claim-facts job against it, per group.
 	FactsPrinted map[string]FactsPrinted `json:"facts_printed"`
 	Facts        map[string]Facts        `json:"facts"`
+	// Normalization scores the draft of the engine's facts per group. The
+	// checklist the packet derives is scored in Classification.
+	Normalization map[string]Normalization `json:"normalization"`
 	// NeverSeen are the page types the half's truth never shows.
 	NeverSeen  []string    `json:"page_types_never_seen"`
 	Usage      []Usage     `json:"usage"`
@@ -176,6 +179,8 @@ type Result struct {
 	Runs []LineRun
 	// FactsRun is the claim-facts job over every discharge summary.
 	FactsRun FactsRun
+	// Drafts are the packets normalised, in the order of Classified.
+	Drafts []PacketDraft
 	// Latency is each job and model's provider latency, without replays.
 	Latency []Latency
 }
@@ -201,7 +206,7 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 	m := Metrics{
 		Packets: map[string]int{}, Classification: map[string]Classification{}, Lines: map[string]Lines{},
 		Layouts: map[string]Lines{}, Usage: []Usage{}, Misses: []Miss{}, NeverSeen: []string{},
-		FactsPrinted: map[string]FactsPrinted{}, Facts: map[string]Facts{},
+		FactsPrinted: map[string]FactsPrinted{}, Facts: map[string]Facts{}, Normalization: map[string]Normalization{},
 	}
 	seen := map[jobs.PageType]bool{}
 	var bills []Bill
@@ -343,6 +348,10 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 		if _, ok := m.Facts[g]; !ok {
 			m.Facts[g] = newFacts()
 		}
+	}
+
+	if err := normalizeAll(&res, &m, packets, main, facts); err != nil {
+		return res, err
 	}
 
 	variants := cfg.Compare[jobs.JobLineItems]

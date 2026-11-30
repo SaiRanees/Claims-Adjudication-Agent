@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
@@ -141,23 +140,11 @@ func ClaimContextOf(tr datagen.Truth) (jobs.ClaimContext, error) {
 			c.ImplantBilled = true
 		}
 	}
-	for _, d := range tr.Other {
-		for _, f := range d.Fields {
-			if d.Type == datagen.DocClaimForm && f.Name == "claimed_amount" {
-				v, err := strconv.ParseInt(f.Value, 10, 64)
-				if err != nil {
-					return c, fmt.Errorf("claimed amount %q: %w", f.Value, err)
-				}
-				c.ClaimedPaise = v
-			}
-		}
+	amount, err := ClaimedAmountOf(tr)
+	if err != nil {
+		return c, err
 	}
-	if c.ClaimedPaise == 0 {
-		// A packet without a claim form claims its bills' net total.
-		for _, b := range tr.Bills {
-			c.ClaimedPaise += b.Totals.Net.Paise
-		}
-	}
+	c.ClaimedPaise = amount
 	return c, nil
 }
 

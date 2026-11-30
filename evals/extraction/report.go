@@ -421,6 +421,46 @@ func (r Report) Markdown() []byte {
 	factsRow("Silent errors", func(f Facts) string { return fmt.Sprint(f.SilentErrors) })
 	factsRow("Schema failures / re-asks", func(f Facts) string { return fmt.Sprintf("%d / %d", f.SchemaFailures, f.SchemaReasks) })
 
+	p("\n## Normalisation\n\nThe draft of the engine's facts that `Normalize` makes from the extracted bills, the claim facts, the claim's own dates and the hospital register, scored against the truth's engine facts as n of N. A field is scored only on the packets that print it. The code-side rules propose and the line classifier decides (week 5), so a rule is scored where it decides: a Definition 24 or tie decision must match the truth, and every truth line the rule should reach must be reached. The checklist above is scored over every type either the truth or the packet's derived context requires, so a requirement the packet doesn't derive is a miss.\n\n")
+	p("| Metric | Golden | Seeded | All |\n| --- | --- | --- | --- |\n")
+	normRow := func(name string, f func(Normalization) string) {
+		p("| %s |", name)
+		for _, g := range groups {
+			p(" %s |", f(m.Normalization[g]))
+		}
+		p("\n")
+	}
+	normRow("Packets (skipped)", func(n Normalization) string { return fmt.Sprintf("%d (%d)", n.Packets, n.Skipped) })
+	normRow("Dates from the summary right (claim's own dates used)", func(n Normalization) string { return fmt.Sprintf("%s (%d)", pct(n.Dates), n.ClaimDates) })
+	normRow("Printed stay right", func(n Normalization) string { return pct(n.Stay) })
+	normRow("Inferred stay right (no stay left)", func(n Normalization) string { return fmt.Sprintf("%s (%d)", pct(n.Inferred), n.NoStay) })
+	normRow("Line count right", func(n Normalization) string { return pct(n.LineCount) })
+	normRow("Lines exact", func(n Normalization) string { return pct(n.Lines) })
+	normRow("Bill discount right", func(n Normalization) string { return pct(n.Discount) })
+	normRow("Differential billing right", func(n Normalization) string { return pct(n.Differential) })
+	normRow("Accident right", func(n Normalization) string { return pct(n.Accident) })
+	normRow("Onset right", func(n Normalization) string { return pct(n.Onset) })
+	normRow("Definition 24 decided right", func(n Normalization) string { return pct(n.Rules.Definition24Decided) })
+	normRow("Definition 24 reached (intensivist lines)", func(n Normalization) string { return pct(n.Rules.Definition24Expected) })
+	normRow("Ties decided right", func(n Normalization) string { return pct(n.Rules.TiesDecided) })
+	normRow("Ties reached (ambulance lines tied to a treatment)", func(n Normalization) string { return pct(n.Rules.TiesExpected) })
+	normRow("Annexure A item among the candidates (listed lines)", func(n Normalization) string { return pct(n.Rules.AnnexureListed) })
+	normRow("Unlisted lines with an Annexure A candidate", func(n Normalization) string { return fmt.Sprint(n.Rules.AnnexureUnlisted) })
+	normRow("Implant candidate on implant lines", func(n Normalization) string { return pct(n.Rules.ImplantLines) })
+	normRow("Implant candidate on other lines", func(n Normalization) string { return fmt.Sprint(n.Rules.ImplantExtra) })
+	normRow("Packets whose derived surgery / implant differs from the truth's", func(n Normalization) string {
+		return fmt.Sprintf("%d / %d", n.SurgeryDiffers, n.ImplantDiffers)
+	})
+	p("\nPackets carrying each flag, all packets:")
+	for i, f := range m.Normalization[GroupAll].Flags {
+		sep := ","
+		if i == 0 {
+			sep = ""
+		}
+		p("%s `%s` %d", sep, f.Flag, f.Packets)
+	}
+	p(".\n")
+
 	if c := m.Comparison; c != nil {
 		p("\n## Model comparison, line items\n\n")
 		if c.Partial {
