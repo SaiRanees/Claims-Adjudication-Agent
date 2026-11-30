@@ -153,6 +153,41 @@ func TestDevFactsItemsMatchTruth(t *testing.T) {
 	}
 }
 
+// TestFactsReplay replays the claim-facts job on the dev half's 29
+// discharge summaries with no key: every request has its cassette, no step
+// fails, and every printed field is scored. The numbers themselves are the
+// report's (TestEvalReplay), never this test's.
+func TestFactsReplay(t *testing.T) {
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(cassetteDir), Config: cfg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := devFactsItems(t)
+	run, err := ExtractAllFacts(t.Context(), client, cfg, items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(run.Misses) != 0 {
+		t.Fatalf("%d cassette misses, first: %+v; record them with go run ./cmd/dev record-facts", len(run.Misses), run.Misses[0])
+	}
+	if run.Summaries != 29 || len(run.Results) != 29 || run.Failed != 0 {
+		t.Errorf("%d summaries, %d results, %d failed; want 29, 29, 0", run.Summaries, len(run.Results), run.Failed)
+	}
+	total := newFacts()
+	for _, r := range run.Results {
+		total.plus(scoreFacts(r))
+	}
+	for _, f := range FactFields() {
+		if total.Fields[string(f)].Of == 0 {
+			t.Errorf("%s was scored on no summary", f)
+		}
+	}
+}
+
 // TestFactsOnTruth runs the converters and checks on every dev-half
 // discharge summary as a perfect model would copy it: each printed value
 // must convert to the truth's own, ground in the PDFium text of the part's
