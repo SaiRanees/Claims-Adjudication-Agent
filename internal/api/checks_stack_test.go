@@ -88,33 +88,41 @@ func newStack(t *testing.T) *stack {
 // published, as the relay does.
 func (s *stack) deliver(t *testing.T, claimID uuid.UUID) {
 	t.Helper()
-	ctx := context.Background()
+	if err := s.deliverOnce(context.Background(), claimID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// deliverOnce is deliver without the test, for a goroutine that delivers while a client runs.
+func (s *stack) deliverOnce(ctx context.Context, claimID uuid.UUID) error {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, event_id, claim_id, kind, workflow_id, name, payload FROM outbox
 		WHERE claim_id = $1 AND published_at IS NULL ORDER BY id`, claimID)
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
 	var msgs []relay.Message
 	for rows.Next() {
 		var m relay.Message
 		if err := rows.Scan(&m.ID, &m.EventID, &m.ClaimID, &m.Kind, &m.WorkflowID, &m.Name, &m.Payload); err != nil {
-			t.Fatal(err)
+			rows.Close()
+			return err
 		}
 		msgs = append(msgs, m)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		t.Fatal(err)
+		return err
 	}
 	for _, m := range msgs {
 		if err := s.deliverer.Deliver(ctx, m); err != nil {
-			t.Fatalf("delivering %s %s: %v", m.Kind, m.Name, err)
+			return fmt.Errorf("delivering %s %s: %w", m.Kind, m.Name, err)
 		}
 		if _, err := s.pool.Exec(ctx, `UPDATE outbox SET published_at = now() WHERE id = $1`, m.ID); err != nil {
-			t.Fatal(err)
+			return err
 		}
 	}
+	return nil
 }
 
 // upload registers, uploads and completes one file, which must come back uploaded.

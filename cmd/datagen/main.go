@@ -6,6 +6,7 @@
 //	go run ./cmd/datagen scenarios [-out dir]
 //	go run ./cmd/datagen split [-specs dir] [-file split.csv]
 //	go run ./cmd/datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql]
+//	go run ./cmd/datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
 //
 // render writes each packet's PDFs and truth.json into <out>/<scenario>/.
 // With -check it reads every page back with PDFium and runs the
@@ -27,6 +28,13 @@
 // and hospital of each dev-half scenario whose cover the policy tables can
 // hold, and the scenarios it skipped, with the reason for each. It never
 // overwrites the file.
+//
+// upload renders a scenario's packet and sends it through the public API as
+// a submitter would: it creates the claim (with an idempotency key from the
+// scenario and what its claim form prints), registers, PUTs and completes
+// each file, waits for the worker's checks, submits, and prints the claim's
+// ID. It needs `dev app`'s relay and worker, `dev seed`, and a token from
+// `dev token submitter <subject>` in -token or $CLAIMS_API_TOKEN.
 package main
 
 import (
@@ -59,6 +67,8 @@ const usage = `Usage:
       Append the scenarios the split file doesn't list; never changes a line
   datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql]
       Write the dev half's policies, members and hospitals once; never overwrites
+  datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
+      Put a seeded scenario's packet through the API as a submitter and print the claim's ID
 `
 
 // The default places, relative to the repository's root.
@@ -88,6 +98,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = splitScenarios(args[1:], stdout, stderr)
 	case "seed":
 		err = seedScenarios(args[1:], stdout, stderr)
+	case "upload":
+		err = uploadScenario(ctx, args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK
