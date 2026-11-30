@@ -2,6 +2,7 @@ package extraction
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
@@ -105,4 +106,69 @@ func FactsRequest(ctx context.Context, cfg llm.Config, in FactsInput, notes ...s
 		parts = append(parts, llm.TextPart(n))
 	}
 	return NewRequest(cfg, JobClaimFacts, parts, 0)
+}
+
+// ExtractFacts reads one discharge summary and checks what it copied. An
+// answer that doesn't fit the schema gets one re-ask carrying the validation
+// error (the line-items job's wording); a second failure, a stop for any
+// reason but the end, or a max_tokens stop is the step failing, as an error
+// wrapping ErrExtractionFailed. Any other error is the client's (a cassette
+// miss, a rate limit). The result comes back with every attempt, even with
+// an error.
+func ExtractFacts(ctx context.Context, client *llm.Client, cfg llm.Config, in FactsInput) (ExtractedFacts, error) {
+	if err := in.check(); err != nil {
+		return ExtractedFacts{}, err
+	}
+	var attempts []Attempt
+	unfinished := func() ExtractedFacts { return ExtractedFacts{Part: in.Part, Attempts: attempts} }
+	call := func(kind AttemptKind, notes ...string) (llm.Request, llm.Result, *Attempt, error) {
+		req, err := FactsRequest(ctx, cfg, in, notes...)
+		if err != nil {
+			return req, llm.Result{}, nil, err
+		}
+		hash, err := llm.RequestHash(req)
+		if err != nil {
+			return req, llm.Result{}, nil, err
+		}
+		attempts = append(attempts, Attempt{Kind: kind, First: in.Part.FirstPage, Last: in.Part.LastPage, Hash: hash})
+		a := &attempts[len(attempts)-1]
+		res, err := client.Call(ctx, req)
+		if err != nil {
+			a.Outcome, a.Detail = "error", err.Error()
+		}
+		return req, res, a, err
+	}
+	failed := func(a *Attempt, what string, err error) error {
+		return fmt.Errorf("%w: %s pages %d to %d, %s %s: %w", ErrExtractionFailed, in.Part.File, in.Part.FirstPage, in.Part.LastPage, what, a.Hash, err)
+	}
+	var facts ClaimFacts
+	var notes []string
+	for kind, what := AttemptFirst, "request"; ; kind, what = AttemptSchemaReask, "re-ask" {
+		req, res, a, err := call(kind, notes...)
+		if err != nil {
+			return unfinished(), err
+		}
+		if res.Stop == llm.StopMaxTokens {
+			a.Outcome = "max_tokens"
+			return unfinished(), failed(a, what, errors.New("the answer ran out of output tokens"))
+		}
+		if err := res.Failed(); err != nil {
+			a.Outcome, a.Detail = "stopped", err.Error()
+			return unfinished(), failed(a, what, err)
+		}
+		derr := llm.Decode(req.Schema, res.Output, &facts)
+		if derr == nil {
+			a.Outcome = "ok"
+			break
+		}
+		a.Outcome, a.Detail = "schema_failure", derr.Error()
+		if kind == AttemptSchemaReask {
+			return unfinished(), failed(a, what, derr)
+		}
+		facts = ClaimFacts{}
+		notes = []string{fmt.Sprintf(schemaReaskNote, reaskReason(derr))}
+	}
+	out := AssembleFacts(in, facts)
+	out.Attempts = attempts
+	return out, nil
 }
