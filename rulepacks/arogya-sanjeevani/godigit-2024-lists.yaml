@@ -31,9 +31,11 @@
 # name, except list-v/23.
 #
 # Where the PDF's text layer scrambles an item, the entry follows the rendered
-# page and says so. Checked on 30 November 2026, PDFium's text layer for pages
-# 7 to 9 and 20 to 24 agrees with the rendered pages on every item, so no
-# entry needed that.
+# page and says so. On 30 November 2026 PDFium's plain page text for pages 7
+# to 9 and 20 to 24 gave every item's number beside its name, and agreed with
+# the rendered pages on every item, so no entry needed that. (ADR 0018 and the
+# generator's table say the text layer separates numbers from names in Lists
+# III to V; whatever read it that way, PDFium's page text did not.)
 #
 # Every string is single-quoted, so a backslash is a backslash and an
 # apostrophe is doubled ('').

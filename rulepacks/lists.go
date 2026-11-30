@@ -523,9 +523,9 @@ func decodeList(path string, n *yaml.Node, pages int) (List, error) {
 		if i > 0 && (it.Letter == "") != (l.Items[0].Letter == "") {
 			return l, fail(ipath, item, ErrListsBadValue, "%s: either every item has a letter or none does", l.ID)
 		}
-		if it.Letter != "" && it.Letter != string(rune('A'+it.Number-1)) {
+		if want := letterFor(it.Number); it.Letter != "" && it.Letter != want {
 			return l, fail(ipath+".letter", item, ErrListsBadValue,
-				"%s/%d has the letter %s, want %c", l.ID, it.Number, it.Letter, rune('A'+it.Number-1))
+				"%s/%d has the letter %s, want %q", l.ID, it.Number, it.Letter, want)
 		}
 		if first, dup := printed[it.Name]; dup {
 			return l, fail(ipath+".name", item, ErrListsDuplicate, "%s/%d prints the name of item %d: %q", l.ID, it.Number, first, it.Name)
@@ -534,6 +534,17 @@ func decodeList(path string, n *yaml.Node, pages int) (List, error) {
 		l.Items = append(l.Items, it)
 	}
 	return l, nil
+}
+
+const capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+// letterFor is the letter a lettered list gives item number n: A for 1. Past
+// Z it is empty, so no letter agrees with it.
+func letterFor(n int) string {
+	if n < 1 || n > len(capitals) {
+		return ""
+	}
+	return capitals[n-1 : n]
 }
 
 func decodeItem(path string, n *yaml.Node, list string, pages int) (Item, error) {

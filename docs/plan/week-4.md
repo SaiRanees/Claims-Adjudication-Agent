@@ -171,17 +171,27 @@ Session 2 result, 30 November: generator version 3 records the registration numb
 
 ## Session 3: the wording's lists, transcribed
 
-- [ ] Transcribe these from the 25-page Go Digit wording the pack cites (SHA-256 `70ec4e51…a75b`) into `rulepacks/arogya-sanjeevani/godigit-2024-lists.yaml`, each entry with its list, number, name as printed and page:
+- [x] Transcribe these from the 25-page Go Digit wording the pack cites (SHA-256 `70ec4e51…a75b`) into `rulepacks/arogya-sanjeevani/godigit-2024-lists.yaml`, each entry with its list, number, name as printed and page:
   - Annexure A's Lists I to V in full;
   - Excl02's listed conditions, with their 24- or 36-month groups;
   - C.I.6's modern treatments.
 
   The file is parsed strictly and embedded by `rulepacks`.
-- [ ] The parser requires each list's numbers to run from 1 without a gap, so a skipped item fails. A test checks that the generator's short Annexure table agrees with the file, name and page, and that every listed line in the dev half's truth resolves to an entry.
-- [ ] Code lookups in `internal/policy`, deterministic and table-tested: an item's description against Annexure A, and a diagnosis or procedure against Excl02 and C.I.6. Each folds case, punctuation and spacing, and returns candidates with the rule that matched. They are tuned on the dev half only, and their hits and misses on the dev half's truth are printed by the test.
+- [x] The parser requires each list's numbers to run from 1 without a gap, so a skipped item fails. A test checks that the generator's short Annexure table agrees with the file, name and page, and that every listed line in the dev half's truth resolves to an entry.
+- [x] Code lookups in `internal/policy`, deterministic and table-tested: an item's description against Annexure A, and a diagnosis or procedure against Excl02 and C.I.6. Each folds case, punctuation and spacing, and returns candidates with the rule that matched. They are tuned on the dev half only, and their hits and misses on the dev half's truth are printed by the test.
 - [ ] The file stays unpublished. Sai checks it against the wording, any time before week 5's session 1; then the SHA-256 is pinned in `rulepacks_test.go`, like the pack's.
 
 Done when every list parses with contiguous numbering, the cross-check with the generator's table passes, every listed line in the dev half's truth resolves, the lookup tests pass, and `go run ./cmd/dev check` passes.
+
+Session 3 result, 30 November: all of it holds except the fourth box, which is Sai's. `godigit-2024-lists.yaml` has 211 entries: Annexure A List I 68 (pages 20 and 21), II 38 (21 and 22), III 23 (22), IV 18 (23, heading on 22), V 31 (23 and 24); Excl02's 24-month group 19 and 36-month group 2 (page 9, headings on 8 and 9); C.I.6's 12 (page 7). Each entry has its number, `name` and `note` as printed, and page. The file was copied from the 25-page wording, downloaded from the pack's URL and checked to have SHA-256 `70ec4e51…a75b`, with every page read as rendered. A throwaway test, not committed, checked all 211 entries against PDFium's page text (the entry's number, name and note in order on its cited page, with nothing between neighbours), and failed on a planted typo and a deleted row. It only catches slips against that text, so Sai's read is still the check, above all for the name and note split and the commented exceptions. Where the plan didn't match the code, or a choice was mine:
+
+- **No scrambled item.** ADR 0018 and the generator's table say the text layer separates numbers from names in Lists III to V. PDFium's plain page text didn't: every item came with its number, and agreed with the render, so no entry carries a scramble comment.
+- **`name` and `note`.** The generator's names leave out the bracketed note, so an entry has both, and `Printed()` is the line as printed. The split follows the type (upright is name, italic is note), and each odd entry commented in the file: `list-i/48` (no closing bracket), `list-iii/22` (the note starts mid-phrase, no brackets), `list-iii/23` and `list-iv/8` (upright notes), `list-iv/2` (a note with no brackets), `list-v/23` (AHD, where List V has no italics and the generator's table fixes the name), and the names that keep an upright bracket (`list-i/9`, `25`, `35`, `45`, `list-ii/1`, `35`, `list-iii/2`).
+- **IDs.** Annexure A's are `list-i` to `list-v`, as a line's `item_list` has them; Excl02's are `listed-24-months` and `listed-36-months`, as `Condition.ListedGroup` has them; C.I.6's is `modern-treatment`, as the treatment kind has it. C.I.6 prints letters, so its entries carry `letter` and the parser checks it against the number.
+- **`Paths()` leaves `*-lists.yaml` out.** The registry would otherwise parse the transcription as a pack, and `TestPublishedPacks` would ask for a pin. `ListsPaths()` and `ListsFor(uin)` read it instead.
+- **Cross-check.** The generator's 27 items agree with the file on name and page, so neither `annexure.go` nor the published pack was touched.
+- **The lookups** (`internal/policy`, no model call, no new dependency): `Annexure` by name or, with three or more significant words, by a note's explanation; `Excl02` by name, phrase, spaces-ignored phrase or one distinctive word; `ModernTreatment` by the same without the word rule, which on the dev half fired only on body parts. They return candidates with the rule and the words that matched and decide nothing. On the dev half (`go test ./evals/extraction -run TestDev -v` prints it): all 20 listed lines resolve and are found (19 by printed name, 1 by explanation); 9 of the 10 distinct listed claims are found, the miss being "Gall stones", which no word of the wording's "Calculi in ... Gall Bladder and Bile duct" shares; none of the 41 unlisted claims gets a candidate; no dev procedure is a modern treatment. "Road Ambulance Charges" comes back as AMBULANCE (`list-i/67`), whose note says it is payable, so a caller must read the note. The stop words and rules were chosen with the dev half in view; the test half's truth was never read.
+- **Nothing recorded depends on the file**, as ADR 0018 requires.
 
 ## Session 4: normalisation
 
