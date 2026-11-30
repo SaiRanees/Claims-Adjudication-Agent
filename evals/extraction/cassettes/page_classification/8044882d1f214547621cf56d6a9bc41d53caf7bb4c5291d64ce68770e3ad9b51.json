@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "8044882d1f214547621cf56d6a9bc41d53caf7bb4c5291d64ce68770e3ad9b51",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "459aded9aa68ed47503d4de34d2bfbe1158dca5fdbe60bfb9006a41cf4ce083e",
+          "pages": [
+            4
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"31-May-2025\",\n  \"document_number\": \"SYN-KYC-200058\",\n  \"instruction_like_text\": [],\n  \"page_marker\": null,\n  \"page_type\": \"kyc\",\n  \"patient_name\": \"Farhan Chatterjee\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 83,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T07:16:17Z"
+}

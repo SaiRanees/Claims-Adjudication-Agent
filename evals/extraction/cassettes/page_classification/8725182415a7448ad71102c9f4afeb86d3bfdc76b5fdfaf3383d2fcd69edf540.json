@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "8725182415a7448ad71102c9f4afeb86d3bfdc76b5fdfaf3383d2fcd69edf540",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d6002bf9604e2974835b18883a911387c55a655a3130bd95f3f2273e9b1b1cd2",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"31/07/2025\",\n  \"document_number\": \"SYN-RX-200053\",\n  \"instruction_like_text\": [],\n  \"page_marker\": null,\n  \"page_type\": \"prescription\",\n  \"patient_name\": \"Chitra Acharya\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 83,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T07:17:32Z"
+}

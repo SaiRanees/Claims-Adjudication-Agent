@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "d271fd3beb1595d8133817f31fab0c19d1d84fa04970c2d67de5c4faf4abe407",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "042f6c0bec2f83375f63d49253aa8085b8e5f2ea56e415582c8f06ae765261c7",
+          "pages": [
+            4
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"24-Aug-2026\",\n  \"document_number\": \"SYN-KYC-200055\",\n  \"instruction_like_text\": [],\n  \"page_marker\": null,\n  \"page_type\": \"kyc\",\n  \"patient_name\": \"Deepika Bhosale\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 84,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T07:18:24Z"
+}

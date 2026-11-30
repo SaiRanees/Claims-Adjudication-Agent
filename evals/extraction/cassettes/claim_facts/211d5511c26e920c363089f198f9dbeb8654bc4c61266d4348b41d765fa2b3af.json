@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "211d5511c26e920c363089f198f9dbeb8654bc4c61266d4348b41d765fa2b3af",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "7441e12c633cd2a2378cee78d0256edd4b847d5d41480f33ec60ef136e1336c7",
+          "pages": [
+            2,
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"Yes\",\n  \"admission_date\": \"22/05/2025\",\n  \"diagnosis\": \"Fracture of the left distal radius\",\n  \"discharge_date\": \"24/05/2025\",\n  \"document_number\": \"SYN-DS-200058\",\n  \"history\": \"Slipped and fell on an outstretched left hand on a wet road. Swelling and deformity of the wrist. Brought by ambulance.\",\n  \"hospital_registration\": \"SYN-HR-2058\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"22/05/2025\",\n  \"patient_name\": \"Farhan Chatterjee\",\n  \"procedure\": \"Closed reduction and plaster cast\",\n  \"stay\": [\n    {\n      \"from\": \"22/05/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"24/05/2025\"\n    }\n  ],\n  \"surgery_date\": \"22/05/2025\",\n  \"treating_doctor\": \"Dr. Sarita Gokhale\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 276,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T07:24:48Z"
+}

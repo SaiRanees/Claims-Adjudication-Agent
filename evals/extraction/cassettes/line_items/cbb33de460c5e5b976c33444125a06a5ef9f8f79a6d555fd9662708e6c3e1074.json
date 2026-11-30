@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "cbb33de460c5e5b976c33444125a06a5ef9f8f79a6d555fd9662708e6c3e1074",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "33e4a1c1fd9a1825d55bfc500ea00444599c05747ab0d3888ed09a8b7b0eae16",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04-May-2026\",\n    \"bill_number\": \"SYN-IP-205901\",\n    \"discount\": null,\n    \"gross_total\": \"65,250.00\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"65,250.00\",\n    \"patient_name\": \"Gauri Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"Ward Charges - General Ward\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"24-Apr-2026\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"24-Apr-2026\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"24-Apr-2026\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"10,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"24-Apr-2026\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"2,200.00\",\n      \"description\": \"CSF Analysis\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03-May-2026\",\n      \"unit_price\": \"2,200.00\"\n    },\n    {\n      \"amount\": \"7,500.00\",\n      \"description\": \"MRI Brain\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24-Apr-2026\",\n      \"unit_price\": \"7,500.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"25-Apr-2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25-Apr-2026\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30-Apr-2026\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"600.00\",\n      \"description\": \"X-Ray Chest PA View\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30-Apr-2026\",\n      \"unit_price\": \"600.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25-Apr-2026\",\n      \"unit_price\": \"1,500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 1033,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T07:23:51Z"
+}

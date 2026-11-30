@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "8e2ef19fd9750859b74911576c19b0c0ddd65ab904cfa82cb77cbb2104c495e5",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b834676aa5b6afb7a347c4f257b2c08fffeb8f1252f1ac4cfe3acb70c6f26a2f",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04/05/2026\",\n    \"bill_number\": \"SYN-PH-205901\",\n    \"discount\": null,\n    \"gross_total\": \"₹23,516.60\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"₹23,516.60\",\n    \"patient_name\": \"Gauri Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"24/04/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"116.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"24/04/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"385.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24/04/2026\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"156.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"24/04/2026\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/04/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"32.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"26/04/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"68.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/04/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"156.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"26/04/2026\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"43.20\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"24\",\n      \"service_date\": \"26/04/2026\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"111.00\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"27/04/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"64.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"27/04/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28/04/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"58.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28/04/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28/04/2026\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"140.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"28/04/2026\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"68.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"29/04/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"70.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"29/04/2026\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"9.00\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"29/04/2026\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"1,155.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"30/04/2026\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/04/2026\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"104.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"11\",\n      \"service_date\": \"30/04/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"23.40\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"13\",\n      \"service_date\": \"30/04/2026\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"01/05/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"76.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"8\",\n      \"service_date\": \"01/05/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"02/05/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"16.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02/05/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"156.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"02/05/2026\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"92.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"03/05/2026\",\n      \"unit_price\": \"18.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 2520,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T07:23:56Z"
+}
