@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "76d70d3115ac0bb9b63eaa70e7d8f34505ccc5e08d2b1eb7211963377050d15d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "ee93f6a2e3ae45844a49c264df7238aa1f92ca9daede843eb353c23ede35ce47",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"30/11/2025\",\n  \"diagnosis\": \"Diabetic ketoacidosis\",\n  \"discharge_date\": \"04/12/2025\",\n  \"document_number\": \"SYN-DS-200027\",\n  \"history\": \"Known diabetic for twelve years. Vomiting, abdominal pain and fast breathing for a day after missing insulin.\",\n  \"hospital_registration\": \"SYN-HR-2027\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"29/11/2025\",\n  \"patient_name\": \"Bhavana Iyengar\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"30/11/2025\",\n      \"label\": \"ICU\",\n      \"to\": \"02/12/2025\"\n    },\n    {\n      \"from\": \"03/12/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"04/12/2025\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Arvind Saxena\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 303,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T05:55:28Z"
+}
