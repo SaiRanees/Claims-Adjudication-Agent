@@ -1,0 +1,195 @@
+package extraction
+
+import (
+	"testing"
+
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
+	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
+)
+
+// truthFacts are the answer a perfect model would give for a discharge
+// summary: every printed value copied as printed, nothing for what isn't
+// printed. The registration number and the history paragraph are the spec's.
+func truthFacts(d datagen.TruthDocument, sp datagen.Spec) jobs.ClaimFacts {
+	c := jobs.ClaimFacts{DocumentNumber: ptr(d.Number), PatientName: ptr(d.Patient), InstructionLikeText: []string{}, Stay: []jobs.StayRow{}}
+	if sp.Hospital.Registration != "" {
+		c.HospitalRegistration = ptr(sp.Hospital.Registration)
+	}
+	if sp.Clinical.History != "" {
+		c.History = ptr(sp.Clinical.History)
+	}
+	for _, f := range d.Fields {
+		switch f.Name {
+		case "admission":
+			c.AdmissionDate = ptr(f.Printed)
+		case "discharge":
+			c.DischargeDate = ptr(f.Printed)
+		case "onset":
+			c.OnsetDate = ptr(f.Printed)
+		case "surgery_date":
+			c.SurgeryDate = ptr(f.Printed)
+		case "diagnosis":
+			c.Diagnosis = ptr(f.Printed)
+		case "procedure":
+			c.Procedure = ptr(f.Printed)
+		case "treating_doctor":
+			c.TreatingDoctor = ptr(f.Printed)
+		case "accident":
+			c.Accident = ptr(f.Printed)
+		}
+	}
+	rows := map[string]*jobs.StayRow{}
+	var order []string
+	for _, f := range d.Fields {
+		if f.Row == "" {
+			continue
+		}
+		if rows[f.Row] == nil {
+			rows[f.Row] = &jobs.StayRow{}
+			order = append(order, f.Row)
+		}
+		switch f.Name {
+		case "segment_kind":
+			rows[f.Row].Label = f.Printed
+		case "segment_from":
+			rows[f.Row].From = ptr(f.Printed)
+		case "segment_to":
+			rows[f.Row].To = ptr(f.Printed)
+		}
+	}
+	for _, r := range order {
+		c.Stay = append(c.Stay, *rows[r])
+	}
+	return c
+}
+
+// devSummaries are the dev half's discharge summaries as a perfect pipeline
+// finds them: the truth's own parts.
+func devSummaries(t *testing.T) []FactsItem {
+	t.Helper()
+	var out []FactsItem
+	for _, pk := range preparedDevHalf(t) {
+		ins, err := FactsInputs(pk, TruthParts(pk.Truth))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, in := range ins {
+			d, ok := TruthSummary(pk.Truth, in.Part)
+			if !ok {
+				t.Fatalf("%s: no truth summary for %+v", pk.ID, in.Part)
+			}
+			out = append(out, FactsItem{Packet: pk.ID, Group: pk.Group, In: in, Truth: d, Spec: pk.Spec, Found: true})
+		}
+	}
+	return out
+}
+
+// TestFactsOnTruth runs the converters and checks on every dev-half
+// discharge summary as a perfect model would copy it: each printed value
+// must convert to the truth's own, ground in the PDFium text of the part's
+// pages (the history paragraph wraps across text lines there), sit on one
+// text line for the stay's rows, and tile admission to discharge by the
+// engine's rule. A failure here is the code's, so a failure in the eval is
+// the model's. The scorer must then give every printed field a full mark.
+func TestFactsOnTruth(t *testing.T) {
+	items := devSummaries(t)
+	if len(items) != 29 {
+		t.Fatalf("%d dev-half discharge summaries, want 29", len(items))
+	}
+	var total Facts
+	total = newFacts()
+	for _, it := range items {
+		got := jobs.AssembleFacts(it.In, truthFacts(it.Truth, it.Spec))
+		for _, c := range got.Checks {
+			if c.Outcome != jobs.Pass {
+				t.Errorf("%s: %+v", it, c)
+			}
+		}
+		if len(got.Flags) != 0 {
+			t.Errorf("%s: flags %v", it, got.Flags)
+		}
+		s := scoreFacts(FactsResult{Item: it, Got: got})
+		for f, r := range s.Fields {
+			if r.N != r.Of {
+				t.Errorf("%s: %s %d of %d", it, f, r.N, r.Of)
+			}
+		}
+		for f, n := range s.Invented {
+			if n != 0 {
+				t.Errorf("%s: %s invented", it, f)
+			}
+		}
+		if s.SilentErrors != 0 || s.ChecksFailed != 0 {
+			t.Errorf("%s: %+v", it, s)
+		}
+		total.plus(s)
+	}
+	// Every printed field is scored on exactly the packets that print it.
+	want := map[FactField]int{
+		FactDocumentNumber: 29, FactPatient: 29, FactRegistration: 29, FactAdmission: 29, FactDischarge: 29, FactOnset: 29,
+		FactSurgeryDate: 14, FactDiagnosis: 29, FactProcedure: 14, FactDoctor: 29, FactAccident: 29, FactStay: 29, FactHistory: 29,
+	}
+	for f, n := range want {
+		if r := total.Fields[string(f)]; r.Of != n || r.N != n {
+			t.Errorf("%s: %d of %d, want %d of %d", f, r.N, r.Of, n, n)
+		}
+	}
+	t.Logf("%d dev-half discharge summaries assembled from their truth", len(items))
+}
+
+// TestScoreFacts: a wrong value is a miss, and it is silent only when no
+// check or flag says so; a value for a field the summary doesn't print is
+// invented; a failed step misses every printed field.
+func TestScoreFacts(t *testing.T) {
+	var it FactsItem
+	for _, x := range devSummaries(t) {
+		if x.Packet == "seeded-icu-step-down-03" {
+			it = x
+		}
+	}
+	if it.Packet == "" {
+		t.Fatal("no seeded-icu-step-down-03")
+	}
+	base := truthFacts(it.Truth, it.Spec)
+	score := func(c jobs.ClaimFacts) Facts {
+		return scoreFacts(FactsResult{Item: it, Got: jobs.AssembleFacts(it.In, c)})
+	}
+	if s := score(base); s.SilentErrors != 0 || s.Fields["onset_date"].N != 1 {
+		t.Fatalf("the perfect answer scored %+v", s)
+	}
+
+	// The discharge date copied into the onset field: on the page, parses,
+	// and wrong. Nothing says so.
+	swapped := base
+	swapped.OnsetDate = base.DischargeDate
+	s := score(swapped)
+	if r := s.Fields["onset_date"]; r.N != 0 || r.Of != 1 || s.SilentErrors != 1 || s.ChecksFailed != 0 {
+		t.Errorf("a date from the wrong field: %+v silent %d", r, s.SilentErrors)
+	}
+
+	// A diagnosis that isn't on the page: wrong, and grounding says so.
+	made := base
+	made.Diagnosis = ptr("Something else entirely")
+	s = score(made)
+	if r := s.Fields["diagnosis"]; r.N != 0 || s.SilentErrors != 0 || s.ChecksFailed != 1 || s.Flagged != 1 {
+		t.Errorf("an ungrounded diagnosis: %+v silent %d failed %d flagged %d", r, s.SilentErrors, s.ChecksFailed, s.Flagged)
+	}
+
+	// A procedure for a summary that prints none is invented.
+	if it.Truth.Fields != nil {
+		if _, printed := fieldValue(it.Truth, "procedure"); printed {
+			t.Fatal("seeded-icu-step-down-03 was expected to print no procedure")
+		}
+	}
+	inv := base
+	inv.Procedure = ptr("Appendicectomy")
+	if s := score(inv); s.Invented["procedure"] != 1 || s.Fields["procedure"].Of != 0 {
+		t.Errorf("an invented procedure: %+v", s)
+	}
+
+	// A failed step misses everything the summary prints.
+	f := scoreFacts(FactsResult{Item: it, Failed: true})
+	if f.Failed != 1 || f.Fields["diagnosis"] != (Ratio{0, 1}) || f.Fields["procedure"] != (Ratio{}) || f.SilentErrors != 0 {
+		t.Errorf("a failed step: %+v", f)
+	}
+}

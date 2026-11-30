@@ -75,7 +75,10 @@ func TestEvalReplay(t *testing.T) {
 // checkCassettes: every cassette is the answer to a dev-half request.
 func checkCassettes(t *testing.T, res Result) {
 	t.Helper()
-	answered := map[string]map[string]bool{jobs.JobPageClassification: {}, jobs.JobLineItems: {}}
+	answered := map[string]map[string]bool{jobs.JobPageClassification: {}, jobs.JobLineItems: {}, jobs.JobClaimFacts: {}}
+	for h := range res.FactsRun.Answered {
+		answered[jobs.JobClaimFacts][h] = true
+	}
 	for _, c := range res.Classified {
 		for _, h := range c.Answered {
 			answered[jobs.JobPageClassification][h] = true

@@ -93,7 +93,7 @@ func jobSetup(cfg llm.Config, job string) (JobSetup, error) {
 // NewSetup describes cfg's jobs and compare variants for a half.
 func NewSetup(cfg llm.Config, half string) (Setup, error) {
 	s := Setup{GeneratorVersion: datagen.Version, Half: half, CompareBills: CompareBills, Jobs: []JobSetup{}, Compare: []JobSetup{}}
-	for _, job := range []string{jobs.JobPageClassification, jobs.JobLineItems} {
+	for _, job := range []string{jobs.JobPageClassification, jobs.JobLineItems, jobs.JobClaimFacts} {
 		j, err := jobSetup(cfg, job)
 		if err != nil {
 			return s, err
@@ -155,6 +155,10 @@ type Metrics struct {
 	Lines          map[string]Lines          `json:"lines"`
 	// Layouts are the line items of every packet by bill layout.
 	Layouts map[string]Lines `json:"layouts"`
+	// FactsPrinted counts what the packets print (printed.go), and Facts
+	// scores the claim-facts job against it, per group.
+	FactsPrinted map[string]FactsPrinted `json:"facts_printed"`
+	Facts        map[string]Facts        `json:"facts"`
 	// NeverSeen are the page types the half's truth never shows.
 	NeverSeen  []string    `json:"page_types_never_seen"`
 	Usage      []Usage     `json:"usage"`
@@ -170,6 +174,8 @@ type Result struct {
 	// Runs are line items through the job's model, then each compare
 	// variant.
 	Runs []LineRun
+	// FactsRun is the claim-facts job over every discharge summary.
+	FactsRun FactsRun
 	// Latency is each job and model's provider latency, without replays.
 	Latency []Latency
 }
@@ -195,16 +201,28 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 	m := Metrics{
 		Packets: map[string]int{}, Classification: map[string]Classification{}, Lines: map[string]Lines{},
 		Layouts: map[string]Lines{}, Usage: []Usage{}, Misses: []Miss{}, NeverSeen: []string{},
+		FactsPrinted: map[string]FactsPrinted{}, Facts: map[string]Facts{},
 	}
 	seen := map[jobs.PageType]bool{}
 	var bills []Bill
-	notFound := map[string]Lines{} // by group
+	var summaries []FactsItem
+	missedSummaries := map[string]Facts{} // by group
+	notFound := map[string]Lines{}        // by group
 	notFoundLayout := map[string]Lines{}
 	for _, pk := range packets {
 		m.Packets[pk.Group]++
 		m.Packets[GroupAll]++
 		for _, d := range pk.Truth.Documents {
 			seen[PageTypeOf(d)] = true
+		}
+		printed := PrintedFacts(pk.Truth, pk.Spec)
+		for _, g := range []string{pk.Group, GroupAll} {
+			fp, ok := m.FactsPrinted[g]
+			if !ok {
+				fp = newFactsPrinted()
+			}
+			fp.add(printed)
+			m.FactsPrinted[g] = fp
 		}
 		c, err := ClassifyPacket(ctx, client, cfg, pk)
 		if err != nil {
@@ -229,6 +247,22 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 			return res, err
 		}
 		bills = append(bills, bs...)
+		fs, err := FactsItems(c)
+		if err != nil {
+			return res, err
+		}
+		summaries = append(summaries, fs...)
+		for _, d := range pk.Truth.Other {
+			if d.Type != datagen.DocDischargeSummary || slices.ContainsFunc(fs, func(f FactsItem) bool { return f.Found && f.Truth.Document == d.Document }) {
+				continue
+			}
+			nf := notFoundFacts(d, pk.Spec)
+			for _, g := range []string{pk.Group, GroupAll} {
+				cur := missedSummaries[g]
+				cur.plus(nf)
+				missedSummaries[g] = cur
+			}
+		}
 		for _, tb := range pk.Truth.Bills {
 			if !slices.ContainsFunc(bs, func(b Bill) bool { return b.Found && b.Truth.Document == tb.Document }) {
 				nf := notFoundLines(tb)
@@ -277,6 +311,38 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 		l := m.Layouts[lay]
 		l.plus(nf)
 		m.Layouts[lay] = l
+	}
+
+	facts, err := ExtractAllFacts(ctx, client, cfg, summaries)
+	if err != nil {
+		return res, err
+	}
+	res.FactsRun = facts
+	m.Misses = append(m.Misses, facts.Misses...)
+	for _, r := range facts.Results {
+		s := scoreFacts(r)
+		for _, g := range []string{r.Item.Group, GroupAll} {
+			cur, ok := m.Facts[g]
+			if !ok {
+				cur = newFacts()
+			}
+			cur.plus(s)
+			m.Facts[g] = cur
+		}
+	}
+	for g, nf := range missedSummaries {
+		cur, ok := m.Facts[g]
+		if !ok {
+			cur = newFacts()
+		}
+		cur.plus(nf)
+		m.Facts[g] = cur
+	}
+	// Every group is listed, so a group with no discharge summary reads 0.
+	for _, g := range []string{GroupGolden, GroupSeeded, GroupAll} {
+		if _, ok := m.Facts[g]; !ok {
+			m.Facts[g] = newFacts()
+		}
 	}
 
 	variants := cfg.Compare[jobs.JobLineItems]
@@ -374,6 +440,14 @@ func usage(calls []llm.CallRecord, res Result, classModel string) []Usage {
 		for _, r := range run.Results {
 			u.Pages += r.Bill.In.Part.LastPage - r.Bill.In.Part.FirstPage + 1
 			packets[r.Bill.Packet] = true
+		}
+		u.Packets += len(packets)
+	}
+	if u := sums[usageKey{jobs.JobClaimFacts, res.FactsRun.Model}]; u != nil {
+		packets := map[string]bool{}
+		for _, r := range res.FactsRun.Results {
+			u.Pages += r.Item.In.Part.LastPage - r.Item.In.Part.FirstPage + 1
+			packets[r.Item.Packet] = true
 		}
 		u.Packets += len(packets)
 	}

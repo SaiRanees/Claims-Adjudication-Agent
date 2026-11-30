@@ -59,6 +59,19 @@ func EstimateRun(ctx context.Context, cfg llm.Config, packets []Packet, store *l
 			return Estimate{}, err
 		}
 		bills = append(bills, ins...)
+		fins, err := FactsInputs(pk, TruthParts(pk.Truth))
+		if err != nil {
+			return Estimate{}, err
+		}
+		for _, in := range fins {
+			req, err := jobs.FactsRequest(ctx, cfg, in)
+			if err != nil {
+				return Estimate{}, err
+			}
+			if err := count(req); err != nil {
+				return Estimate{}, err
+			}
+		}
 	}
 	lineCfgs := []llm.Config{cfg}
 	for _, v := range cfg.Compare[jobs.JobLineItems] {
