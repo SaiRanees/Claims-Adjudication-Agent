@@ -25,7 +25,7 @@ Nothing else. Project tasks run through a small Go program, `cmd/dev`, and the l
 ```powershell
 go run ./cmd/dev up          # start the stack; creates .env from .env.example the first time
 go run ./cmd/dev migrate     # apply db/migrations as claims_owner
-go run ./cmd/dev seed        # load one synthetic policy and member
+go run ./cmd/dev seed        # load the synthetic policy and member, then the dev half's scenarios
 go run ./cmd/dev db-check    # check grants, the audit hash chain and the constraints
 
 go run ./cmd/dev tools       # once: add oapi-codegen to go.mod as a tool

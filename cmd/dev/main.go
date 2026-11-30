@@ -74,7 +74,7 @@ func tasks() []task {
 		{name: "migrate", args: "[up|down N|version]", group: groupDB, run: migrate,
 			help: "Run golang-migrate as claims_owner; with no arguments, apply every migration"},
 		{name: "seed", group: groupDB, run: seed,
-			help: "Load the synthetic development data (safe to re-run)"},
+			help: "Load the synthetic development data and the dev half's scenarios (safe to re-run)"},
 		{name: "db-check", group: groupDB, run: dbCheck,
 			help: "Check the database guarantees: grants, the audit chain and constraints"},
 		{name: "psql", group: groupDB, run: psql,
@@ -215,12 +215,19 @@ func migrate(ctx context.Context, args []string) error {
 	return composeIn(ctx, nil, append([]string{"run", "--rm", "migrate"}, args...)...)
 }
 
+// seed loads dev.sql, then scenarios.sql: the dev half's policies, members and hospitals,
+// written by `go run ./cmd/datagen seed`. Both are safe to re-run.
 func seed(ctx context.Context, _ []string) error {
-	sql, err := readLF(filepath.Join("db", "seed", "dev.sql"))
-	if err != nil {
-		return err
+	for _, name := range []string{"dev.sql", "scenarios.sql"} {
+		sql, err := readLF(filepath.Join("db", "seed", name))
+		if err != nil {
+			return err
+		}
+		if err := composeIn(ctx, sql, "exec", "-T", "postgres", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", ownerDSN); err != nil {
+			return err
+		}
 	}
-	return composeIn(ctx, sql, "exec", "-T", "postgres", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", ownerDSN)
+	return nil
 }
 
 func dbCheck(ctx context.Context, _ []string) error {

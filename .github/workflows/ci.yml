@@ -106,10 +106,14 @@ jobs:
             -path=/migrations -database="$OWNER_URL?sslmode=disable" up 2>&1)
           echo "$out"
           grep -qx 'no change' <<<"$out"
+      # dev.sql, then the dev half's policies, members and hospitals, as `dev seed` loads them.
+      # The upload acceptance test needs seeded-surgery-implant-03's member from the second.
       - name: Load the seed twice
         run: |
-          psql "$OWNER_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed/dev.sql
-          psql "$OWNER_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed/dev.sql
+          for _ in 1 2; do
+            psql "$OWNER_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed/dev.sql
+            psql "$OWNER_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed/scenarios.sql
+          done
       - name: Check the database guarantees
         run: sh scripts/db-check.sh
       - uses: actions/setup-go@v7
