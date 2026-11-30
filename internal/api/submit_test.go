@@ -30,6 +30,7 @@ func TestSubmitClaim(t *testing.T) {
 		{"a reviewer", platform.RoleReviewer, "rev-1", nil, http.StatusForbidden, "role_not_allowed"},
 		{"checks pending", platform.RoleSubmitter, "alice", claims.ErrChecksPending, http.StatusConflict, "document_checks_pending"},
 		{"nothing accepted", platform.RoleSubmitter, "alice", claims.ErrNoAcceptedDocuments, http.StatusConflict, "no_accepted_documents"},
+		{"too many pages", platform.RoleSubmitter, "alice", claims.ErrTooManyPages, http.StatusConflict, "too_many_pages"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

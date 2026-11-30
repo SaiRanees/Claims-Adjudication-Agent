@@ -216,7 +216,10 @@ paths:
       summary: Lock the documents and start adjudication
       description: |
         Moves a `draft` claim to `submitted`. It needs at least one `accepted` document and
-        none still `uploaded`, so no check is pending; otherwise it's a 409. Documents still
+        none still `uploaded`, so no check is pending; otherwise it's a 409 with the code
+        `no_accepted_documents` or `document_checks_pending`. The accepted documents' pages
+        add up to at most 300; more is a 409 with the code `too_many_pages`, and the claim
+        stays a `draft`. Documents still
         `pending_upload` stay out of the packet. The workflow hears about it through the
         outbox. Submitting an already submitted claim returns its current state.
         Rate-limited per caller, sharing the limit with registering uploads. Role: the
