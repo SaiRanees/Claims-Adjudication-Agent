@@ -11,6 +11,7 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"strings"
 	"sync"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
@@ -19,13 +20,34 @@ import (
 //go:embed */*.yaml
 var files embed.FS
 
+// listsSuffix ends the name of a transcription file ("godigit-2024-lists.yaml"),
+// which sits beside its rule pack but isn't one (ADR 0018).
+const listsSuffix = "-lists.yaml"
+
 // Paths lists the embedded pack files, such as
-// "arogya-sanjeevani/godigit-2024.yaml", in lexical order.
+// "arogya-sanjeevani/godigit-2024.yaml", in lexical order. The transcription
+// files beside them are listed by ListsPaths.
 func Paths() ([]string, error) {
-	return fs.Glob(files, "*/*.yaml")
+	all, err := fs.Glob(files, "*/*.yaml")
+	if err != nil {
+		return nil, err
+	}
+	packs := make([]string, 0, len(all))
+	for _, p := range all {
+		if !strings.HasSuffix(p, listsSuffix) {
+			packs = append(packs, p)
+		}
+	}
+	return packs, nil
 }
 
-// Source returns the bytes of one embedded pack file.
+// ListsPaths lists the embedded transcription files, such as
+// "arogya-sanjeevani/godigit-2024-lists.yaml", in lexical order.
+func ListsPaths() ([]string, error) {
+	return fs.Glob(files, "*/*"+listsSuffix)
+}
+
+// Source returns the bytes of one embedded pack or transcription file.
 func Source(path string) ([]byte, error) {
 	return files.ReadFile(path)
 }
