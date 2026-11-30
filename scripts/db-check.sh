@@ -18,15 +18,26 @@ SEED_POLICY=01930000-0000-7000-8000-000000000001
 SEED_MEMBER=01930000-0000-7000-8000-000000000201
 # Created and rolled back by the checks.
 CLAIM=ffffffff-0000-7000-8000-000000000001
+CLAIM2=ffffffff-0000-7000-8000-000000000002
 DOC1=ffffffff-0000-7000-8000-0000000000d1
 DOC2=ffffffff-0000-7000-8000-0000000000d2
+PART1=ffffffff-0000-7000-8000-0000000000c1
+PART2=ffffffff-0000-7000-8000-0000000000c2
+MODEL1=ffffffff-0000-7000-8000-0000000000e1
+MODEL2=ffffffff-0000-7000-8000-0000000000e2
+EXT1=ffffffff-0000-7000-8000-0000000000f1
+EXT2=ffffffff-0000-7000-8000-0000000000f2
 
 # claims_app's privileges, one table per line, sorted by name. The letters are Postgres ACL
 # letters: r SELECT, a INSERT, w UPDATE, d DELETE, D TRUNCATE, x REFERENCES, t TRIGGER.
 # +w(...) lists the only columns it may UPDATE. Change this with the GRANTs in a migration.
 EXPECTED_GRANTS='audit_events=ra
 claims=ra+w(decided_at,status,submitted_at)
+document_pages=ra
+document_parts=ra
 documents=ra+w(checked_at,page_count,pdf_sha256,rejection_reason,status,uploaded_at)
+extractions=ra
+hospitals=r
 idempotency_keys=rad
 members=r
 model_calls=ra+w(attempts,cache_read_tokens,cache_write_tokens,cost_usd_micros,error_code,finished_at,input_tokens,latency_ms,output_tokens,response_object_key,status)
@@ -89,6 +100,60 @@ outbox() { # outbox PAYLOAD
 	printf "INSERT INTO outbox (event_id, claim_id, kind, workflow_id, name, payload)
 		VALUES (gen_random_uuid(), '%s', 'workflow_start', 'claim-%s', 'ClaimWorkflow', %s)" \
 		"$CLAIM" "$CLAIM" "$1"
+}
+
+other_claim() { # a second claim, for the checks that cross claims
+	printf "INSERT INTO claims (id, member_id, admitted_on, discharged_on, hospital_name,
+		claimed_amount_paise, workflow_id, created_by)
+		VALUES ('%s', '%s', DATE '2026-05-01', DATE '2026-05-04', 'Synthetic General Hospital',
+		1250000, 'claim-%s', 'db-check')" "$CLAIM2" "$SEED_MEMBER" "$CLAIM2"
+}
+
+accepted() { # accepted ID FILE_CONTENT PAGES: a file of $CLAIM the worker accepted
+	document "$1" "$2"
+	printf "; "
+	uploaded "$1"
+	printf "; UPDATE documents SET status = 'accepted', checked_at = now(), page_count = %s,
+		pdf_sha256 = sha256('pdf') WHERE id = '%s'" "$3" "$1"
+}
+
+# pages DOCUMENT_ID COUNT: pages 1 to COUNT of a file, each with its own fingerprint.
+pages() {
+	printf "INSERT INTO document_pages (document_id, page_number, fingerprint, has_text_layer, text, spans)
+		SELECT '%s', n, encode(sha256(convert_to('page-' || n, 'UTF8')), 'hex'), true, 'text', '[]'
+		FROM generate_series(1, %s) AS n" "$1" "$2"
+}
+
+# page DOCUMENT_ID NUMBER [REPEATS_DOCUMENT_ID_LITERAL REPEATS_NUMBER]: one page, which may
+# repeat another. The repeated file is an SQL literal, such as "'$DOC2'", or NULL.
+page() {
+	printf "INSERT INTO document_pages (document_id, page_number, fingerprint, has_text_layer, text, spans,
+		repeats_document_id, repeats_page_number)
+		VALUES ('%s', %s, encode(sha256('page-%s'), 'hex'), true, 'text', '[]', %s, %s)" \
+		"$1" "$2" "$2" "${3:-NULL}" "${4:-NULL}"
+}
+
+part() { # part ID DOCUMENT_ID FIRST_PAGE LAST_PAGE TYPE
+	printf "INSERT INTO document_parts (id, document_id, type, first_page, last_page)
+		VALUES ('%s', '%s', '%s', %s, %s)" "$1" "$2" "$5" "$3" "$4"
+}
+
+model_call() { # model_call ID CLAIM_ID
+	printf "INSERT INTO model_calls (id, claim_id, step, request_hash, provider, model, prompt_hash)
+		VALUES ('%s', '%s', 'extraction.check', sha256('%s'), 'gemini', 'test-model', sha256('prompt'))" \
+		"$1" "$2" "$1"
+}
+
+extraction() { # extraction ID CLAIM_ID DOCUMENT_ID JOB REQUEST MODEL_CALL_ID FIRST_PAGE LAST_PAGE
+	printf "INSERT INTO extractions (id, claim_id, document_id, job, schema_version, request_hash,
+		model_call_id, first_page, last_page, output, checks)
+		VALUES ('%s', '%s', '%s', '%s', 'test.v1', sha256('%s'), '%s', %s, %s, '{}', '{}')" \
+		"$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"
+}
+
+hospital() { # hospital REGISTRATION DIFFERENTIAL_BILLING
+	printf "INSERT INTO hospitals (id, registration, name, differential_billing)
+		VALUES (gen_random_uuid(), '%s', 'Synthetic General Hospital', '%s')" "$1" "$2"
 }
 
 idempotency_key() { # idempotency_key REQUEST
@@ -219,6 +284,83 @@ must_pass "claims_app can queue a workflow message" "$APP_URL" \
 	"$(new_claim); $(outbox "jsonb_build_object('claimId', '$CLAIM')")"
 must_fail "outbox payloads carry IDs, not documents" "$APP_URL" 23514 \
 	"$(new_claim); $(outbox "jsonb_build_object('text', repeat('x', 4096))")"
+
+echo "extraction results"
+must_pass "an accepted file's pages, parts and answers are stored" "$APP_URL" \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(part "$PART1" "$DOC1" 1 3 hospital_bill);
+	 $(model_call "$MODEL1" "$CLAIM"); $(extraction "$EXT1" "$CLAIM" "$DOC1" line_items req-1 "$MODEL1" 1 3)"
+must_fail "a page number is stored once per file" "$APP_URL" 23505 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(page "$DOC1" 1); $(page "$DOC1" 1)"
+must_pass "a page can repeat an earlier page of another file" "$APP_URL" \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(accepted "$DOC2" file-b 3);
+	 $(page "$DOC1" 1); $(page "$DOC2" 1 "'$DOC1'" 1)"
+must_fail "a repeated page must exist" "$APP_URL" 23503 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(accepted "$DOC2" file-b 3); $(page "$DOC2" 1 "'$DOC1'" 1)"
+must_fail "a page can't repeat a later page of its own file" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(page "$DOC1" 2); $(page "$DOC1" 1 "'$DOC1'" 2)"
+must_fail "a repeat names a file and a page, or neither" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(page "$DOC1" 1); $(page "$DOC1" 2 "'$DOC1'" NULL)"
+must_fail "a page's fingerprint is a SHA-256 in hex" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3);
+	 INSERT INTO document_pages (document_id, page_number, fingerprint, has_text_layer, text, spans)
+	 VALUES ('$DOC1', 1, 'not-a-hash', true, 'text', '[]')"
+must_pass "parts can sit side by side in one file" "$APP_URL" \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(part "$PART1" "$DOC1" 1 1 claim_form); $(part "$PART2" "$DOC1" 2 3 hospital_bill)"
+must_fail "parts in one file can't overlap" "$APP_URL" 23P01 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(part "$PART1" "$DOC1" 1 2 claim_form); $(part "$PART2" "$DOC1" 2 3 hospital_bill)"
+must_fail "a part's pages must exist in its file" "$APP_URL" 23503 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(part "$PART1" "$DOC1" 2 4 hospital_bill)"
+must_fail "a part's last page can't come before its first" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(part "$PART1" "$DOC1" 3 2 hospital_bill)"
+must_fail "a part's type is one of the page types" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(part "$PART1" "$DOC1" 1 3 hospital-bill)"
+must_fail "an answer is stored once per claim, job and request" "$APP_URL" 23505 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(model_call "$MODEL1" "$CLAIM"); $(model_call "$MODEL2" "$CLAIM");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" line_items req-1 "$MODEL1" 1 3);
+	 $(extraction "$EXT2" "$CLAIM" "$DOC1" line_items req-1 "$MODEL2" 1 3)"
+must_pass "a re-ask is another request and adds a row" "$APP_URL" \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(model_call "$MODEL1" "$CLAIM"); $(model_call "$MODEL2" "$CLAIM");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" line_items req-1 "$MODEL1" 1 3);
+	 $(extraction "$EXT2" "$CLAIM" "$DOC1" line_items req-2 "$MODEL2" 1 3)"
+must_fail "a model call answers once" "$APP_URL" 23505 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(model_call "$MODEL1" "$CLAIM");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" line_items req-1 "$MODEL1" 1 3);
+	 $(extraction "$EXT2" "$CLAIM" "$DOC1" line_items req-2 "$MODEL1" 1 3)"
+must_fail "an answer can't use another claim's model call" "$APP_URL" 23503 \
+	"$(new_claim); $(other_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(model_call "$MODEL1" "$CLAIM2");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" line_items req-1 "$MODEL1" 1 3)"
+must_fail "an answer can't name another claim's file" "$APP_URL" 23503 \
+	"$(new_claim); $(other_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3);
+	 $(model_call "$MODEL1" "$CLAIM2");
+	 $(extraction "$EXT1" "$CLAIM2" "$DOC1" line_items req-1 "$MODEL1" 1 3)"
+must_fail "an answer's pages must exist in its file" "$APP_URL" 23503 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(model_call "$MODEL1" "$CLAIM");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" line_items req-1 "$MODEL1" 1 4)"
+must_fail "a page classification reads one page" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(model_call "$MODEL1" "$CLAIM");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" page_classification req-1 "$MODEL1" 1 2)"
+must_fail "an answer's job is a known job" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 3); $(pages "$DOC1" 3); $(model_call "$MODEL1" "$CLAIM");
+	 $(extraction "$EXT1" "$CLAIM" "$DOC1" made_up_job req-1 "$MODEL1" 1 3)"
+for t in document_pages document_parts extractions; do
+	must_fail "claims_app cannot UPDATE $t" "$APP_URL" 42501 "UPDATE $t SET created_at = created_at"
+	must_fail "claims_app cannot DELETE from $t" "$APP_URL" 42501 "DELETE FROM $t"
+done
+
+echo "hospitals"
+must_pass "the owner can register a hospital" "$OWNER_URL" "$(hospital SYN-HR-CHECK-1 yes)"
+must_fail "a registration number is registered once" "$OWNER_URL" 23505 \
+	"$(hospital SYN-HR-CHECK-1 yes); $(hospital SYN-HR-CHECK-1 no)"
+must_fail "differential billing is yes, no or unknown" "$OWNER_URL" 23514 "$(hospital SYN-HR-CHECK-1 maybe)"
+must_fail "claims_app cannot add a hospital" "$APP_URL" 42501 "$(hospital SYN-HR-CHECK-1 yes)"
+must_fail "claims_app cannot change a hospital" "$APP_URL" 42501 "UPDATE hospitals SET differential_billing = 'yes'"
+must_fail "claims_app cannot delete a hospital" "$APP_URL" 42501 "DELETE FROM hospitals"
 
 if [ "$failures" -gt 0 ]; then
 	printf '\n%s check(s) failed\n' "$failures"
