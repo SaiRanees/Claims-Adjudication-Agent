@@ -193,8 +193,9 @@ func checkedPayable(t *testing.T, rows []engine.Row) int64 {
 	return 0
 }
 
-// TestScenarioSet checks the set's shape: the 52 golden specs and eight
-// seeded specs for each claim type, numbered 01 to 08.
+// TestScenarioSet checks the set's shape: the 52 golden specs and ten
+// seeded specs for each claim type, numbered 01 to 10 (09 and 10 are
+// generator version 3's, with the six supporting documents).
 func TestScenarioSet(t *testing.T) {
 	specs, err := Specs()
 	if err != nil {
@@ -202,7 +203,7 @@ func TestScenarioSet(t *testing.T) {
 	}
 	var want []string
 	for _, ct := range ClaimTypes {
-		for n := 1; n <= 8; n++ {
+		for n := 1; n <= 10; n++ {
 			want = append(want, fmt.Sprintf("seeded-%s-%02d", ct, n))
 		}
 	}
@@ -219,7 +220,7 @@ func TestScenarioSet(t *testing.T) {
 		}
 	}
 	slices.Sort(want)
-	if golden != 52 || !slices.Equal(seeded, want) || len(specs) != 100 {
+	if golden != 52 || !slices.Equal(seeded, want) || len(specs) != 112 {
 		t.Errorf("%d golden and seeded %v, want 52 golden and %v", golden, seeded, want)
 	}
 }
@@ -343,7 +344,7 @@ func TestPacketsRenderIdenticallyInTwoProcesses(t *testing.T) {
 		}
 		t.Fatal("two processes rendered different packets")
 	}
-	if n := strings.Count(string(here), "/truth.json "); n != 100 {
-		t.Errorf("rendered %d packets, want 100", n)
+	if n := strings.Count(string(here), "/truth.json "); n != 112 {
+		t.Errorf("rendered %d packets, want 112", n)
 	}
 }

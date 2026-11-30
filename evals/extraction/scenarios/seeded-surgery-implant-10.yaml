@@ -1,0 +1,111 @@
+# Seeded scenario seeded-surgery-implant-10: surgery with an implant.
+# Written once by `go run ./cmd/datagen scenarios`, then reviewed and
+# committed like a golden case. Everything in it is invented, and the
+# engine adjudicates its facts without a flag that would mean the
+# generator erred.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-09-01"
+  period_end: "2026-08-31"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2020-09-01"
+facts:
+  admission: "2026-06-07"
+  discharge: "2026-06-10"
+  segments:
+    - {from: "2026-06-07", to: "2026-06-10", kind: room}
+  differential_billing: "yes"
+  condition:
+    listed_group: listed-24-months
+    onset: "2025-12-19"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2026-06-07", quantity: 3, unit_price_paise: 450000, amount_paise: 1350000}
+    - {id: L02, category: nursing, service_date: "2026-06-07", quantity: 3, unit_price_paise: 80000, amount_paise: 240000}
+    - {id: L03, category: professional-fees, service_date: "2026-06-08", quantity: 1, unit_price_paise: 3500000, amount_paise: 3500000}
+    - {id: L04, category: professional-fees, service_date: "2026-06-08", quantity: 1, unit_price_paise: 900000, amount_paise: 900000}
+    - {id: L05, category: operation-theatre, service_date: "2026-06-08", quantity: 1, unit_price_paise: 1500000, amount_paise: 1500000}
+    - {id: L06, category: implants-devices, service_date: "2026-06-08", quantity: 1, unit_price_paise: 1150000, amount_paise: 1150000}
+    - {id: L07, category: professional-fees, service_date: "2026-06-08", quantity: 2, unit_price_paise: 120000, amount_paise: 240000}
+    - {id: L08, category: diagnostics, service_date: "2026-06-07", quantity: 1, unit_price_paise: 45000, amount_paise: 45000}
+    - {id: L09, category: diagnostics, service_date: "2026-06-07", quantity: 1, unit_price_paise: 180000, amount_paise: 180000}
+    - {id: L10, category: diagnostics, service_date: "2026-06-07", quantity: 1, unit_price_paise: 30000, amount_paise: 30000}
+    - {id: L11, category: other-hospital-charges, service_date: "2026-06-08", quantity: 1, unit_price_paise: 80000, amount_paise: 80000}
+    - {id: L12, category: other-hospital-charges, service_date: "2026-06-07", quantity: 3, unit_price_paise: 50000, amount_paise: 150000}
+    - {id: L13, category: pharmacy-consumables, service_date: "2026-06-07", quantity: 7, unit_price_paise: 120, amount_paise: 840}
+    - {id: L14, category: pharmacy-consumables, service_date: "2026-06-07", quantity: 8, unit_price_paise: 1100, amount_paise: 8800}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-06-07", quantity: 7, unit_price_paise: 650, amount_paise: 4550}
+    - {id: L16, category: pharmacy-consumables, service_date: "2026-06-08", quantity: 2, unit_price_paise: 145000, amount_paise: 290000}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-06-09", quantity: 2, unit_price_paise: 9500, amount_paise: 19000}
+    - {id: L18, category: pharmacy-consumables, service_date: "2026-06-09", quantity: 3, unit_price_paise: 1100, amount_paise: 3300}
+    - {id: L19, category: pharmacy-consumables, service_date: "2026-06-09", quantity: 3, unit_price_paise: 36500, amount_paise: 109500}
+insured:
+  name: Bharat Nair
+  gender: male
+  age: 56
+  policy_number: SYN-ASG-2025-200052
+  member_id: SYN-M-600052
+  date_of_birth: "1970-04-25"
+hospital:
+  name: Amberpur General Hospital
+  address: 14 Lakeview Road, Ward 3
+  city: Amberpur
+  registration: SYN-HR-2052
+clinical:
+  diagnosis: Right inguinal hernia
+  procedure: Open mesh hernioplasty
+  treating_doctor: Dr. Sarita Gokhale
+  history: Swelling in the right groin for eight months, increasing on standing and coughing, with a dragging pain.
+  course: Underwent open mesh hernioplasty under spinal anaesthesia. Recovery was uneventful and the patient was mobilised the next morning.
+  advice: Avoid lifting heavy weights for six weeks. Keep the wound dry. Review in the surgical clinic after one week.
+  surgery:
+    date: "2026-06-08"
+    surgeon: Dr. Sarita Gokhale
+    anaesthetist: Dr. Anjali Dutta
+    anaesthesia: Spinal
+    findings: An indirect inguinal hernia with a 3 cm defect. The sac was reduced and a polypropylene mesh fixed.
+claim_form:
+  admission_type: planned
+  signed_on: "2026-06-15"
+  claimed_amount_paise: 9800990
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200052, date: "2026-06-15"}
+  - {id: ID, type: photo-id, number: SYN-ID-MFKP-2604, date: "2021-09-15"}
+  - {id: KY, type: kyc, number: SYN-KYC-200052, date: "2026-06-15", identity: {address: 'Flat 7B, Temple Street Houses, Amberpur', occupation: Farmer}}
+  - {id: BK, type: bank-details, number: SYN-BK-200052, date: "2026-06-15", bank: {bank: Synthetic Test Bank, branch: Amberpur Main Branch, branch_code: SYN-BR-1052, account_number: SYN-AC-29657158, account_type: Savings}}
+  - {id: AA, type: admission-advice, number: SYN-AD-200052, date: "2026-06-06"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200052, date: "2026-06-10"}
+  - {id: IR, type: investigation-report, number: SYN-IR-200052, date: "2026-06-07", results: [{test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}, {test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}]}
+  - {id: RX, type: prescription, number: SYN-RX-200052, date: "2026-06-10", medicines: [{name: Tab. Pantoprazole 40 mg, dose: 1 tablet, frequency: Once a day, days: 3}, {name: Oral rehydration salts, dose: 1 sachet, frequency: After loose stools, days: 10}, {name: Cap. Amoxicillin 500 mg, dose: 1 capsule, frequency: Three times a day, days: 7}]}
+  - {id: OT, type: ot-notes, number: SYN-OT-200052, date: "2026-06-08"}
+  - {id: OV, type: other, number: SYN-VI-200052, date: "2025-10-04", info: [{label: Pharmacy, value: Open all day and night}, {label: Visitors at a time, value: Two for each patient}, {label: Visiting hours, value: '4:00 pm to 6:00 pm daily'}, {label: Cafeteria, value: '7:00 am to 9:00 pm'}, {label: Chapel and prayer room, value: 'First floor, east wing'}]}
+  - {id: B1, type: hospital-bill, number: SYN-IP-205201, date: "2026-06-10", layout: columnar, lines_per_page: 6}
+  - {id: IV, type: implant-invoice, number: SYN-IV-200052, date: "2026-06-08", vendor: {name: Nayakhet Ortho Devices, address: '40 Industrial Area, Nayakhet', registration: SYN-VR-2052}, implants: [{line: L06, serial: SYN-SN-38HF4G}]}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-205201, date: "2026-06-10", lines_per_page: 12}
+  - {id: R1, type: payment-receipt, number: SYN-RC-205201, date: "2026-06-10", against: [B1, P1], mode: Card}
+files:
+  - {name: claim-form.pdf, documents: [CF, ID, KY, BK]}
+  - {name: hospital-records.pdf, documents: [AA, DS, IR, RX, OT, OV]}
+  - {name: bills.pdf, documents: [B1, IV, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Twin Sharing}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Surgeon Fees}
+  - {line: L04, bill: B1, description: Anaesthetist Fees}
+  - {line: L05, bill: B1, description: Operation Theatre Charges}
+  - {line: L06, bill: B1, description: Polypropylene Mesh 15 x 15 cm}
+  - {line: L07, bill: B1, description: Consultant Visit Charges}
+  - {line: L08, bill: B1, description: Complete Blood Count}
+  - {line: L09, bill: B1, description: Ultrasound Abdomen}
+  - {line: L10, bill: B1, description: ECG}
+  - {line: L11, bill: B1, description: Bedside Procedure Charges}
+  - {line: L12, bill: B1, description: Physiotherapy Charges}
+  - {line: L13, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L14, bill: P1, description: Tab. Cefixime 200 mg}
+  - {line: L15, bill: P1, description: Tab. Rifampicin 450 mg}
+  - {line: L16, bill: P1, description: Inj. Meropenem 1 g}
+  - {line: L17, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L18, bill: P1, description: Inj. Furosemide 20 mg}
+  - {line: L19, bill: P1, description: Inj. Cefoperazone-Sulbactam 1.5 g}

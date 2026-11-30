@@ -1,0 +1,108 @@
+# Seeded scenario seeded-accident-ambulance-10: an accident brought in by ambulance.
+# Written once by `go run ./cmd/datagen scenarios`, then reviewed and
+# committed like a golden case. Everything in it is invented, and the
+# engine adjudicates its facts without a flag that would mean the
+# generator erred.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-03-01"
+  period_end: "2026-02-28"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2019-03-01"
+facts:
+  admission: "2025-05-22"
+  discharge: "2025-05-24"
+  segments:
+    - {from: "2025-05-22", to: "2025-05-24", kind: room}
+  differential_billing: "yes"
+  condition:
+    accident: true
+    onset: "2025-05-22"
+  lines:
+    - {id: L01, category: road-ambulance, service_date: "2025-05-22", quantity: 1, unit_price_paise: 180000, amount_paise: 180000}
+    - {id: L02, category: other-hospital-charges, service_date: "2025-05-22", quantity: 1, unit_price_paise: 100000, amount_paise: 100000}
+    - {id: L03, category: room-rent, service_date: "2025-05-22", quantity: 2, unit_price_paise: 300000, amount_paise: 600000}
+    - {id: L04, category: nursing, service_date: "2025-05-22", quantity: 2, unit_price_paise: 50000, amount_paise: 100000}
+    - {id: L05, category: professional-fees, service_date: "2025-05-22", quantity: 1, unit_price_paise: 1500000, amount_paise: 1500000}
+    - {id: L06, category: professional-fees, service_date: "2025-05-22", quantity: 1, unit_price_paise: 450000, amount_paise: 450000}
+    - {id: L07, category: operation-theatre, service_date: "2025-05-22", quantity: 1, unit_price_paise: 800000, amount_paise: 800000}
+    - {id: L08, category: professional-fees, service_date: "2025-05-22", quantity: 2, unit_price_paise: 120000, amount_paise: 240000}
+    - {id: L09, category: diagnostics, service_date: "2025-05-22", quantity: 1, unit_price_paise: 65000, amount_paise: 65000}
+    - {id: L10, category: diagnostics, service_date: "2025-05-22", quantity: 1, unit_price_paise: 45000, amount_paise: 45000}
+    - {id: L11, category: other-hospital-charges, service_date: "2025-05-22", quantity: 1, unit_price_paise: 15000, amount_paise: 15000, item_list: list-i}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-05-22", quantity: 8, unit_price_paise: 4200, amount_paise: 33600}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-05-22", quantity: 1, unit_price_paise: 9500, amount_paise: 9500}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-05-22", quantity: 2, unit_price_paise: 1850, amount_paise: 3700}
+    - {id: L15, category: pharmacy-consumables, service_date: "2025-05-22", quantity: 14, unit_price_paise: 350, amount_paise: 4900}
+    - {id: L16, category: pharmacy-consumables, service_date: "2025-05-22", quantity: 1, unit_price_paise: 6850, amount_paise: 6850}
+    - {id: L17, category: pharmacy-consumables, service_date: "2025-05-22", quantity: 3, unit_price_paise: 9800, amount_paise: 29400}
+    - {id: L18, category: pharmacy-consumables, service_date: "2025-05-23", quantity: 3, unit_price_paise: 4800, amount_paise: 14400}
+insured:
+  name: Farhan Chatterjee
+  gender: male
+  age: 24
+  policy_number: SYN-ASG-2025-200058
+  member_id: SYN-M-600058
+  date_of_birth: "2001-03-08"
+hospital:
+  name: Pallavigram City Hospital
+  address: 8 Court Lane
+  city: Pallavigram
+  registration: SYN-HR-2058
+clinical:
+  diagnosis: Fracture of the left distal radius
+  procedure: Closed reduction and plaster cast
+  treating_doctor: Dr. Sarita Gokhale
+  history: Slipped and fell on an outstretched left hand on a wet road. Swelling and deformity of the wrist. Brought by ambulance.
+  course: The fracture was reduced under general anaesthesia and a plaster cast applied. The position on X-ray is good.
+  advice: Keep the arm raised. Move the fingers often. Keep the cast dry. Review in the orthopaedic clinic after one week with an X-ray.
+  surgery:
+    date: "2025-05-22"
+    surgeon: Dr. Sarita Gokhale
+    anaesthetist: Dr. Anjali Dutta
+    anaesthesia: General
+    findings: A displaced fracture of the lower end of the radius, reduced closed to a good position and held in a cast.
+claim_form:
+  admission_type: emergency
+  signed_on: "2025-05-31"
+  claimed_amount_paise: 4197350
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200058, date: "2025-05-31"}
+  - {id: ID, type: photo-id, number: SYN-ID-5M9K-3190, date: "2018-08-01"}
+  - {id: KY, type: kyc, number: SYN-KYC-200058, date: "2025-05-31", identity: {address: 'Flat 2C, Canal Side Court, Pallavigram', occupation: Bank clerk}}
+  - {id: BK, type: bank-details, number: SYN-BK-200058, date: "2025-05-31", bank: {bank: Synthetic Test Bank, branch: Pallavigram Main Branch, branch_code: SYN-BR-1058, account_number: SYN-AC-45171731, account_type: Current}}
+  - {id: AA, type: admission-advice, number: SYN-AD-200058, date: "2025-05-22"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200058, date: "2025-05-24"}
+  - {id: IR, type: investigation-report, number: SYN-IR-200058, date: "2025-05-22", results: [{test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}, {test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}]}
+  - {id: RX, type: prescription, number: SYN-RX-200058, date: "2025-05-24", medicines: [{name: Tab. Cetirizine 10 mg, dose: 1 tablet, frequency: At night, days: 3}, {name: Tab. Pantoprazole 40 mg, dose: 1 tablet, frequency: Once a day, days: 3}, {name: Tab. Ondansetron 4 mg, dose: 1 tablet, frequency: When needed, days: 5}]}
+  - {id: OT, type: ot-notes, number: SYN-OT-200058, date: "2025-05-22"}
+  - {id: OV, type: other, number: SYN-VI-200058, date: "2024-08-23", info: [{label: Lifts, value: Beside the reception}, {label: Helpdesk, value: Ground floor reception}, {label: Pharmacy, value: Open all day and night}, {label: Parking, value: Behind the main building}, {label: Cafeteria, value: '7:00 am to 9:00 pm'}]}
+  - {id: B1, type: hospital-bill, number: SYN-IP-205801, date: "2025-05-24", layout: columnar, lines_per_page: 6}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-205801, date: "2025-05-24", lines_per_page: 14}
+  - {id: R1, type: payment-receipt, number: SYN-RC-205801, date: "2025-05-24", against: [B1, P1], mode: UPI}
+files:
+  - {name: claim-form.pdf, documents: [CF, ID, KY, BK]}
+  - {name: hospital-records.pdf, documents: [AA, DS, IR, RX, OT, OV]}
+  - {name: bills.pdf, documents: [B1, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Road Ambulance Charges}
+  - {line: L02, bill: B1, description: Emergency Room Charges}
+  - {line: L03, bill: B1, description: Room Rent - Twin Sharing}
+  - {line: L04, bill: B1, description: Nursing Charges}
+  - {line: L05, bill: B1, description: Surgeon Fees}
+  - {line: L06, bill: B1, description: Anaesthetist Fees}
+  - {line: L07, bill: B1, description: Operation Theatre Charges}
+  - {line: L08, bill: B1, description: Consultant Visit Charges}
+  - {line: L09, bill: B1, description: X-Ray of the Injured Part}
+  - {line: L10, bill: B1, description: Complete Blood Count}
+  - {line: L11, bill: B1, description: TELEPHONE CHARGES, annexure: list-i/14}
+  - {line: L12, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L13, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L14, bill: P1, description: Inj. Ondansetron 4 mg}
+  - {line: L15, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L16, bill: P1, description: Inj. Ceftriaxone 1 g}
+  - {line: L17, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L18, bill: P1, description: Inj. Hydrocortisone 100 mg}

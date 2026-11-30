@@ -112,9 +112,9 @@ func TestHalfScenarios(t *testing.T) {
 		want    int
 		wantErr bool
 	}{
-		{HalfDev, false, 51, false},
+		{HalfDev, false, 57, false},
 		{HalfTest, false, 0, true},
-		{HalfTest, true, 49, false},
+		{HalfTest, true, 55, false},
 		{"both", true, 0, true},
 	} {
 		got, err := HalfScenarios(tc.half, tc.release)

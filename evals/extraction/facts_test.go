@@ -138,8 +138,8 @@ func devFactsItems(t *testing.T) []FactsItem {
 func TestDevFactsItemsMatchTruth(t *testing.T) {
 	items := devFactsItems(t)
 	truth := devSummaries(t)
-	if len(items) != 29 || len(truth) != 29 {
-		t.Fatalf("%d found, %d in the truth, want 29", len(items), len(truth))
+	if len(items) != 35 || len(truth) != 35 {
+		t.Fatalf("%d found, %d in the truth, want 35", len(items), len(truth))
 	}
 	for i, it := range items {
 		if !it.Found {
@@ -172,8 +172,8 @@ func TestFactsReplay(t *testing.T) {
 	if len(run.Misses) != 0 {
 		t.Fatalf("%d cassette misses, first: %+v; record them with go run ./cmd/dev record-facts", len(run.Misses), run.Misses[0])
 	}
-	if run.Summaries != 29 || len(run.Results) != 29 || run.Failed != 0 {
-		t.Errorf("%d summaries, %d results, %d failed; want 29, 29, 0", run.Summaries, len(run.Results), run.Failed)
+	if run.Summaries != 35 || len(run.Results) != 35 || run.Failed != 0 {
+		t.Errorf("%d summaries, %d results, %d failed; want 35, 35, 0", run.Summaries, len(run.Results), run.Failed)
 	}
 	total := newFacts()
 	for _, r := range run.Results {
@@ -195,8 +195,8 @@ func TestFactsReplay(t *testing.T) {
 // the model's. The scorer must then give every printed field a full mark.
 func TestFactsOnTruth(t *testing.T) {
 	items := devSummaries(t)
-	if len(items) != 29 {
-		t.Fatalf("%d dev-half discharge summaries, want 29", len(items))
+	if len(items) != 35 {
+		t.Fatalf("%d dev-half discharge summaries, want 35", len(items))
 	}
 	total := newFacts()
 	for _, it := range items {
@@ -227,8 +227,8 @@ func TestFactsOnTruth(t *testing.T) {
 	}
 	// Every printed field is scored on exactly the packets that print it.
 	want := map[FactField]int{
-		FactDocumentNumber: 29, FactPatient: 29, FactRegistration: 29, FactAdmission: 29, FactDischarge: 29, FactOnset: 29,
-		FactSurgeryDate: 14, FactDiagnosis: 29, FactProcedure: 14, FactDoctor: 29, FactAccident: 29, FactStay: 29, FactHistory: 29,
+		FactDocumentNumber: 35, FactPatient: 35, FactRegistration: 35, FactAdmission: 35, FactDischarge: 35, FactOnset: 35,
+		FactSurgeryDate: 17, FactDiagnosis: 35, FactProcedure: 17, FactDoctor: 35, FactAccident: 35, FactStay: 35, FactHistory: 35,
 	}
 	for f, n := range want {
 		if r := total.Fields[string(f)]; r.Of != n || r.N != n {

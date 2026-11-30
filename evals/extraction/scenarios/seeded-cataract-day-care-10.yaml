@@ -1,0 +1,85 @@
+# Seeded scenario seeded-cataract-day-care-10: cataract surgery as day care.
+# Written once by `go run ./cmd/datagen scenarios`, then reviewed and
+# committed like a golden case. Everything in it is invented, and the
+# engine adjudicates its facts without a flag that would mean the
+# generator erred.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-07-01"
+  period_end: "2026-06-30"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2021-07-01"
+  cumulative_bonus_paise: 5000000
+facts:
+  admission: "2025-11-01"
+  discharge: "2025-11-01"
+  segments:
+    - {from: "2025-11-01", to: "2025-11-01", kind: room}
+  differential_billing: "yes"
+  condition:
+    listed_group: listed-24-months
+    onset: "2024-10-24"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-11-01", quantity: 1, unit_price_paise: 200000, amount_paise: 200000, treatment: {kind: cataract, eye: left}}
+    - {id: L02, category: diagnostics, service_date: "2025-11-01", quantity: 1, unit_price_paise: 150000, amount_paise: 150000, treatment: {kind: cataract, eye: left}}
+    - {id: L03, category: professional-fees, service_date: "2025-11-01", quantity: 1, unit_price_paise: 2000000, amount_paise: 2000000, treatment: {kind: cataract, eye: left}}
+    - {id: L04, category: operation-theatre, service_date: "2025-11-01", quantity: 1, unit_price_paise: 500000, amount_paise: 500000, treatment: {kind: cataract, eye: left}}
+    - {id: L05, category: implants-devices, service_date: "2025-11-01", quantity: 1, unit_price_paise: 1200000, amount_paise: 1200000, treatment: {kind: cataract, eye: left}}
+    - {id: L06, category: other-hospital-charges, service_date: "2025-11-01", quantity: 1, unit_price_paise: 25000, amount_paise: 25000, item_list: list-iii}
+    - {id: L07, category: pharmacy-consumables, service_date: "2025-11-01", quantity: 1, unit_price_paise: 150000, amount_paise: 150000, treatment: {kind: cataract, eye: left}}
+insured:
+  name: Chetan Acharya
+  gender: male
+  age: 73
+  policy_number: SYN-ASG-2025-200054
+  member_id: SYN-M-600054
+  date_of_birth: "1952-06-23"
+hospital:
+  name: Drishtipur Eye Hospital
+  address: 9 Market Road
+  city: Drishtipur
+  registration: SYN-HR-2054
+clinical:
+  diagnosis: Mature senile cataract, left eye
+  procedure: Phacoemulsification with foldable IOL, left eye
+  treating_doctor: Dr. Rohit Bhalla
+  history: Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance.
+  course: Underwent phacoemulsification with a foldable lens implant under topical anaesthesia as a day care procedure. The eye was quiet and vision improved on the first check.
+  advice: Eye drops as charted for four weeks. Wear the protective glasses outdoors. Do not rub the eye or wash the head for a week. Review the next day and after one week.
+  surgery:
+    date: "2025-11-01"
+    surgeon: Dr. Rohit Bhalla
+    anaesthetist: Dr. Ravi Shenoy
+    anaesthesia: Topical
+    findings: A dense cataract of the left eye. The lens was removed by phacoemulsification through a 2.8 mm incision and a foldable lens placed in the bag.
+claim_form:
+  admission_type: planned
+  signed_on: "2025-11-03"
+  claimed_amount_paise: 4225000
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200054, date: "2025-11-03"}
+  - {id: ID, type: photo-id, number: SYN-ID-FV3H-1245, date: "2023-07-12"}
+  - {id: KY, type: kyc, number: SYN-KYC-200054, date: "2025-11-03", identity: {address: 'Flat 2D, Temple Street Houses, Drishtipur', occupation: Shop owner}}
+  - {id: BK, type: bank-details, number: SYN-BK-200054, date: "2025-11-03", bank: {bank: Synthetic Test Bank, branch: Drishtipur Main Branch, branch_code: SYN-BR-1054, account_number: SYN-AC-32888414, account_type: Savings}}
+  - {id: AA, type: admission-advice, number: SYN-AD-200054, date: "2025-10-29"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200054, date: "2025-11-01"}
+  - {id: IR, type: investigation-report, number: SYN-IR-200054, date: "2025-11-01", results: [{test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}, {test: Serum Electrolytes, value: Na 138 mmol/L, range: Na 135 - 145 mmol/L}]}
+  - {id: RX, type: prescription, number: SYN-RX-200054, date: "2025-11-01", medicines: [{name: Oral rehydration salts, dose: 1 sachet, frequency: After loose stools, days: 4}, {name: Tab. Cetirizine 10 mg, dose: 1 tablet, frequency: At night, days: 3}, {name: Tab. Ibuprofen 400 mg, dose: 1 tablet, frequency: Twice a day, days: 8}]}
+  - {id: OT, type: ot-notes, number: SYN-OT-200054, date: "2025-11-01"}
+  - {id: OV, type: other, number: SYN-VI-200054, date: "2025-05-10", info: [{label: Visitors at a time, value: Two for each patient}, {label: Cafeteria, value: '7:00 am to 9:00 pm'}, {label: Helpdesk, value: Ground floor reception}, {label: Lifts, value: Beside the reception}, {label: Visiting hours, value: '4:00 pm to 6:00 pm daily'}, {label: Parking, value: Behind the main building}]}
+  - {id: B1, type: hospital-bill, number: SYN-IP-205401, date: "2025-11-01", layout: ledger, lines_per_page: 4}
+  - {id: IV, type: implant-invoice, number: SYN-IV-200054, date: "2025-10-30", vendor: {name: Drishti Lens Distributors, address: '2 Market Road, Drishtipur', registration: SYN-VR-2054}, implants: [{line: L05, serial: SYN-SN-G732UF}]}
+  - {id: R1, type: payment-receipt, number: SYN-RC-205401, date: "2025-11-01", against: [B1], mode: UPI}
+files:
+  - {name: claim-packet.pdf, documents: [CF, ID, KY, BK, AA, DS, IR, RX, OT, OV, B1, IV, R1]}
+lines:
+  - {line: L01, bill: B1, description: Day Care Bed Charges - Left Eye}
+  - {line: L02, bill: B1, description: Biometry and A-Scan - Left Eye}
+  - {line: L03, bill: B1, description: Cataract Surgery - Surgeon Fees - Left Eye}
+  - {line: L04, bill: B1, description: OT Charges - Cataract - Left Eye}
+  - {line: L05, bill: B1, description: Foldable IOL - Left Eye}
+  - {line: L06, bill: B1, description: EYE DRAPE, annexure: list-iii/15}
+  - {line: L07, bill: B1, description: Eye Drops and Consumables - Left Eye}

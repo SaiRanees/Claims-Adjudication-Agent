@@ -78,8 +78,8 @@ func TestDevBillsMatchTruth(t *testing.T) {
 			t.Errorf("%s: grouping made a bill the truth hasn't", b)
 		}
 	}
-	if len(bills) != n || n != 84 {
-		t.Errorf("%d bills found, the truth has %d, want 84", len(bills), n)
+	if len(bills) != n || n != 97 {
+		t.Errorf("%d bills found, the truth has %d, want 97", len(bills), n)
 	}
 	// The compare slice, pinned: changing it means re-recording.
 	var first []string

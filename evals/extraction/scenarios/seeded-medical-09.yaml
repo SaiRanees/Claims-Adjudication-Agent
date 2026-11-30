@@ -1,0 +1,94 @@
+# Seeded scenario seeded-medical-09: a medical admission.
+# Written once by `go run ./cmd/datagen scenarios`, then reviewed and
+# committed like a golden case. Everything in it is invented, and the
+# engine adjudicates its facts without a flag that would mean the
+# generator erred.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-06-01"
+  period_end: "2026-05-31"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2020-06-01"
+  cumulative_bonus_paise: 5000000
+facts:
+  admission: "2026-01-18"
+  discharge: "2026-01-23"
+  segments:
+    - {from: "2026-01-18", to: "2026-01-23", kind: room}
+  differential_billing: "yes"
+  condition:
+    onset: "2026-01-13"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2026-01-18", quantity: 5, unit_price_paise: 450000, amount_paise: 2250000}
+    - {id: L02, category: nursing, service_date: "2026-01-18", quantity: 5, unit_price_paise: 90000, amount_paise: 450000}
+    - {id: L03, category: patient-diet, service_date: "2026-01-18", quantity: 5, unit_price_paise: 35000, amount_paise: 175000}
+    - {id: L04, category: professional-fees, service_date: "2026-01-18", quantity: 5, unit_price_paise: 120000, amount_paise: 600000}
+    - {id: L05, category: diagnostics, service_date: "2026-01-19", quantity: 3, unit_price_paise: 45000, amount_paise: 135000}
+    - {id: L06, category: diagnostics, service_date: "2026-01-20", quantity: 1, unit_price_paise: 90000, amount_paise: 90000}
+    - {id: L07, category: diagnostics, service_date: "2026-01-18", quantity: 1, unit_price_paise: 90000, amount_paise: 90000}
+    - {id: L08, category: diagnostics, service_date: "2026-01-18", quantity: 1, unit_price_paise: 180000, amount_paise: 180000}
+    - {id: L09, category: other-hospital-charges, service_date: "2026-01-18", quantity: 1, unit_price_paise: 50000, amount_paise: 50000, item_list: list-ii}
+    - {id: L10, category: pharmacy-consumables, service_date: "2026-01-18", quantity: 1, unit_price_paise: 48500, amount_paise: 48500}
+    - {id: L11, category: pharmacy-consumables, service_date: "2026-01-18", quantity: 15, unit_price_paise: 350, amount_paise: 5250}
+    - {id: L12, category: pharmacy-consumables, service_date: "2026-01-19", quantity: 2, unit_price_paise: 520000, amount_paise: 1040000}
+    - {id: L13, category: pharmacy-consumables, service_date: "2026-01-21", quantity: 3, unit_price_paise: 3500, amount_paise: 10500}
+    - {id: L14, category: pharmacy-consumables, service_date: "2026-01-22", quantity: 4, unit_price_paise: 9800, amount_paise: 39200}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-01-22", quantity: 15, unit_price_paise: 120, amount_paise: 1800}
+insured:
+  name: Asha Mistry
+  gender: female
+  age: 65
+  policy_number: SYN-ASG-2025-200049
+  member_id: SYN-M-600049
+  date_of_birth: "1961-01-18"
+hospital:
+  name: Chandmora Medical Centre
+  address: Plot 4, Ring Road
+  city: Chandmora
+  registration: SYN-HR-2049
+clinical:
+  diagnosis: Dengue fever with thrombocytopenia
+  treating_doctor: Dr. Sameer Joshi
+  history: Fever with body ache and headache for four days, with a rash on the arms since yesterday. Platelets 62,000 on an outside test.
+  course: Treated with intravenous fluids and close monitoring of platelets, which reached their lowest on the third day and recovered after. No bleeding.
+  advice: Plenty of oral fluids. Tab. Paracetamol 650 mg when needed for fever. Avoid painkillers other than paracetamol. Repeat the blood count after three days.
+claim_form:
+  admission_type: planned
+  signed_on: "2026-01-27"
+  claimed_amount_paise: 5165250
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200049, date: "2026-01-27"}
+  - {id: ID, type: photo-id, number: SYN-ID-SUX8-1139, date: "2024-06-06"}
+  - {id: KY, type: kyc, number: SYN-KYC-200049, date: "2026-01-27", identity: {address: 'Flat 7A, Lake View Apartments, Chandmora', occupation: Software tester}}
+  - {id: BK, type: bank-details, number: SYN-BK-200049, date: "2026-01-27", bank: {bank: Synthetic Test Bank, branch: Chandmora Main Branch, branch_code: SYN-BR-1049, account_number: SYN-AC-65213296, account_type: Current}}
+  - {id: AA, type: admission-advice, number: SYN-AD-200049, date: "2026-01-15"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200049, date: "2026-01-23"}
+  - {id: IR, type: investigation-report, number: SYN-IR-200049, date: "2026-01-18", results: [{test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}, {test: Dengue NS1 Antigen, value: Positive, range: Negative}, {test: Liver Function Test, value: T. Bili 0.8 mg/dL, range: T. Bili 0.3 - 1.2 mg/dL}]}
+  - {id: RX, type: prescription, number: SYN-RX-200049, date: "2026-01-23", medicines: [{name: Tab. Cetirizine 10 mg, dose: 1 tablet, frequency: At night, days: 3}, {name: Tab. Paracetamol 650 mg, dose: 1 tablet, frequency: Three times a day, days: 10}, {name: Tab. Pantoprazole 40 mg, dose: 1 tablet, frequency: Once a day, days: 8}]}
+  - {id: OV, type: other, number: SYN-VI-200049, date: "2025-05-16", info: [{label: Visitors at a time, value: Two for each patient}, {label: Chapel and prayer room, value: 'First floor, east wing'}, {label: Parking, value: Behind the main building}, {label: Lifts, value: Beside the reception}]}
+  - {id: B1, type: hospital-bill, number: SYN-IP-204901, date: "2026-01-23", layout: columnar, lines_per_page: 5}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-204901, date: "2026-01-23", lines_per_page: 10}
+  - {id: R1, type: payment-receipt, number: SYN-RC-204901, date: "2026-01-23", against: [B1, P1], mode: Cheque}
+files:
+  - {name: claim-form.pdf, documents: [CF, ID, KY, BK]}
+  - {name: hospital-records.pdf, documents: [AA, DS, IR, RX, OV]}
+  - {name: bills.pdf, documents: [B1, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Semi Private}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Patient Diet Charges}
+  - {line: L04, bill: B1, description: Consultant Visit Charges}
+  - {line: L05, bill: B1, description: Complete Blood Count}
+  - {line: L06, bill: B1, description: Dengue NS1 Antigen}
+  - {line: L07, bill: B1, description: Liver Function Test}
+  - {line: L08, bill: B1, description: Ultrasound Abdomen}
+  - {line: L09, bill: B1, description: DISCHARGE PROCEDURE CHARGES, annexure: list-ii/30}
+  - {line: L10, bill: P1, description: Inj. Piperacillin-Tazobactam 4.5 g}
+  - {line: L11, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L12, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L13, bill: P1, description: IV Fluid Normal Saline 500 ml}
+  - {line: L14, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L15, bill: P1, description: Tab. Isoniazid 300 mg}

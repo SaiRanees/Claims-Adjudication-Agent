@@ -73,7 +73,7 @@ func seededSpecs(args []string, stdout, stderr io.Writer) error {
 	}
 	written, total := 0, 0
 	for ti, ct := range claimTypes {
-		for n := range perType {
+		for n := range perType + extraPerType {
 			total++
 			id := seededID(ct.Name, n)
 			path := filepath.Join(*out, id+".yaml")
@@ -105,6 +105,9 @@ func seededSpecs(args []string, stdout, stderr io.Writer) error {
 			if err := adjudicatesCleanly(reg, parsed); err != nil {
 				return fmt.Errorf("%s: %w", id, err)
 			}
+			if err := seedableCover(parsed); err != nil {
+				return fmt.Errorf("%s: %w", id, err)
+			}
 			if err := os.WriteFile(path, src, 0o600); err != nil {
 				return err
 			}
@@ -127,8 +130,10 @@ func adjudicatesCleanly(reg *rules.Registry, s datagen.Spec) error {
 // seededSpec builds the nth (from 0) scenario of claim type ti.
 func seededSpec(ti, n int) (datagen.Spec, error) {
 	ct := claimTypes[ti]
-	b := newBuilder(seededID(ct.Name, n), ti*perType+n+1, n)
+	b := newBuilder(seededID(ct.Name, n), seededSeq(ti, n), n)
+	b.supportDocs = n >= perType
 	c := ct.conditions[n%len(ct.conditions)]
+	b.condTests = c.Tests
 	b.setUp(ct, c)
 	ct.build(b, c)
 	b.finish()
@@ -153,12 +158,19 @@ type builder struct {
 	implants []datagen.Implant
 	vendor   datagen.Vendor
 	err      error
+	// supportDocs is set on the version 3 scenarios (-09 and -10), which hold
+	// the six supporting documents; xr is the source their choices come from,
+	// and condTests the condition's tests, which the investigation report
+	// shows.
+	supportDocs bool
+	xr          *rand.Rand
+	condTests   []string
 }
 
 func newBuilder(id string, seq, n int) *builder {
 	sum := sha256.Sum256([]byte(id))
 	src := rand.NewPCG(binary.BigEndian.Uint64(sum[:8]), binary.BigEndian.Uint64(sum[8:16]))
-	return &builder{rng: rand.New(src), seq: seq, n: n} //nolint:gosec // reproducible choices for invented data, not security
+	return &builder{rng: rand.New(src), xr: newExtraSource(id), seq: seq, n: n} //nolint:gosec // reproducible choices for invented data, not security
 }
 
 // intn returns a whole number from lo to hi, both included.
@@ -596,6 +608,10 @@ func (b *builder) finish() {
 		ID: "R1", Type: datagen.DocPaymentReceipt, Number: fmt.Sprintf("SYN-RC-%04d01", seq),
 		Date: b.dis.String(), Against: bills, Mode: pick(b, paymentModes),
 	})
+	if b.supportDocs {
+		kyc, bank, advice, report, rx, sheet := b.supporting(signed)
+		docs = withSupporting(docs, kyc, bank, advice, report, rx, sheet)
+	}
 	b.s.Documents = docs
 	b.s.Files = b.files(docs)
 
@@ -641,9 +657,10 @@ func (b *builder) files(docs []datagen.Document) []datagen.FileSpec {
 		for _, d := range docs {
 			g := 2
 			switch d.Type {
-			case datagen.DocClaimForm, datagen.DocPhotoID:
+			case datagen.DocClaimForm, datagen.DocPhotoID, datagen.DocKYC, datagen.DocBankDetails:
 				g = 0
-			case datagen.DocDischargeSummary, datagen.DocOTNotes:
+			case datagen.DocDischargeSummary, datagen.DocOTNotes, datagen.DocAdmissionAdvice,
+				datagen.DocInvestigationReport, datagen.DocPrescription, datagen.DocOther:
 				g = 1
 			case datagen.DocHospitalBill, datagen.DocPharmacyBill, datagen.DocPaymentReceipt, datagen.DocImplantInvoice:
 			}
@@ -655,6 +672,8 @@ func (b *builder) files(docs []datagen.Document) []datagen.FileSpec {
 		"CF": "claim-form.pdf", "ID": "photo-id.pdf", "DS": "discharge-summary.pdf", "OT": "ot-notes.pdf",
 		"B1": "hospital-bill.pdf", "IV": "implant-invoice.pdf", "P1": "pharmacy-bill.pdf",
 		"P2": "pharmacy-bill-2.pdf", "R1": "payment-receipt.pdf",
+		"KY": "kyc-form.pdf", "BK": "bank-details.pdf", "AA": "admission-advice.pdf",
+		"IR": "investigation-report.pdf", "RX": "prescription.pdf", "OV": "visitor-information.pdf",
 	}
 	var out []datagen.FileSpec
 	for _, id := range ids {
