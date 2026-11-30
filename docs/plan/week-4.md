@@ -133,26 +133,26 @@ Page text and copied fields are document content. They live in Postgres and neve
   - Each stay row's label and dates must sit on one text line.
   - The rows must tile admission to discharge, as the engine's segments do.
   - A schema failure gets one re-ask carrying the validation error.
-- [x] The eval scores each field against what the truth's discharge summary prints, field by field, as n of N, for golden, seeded and all packets. (Registration and history are scored against the scenario spec, because the truth doesn't record them; see the note below.)
+- [x] The eval scores each field against what the truth's discharge summary prints, field by field, as n of N, for golden, seeded and all packets. (Registration and history were scored against the scenario spec at first, because the truth didn't record them; generator version 3 records them in session 2, and every field is now scored against the truth.)
 - [x] Iterate on the prompt live with five dev packets, then record the dev half's 29 discharge summaries (`go run ./cmd/dev record-facts`).
 
 Done when the replay of the facts job on the dev half has no misses, every printed field is scored as n of N in a fresh report written by a run of the eval, a fixture whose copied diagnosis isn't on its page fails grounding, a stay that leaves a day uncovered is flagged, and `go run ./cmd/dev check` passes.
 
 Session 1 result, 30 November: 29 of 29 dev-half discharge summaries recorded on `gemini-3.5-flash-lite` (none re-asked): 347 of 347 printed fields exact, 0 invented, 0 silent errors, 420 of 420 copied strings grounded, and a replay with no facts misses. The first five read live scored 65 of 65, so the prompt didn't change. A smoke cassette covers the schema against Google's API. Where the plan didn't match the code:
 
-- **The registration number and the history paragraph aren't in the truth.** `truth.json` records neither (the generator prints the header's `Regd. No.` and the history paragraph without keeping them), so the eval scores those two against the scenario spec the packet was drawn from, and the report labels them "spec only". Recording them in the truth is a generator change and a `datagen.Version` bump, which moves the pinned `truth.json` hashes (the PDFs, and so every cassette, stay the same) and collides with session 2's version 3. It waits for Sai's decision.
+- **The registration number and the history paragraph weren't in the truth.** `truth.json` recorded neither (the generator printed the header's `Regd. No.` and the history paragraph without keeping them), so the eval scored those two against the scenario spec the packet was drawn from, and the report labelled them "spec only". Sai chose to record them in generator version 3 (session 2, below): the discharge summary's truth now holds `hospital_registration` and a wrapped `history`, the two truth pins moved and no PDF did, and the report of 30 November (`0f31fa3`) scores every field against the truth with the same 347 of 347.
 - **Grounding is per part, not per page.** The schema has no page for a value, so a copied string must appear in the text of any page of its part.
 
 ## Session 2: the generator, version 3: the missing page types and twelve packets
 
-- [ ] Templates for an admission advice, an investigation report, a prescription, bank details, a KYC form and one `other` page (a hospital's visitor information sheet). The rules are week 3's:
+- [x] Templates for an admission advice, an investigation report, a prescription, bank details, a KYC form and one `other` page (a hospital's visitor information sheet). The rules are week 3's:
   - Everything is invented, and every page carries the footer.
   - The bank is a "Synthetic Test Bank", and account and branch codes use a `SYN-` format, never a real bank's design or code format.
   - The KYC form comes from the invented registry, in no government document's design or number format ([ADR 0006](../adr/0006-synthetic-data-only.md)).
   - Truth's `other_documents` records every value printed, and the generator's version becomes 3.
-- [ ] `datagen scenarios` writes twelve new seeded specs once, `-09` and `-10` of each claim type, each with all six new pages. Each must parse, render and adjudicate under the same rules as the first 48. Each also needs a cover the policy tables can hold (one tranche, no earlier use), so every new dev packet can be seeded and uploaded for the demo. Run the split's append on a scratch copy first, and count the dev half's packets per page type. Then append to `split.csv`.
-- [ ] The first 100 packets don't move. The generator's version isn't printed on any page, so their bytes, and so their cassettes, stay the same. The pinned SHA-256s of `golden-01-worked-example` and `seeded-surgery-implant-03` prove it.
-- [ ] Record the six new dev packets: their pages, bills and discharge summaries, about 110 requests. If the session runs long, the recording moves to the start of session 3; never the self-check or the split.
+- [x] `datagen scenarios` writes twelve new seeded specs once, `-09` and `-10` of each claim type, each with all six new pages. Each must parse, render and adjudicate under the same rules as the first 48. Each also needs a cover the policy tables can hold (one tranche, no earlier use), so every new dev packet can be seeded and uploaded for the demo. Run the split's append on a scratch copy first, and count the dev half's packets per page type. Then append to `split.csv`.
+- [x] The first 100 packets don't move. The generator's version isn't printed on any page, so their bytes, and so their cassettes, stay the same. The pinned SHA-256s of `golden-01-worked-example` and `seeded-surgery-implant-03` prove it.
+- [x] Record the six new dev packets: their pages, bills and discharge summaries, about 110 requests. If the session runs long, the recording moves to the start of session 3; never the self-check or the split.
 
 Done when:
 
@@ -161,6 +161,13 @@ Done when:
 - a test requires every page type, `other` included, in at least one dev packet;
 - the replay has no misses, and a fresh report says the dev half shows every page type, with the first 100 packets' numbers unchanged;
 - and `go run ./cmd/dev check` passes.
+
+Session 2 result, 30 November: generator version 3 records the registration number and the history paragraph in the truth (only the two pinned `truth.json` hashes moved; every PDF hash is the one version 2 gave), and the facts report scores every field against the truth. The six templates (admission advice, investigation report, prescription, bank details, KYC form, and a hospital's visitor information sheet as `other`) are in `internal/datagen/supporting.go`, with their own tests. `datagen scenarios` wrote `seeded-<type>-09` and `-10` for each claim type (112 packets in all); the split's twelve new entries are `-09` dev and `-10` test for medical, surgery-implant, cataract-day-care, icu-step-down and long-pharmacy, and `-10` dev and `-09` test for accident-ambulance. The dev half is 57 packets; its six new ones show every page type (the report's matrix has 6 `other` pages). Recorded on `gemini-3.5-flash-lite` within the day's free tier, nothing of the test half touched: 96 page classifications, 13 bills and 6 discharge summaries. The report `2026-11-30-ca166b15509a` scores 437 of 437 pages, 326 of 326 parts, 277 of 277 checklist items, 753 of 753 lines and 419 of 419 fields, all exact, so the first 51 packets' numbers are what report `0f31fa3` had. Where the plan didn't match the code, or a choice was mine:
+
+- **Conditions repeat.** Each claim type has 8 conditions (cataract has 4), so `-09` and `-10` reuse conditions 1 and 2 of their type, with different people, dates, prices, hospitals and documents.
+- **The new specs draw from their own random source** (seeded with the ID and `/v3`), and `seededSeq` numbers them 49 to 60, so the first 48 specs, which are never rewritten, would still be reproduced by the builder.
+- **Counts in tests moved with the set** (57 dev and 55 test scenarios, 97 dev bills, 35 summaries, 112 packets, 60 seeded specs); no checked figure or expected value was changed.
+- **Hydrogen's last 2 comparison bills** are still unrecorded, as at the end of week 3.
 
 ## Session 3: the wording's lists, transcribed
 

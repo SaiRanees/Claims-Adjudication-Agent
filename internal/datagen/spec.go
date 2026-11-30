@@ -175,6 +175,14 @@ const (
 	DocDischargeSummary DocumentType = "discharge-summary"
 	DocOTNotes          DocumentType = "ot-notes"
 	DocImplantInvoice   DocumentType = "implant-invoice"
+	// Generator version 3's types. DocOther is a page that belongs to no
+	// checklist item: a hospital's visitor information sheet.
+	DocAdmissionAdvice     DocumentType = "admission-advice"
+	DocInvestigationReport DocumentType = "investigation-report"
+	DocPrescription        DocumentType = "prescription"
+	DocBankDetails         DocumentType = "bank-details"
+	DocKYC                 DocumentType = "kyc"
+	DocOther               DocumentType = "other"
 )
 
 // DocumentTypes lists the types the generator draws.
@@ -182,6 +190,7 @@ func DocumentTypes() []DocumentType {
 	return []DocumentType{
 		DocHospitalBill, DocPharmacyBill, DocPaymentReceipt, DocClaimForm,
 		DocPhotoID, DocDischargeSummary, DocOTNotes, DocImplantInvoice,
+		DocAdmissionAdvice, DocInvestigationReport, DocPrescription, DocBankDetails, DocKYC, DocOther,
 	}
 }
 
@@ -207,6 +216,52 @@ type Document struct {
 	// Implants are an implant invoice's items: each an implants-devices
 	// line of a hospital bill, invoiced at the bill's quantity and price.
 	Implants []Implant `yaml:"implants,omitempty"`
+	// Results are an investigation report's rows, Medicines a prescription's,
+	// Bank a bank-details form's account, Identity a KYC form's details and
+	// Info a visitor information sheet's rows (generator version 3).
+	Results   []Result     `yaml:"results,omitempty"`
+	Medicines []Medicine   `yaml:"medicines,omitempty"`
+	Bank      *BankAccount `yaml:"bank,omitempty"`
+	Identity  *Identity    `yaml:"identity,omitempty"`
+	Info      []InfoItem   `yaml:"info,omitempty"`
+}
+
+// Result is one test of an investigation report, with its reference range.
+type Result struct {
+	Test  string `yaml:"test"`
+	Value string `yaml:"value"`
+	Range string `yaml:"range"`
+}
+
+// Medicine is one line of a prescription. Days is how long it is taken.
+type Medicine struct {
+	Name      string `yaml:"name"`
+	Dose      string `yaml:"dose"`
+	Frequency string `yaml:"frequency"`
+	Days      int    `yaml:"days"`
+}
+
+// BankAccount is where the insured person asks to be reimbursed. The bank is
+// invented and every code starts SYN- (ADR 0006).
+type BankAccount struct {
+	Bank          string `yaml:"bank"`
+	Branch        string `yaml:"branch"`
+	BranchCode    string `yaml:"branch_code"`
+	AccountNumber string `yaml:"account_number"`
+	AccountType   string `yaml:"account_type"`
+}
+
+// Identity is what a KYC form adds to the insured person's name, birth date,
+// gender and photo ID.
+type Identity struct {
+	Address    string `yaml:"address"`
+	Occupation string `yaml:"occupation"`
+}
+
+// InfoItem is one row of a visitor information sheet.
+type InfoItem struct {
+	Label string `yaml:"label"`
+	Value string `yaml:"value"`
 }
 
 // Vendor is an implant's supplier. Invented.
@@ -454,7 +509,8 @@ func (s Spec) validateDocuments() (map[string]Document, error) {
 			if len(d.Against) == 0 || d.Mode == "" {
 				return nil, fmt.Errorf("%s: a receipt needs against and mode", where)
 			}
-		case DocClaimForm, DocPhotoID, DocDischargeSummary, DocOTNotes, DocImplantInvoice:
+		case DocClaimForm, DocPhotoID, DocDischargeSummary, DocOTNotes, DocImplantInvoice,
+			DocAdmissionAdvice, DocInvestigationReport, DocPrescription, DocBankDetails, DocKYC, DocOther:
 			if d.Layout != "" || len(d.Against) > 0 || d.Mode != "" {
 				return nil, fmt.Errorf("%s: a %s has no layout, against or mode", where, d.Type)
 			}
@@ -463,6 +519,9 @@ func (s Spec) validateDocuments() (map[string]Document, error) {
 		}
 		if d.Type != DocImplantInvoice && (d.Vendor != nil || len(d.Implants) > 0) {
 			return nil, fmt.Errorf("%s: only an implant invoice has a vendor or implants", where)
+		}
+		if err := d.checkOwnFields(); err != nil {
+			return nil, fmt.Errorf("%s: %w", where, err)
 		}
 		if d.IsBill() {
 			if d.LinesPerPage < 1 || d.LinesPerPage > maxLinesPerPage {
@@ -577,7 +636,10 @@ var (
 )
 
 // singleDocuments are the types a packet holds at most one of.
-var singleDocuments = []DocumentType{DocClaimForm, DocPhotoID, DocDischargeSummary, DocOTNotes}
+var singleDocuments = []DocumentType{
+	DocClaimForm, DocPhotoID, DocDischargeSummary, DocOTNotes,
+	DocAdmissionAdvice, DocInvestigationReport, DocPrescription, DocBankDetails, DocKYC, DocOther,
+}
 
 // validateRecords checks the documents that aren't bills or receipts: each
 // has what it prints, and an implant invoice's items are hospital-bill
@@ -637,6 +699,14 @@ func (s Spec) validateRecords(facts rules.Facts) error {
 					return fmt.Errorf("implant invoice %s: serial %q isn't SYN-SN-XXXXXX", d.ID, im.Serial)
 				}
 				invoiced[im.Line] = true
+			}
+		case DocAdmissionAdvice:
+			if date, err := rules.ParseDate(d.Date); err == nil && date.After(facts.Admission) {
+				return fmt.Errorf("admission advice %s is dated %s, after the admission on %s", d.ID, d.Date, facts.Admission)
+			}
+		case DocInvestigationReport, DocPrescription, DocBankDetails, DocKYC, DocOther:
+			if err := s.validateSupporting(d); err != nil {
+				return fmt.Errorf("%s %s: %w", d.Type, d.ID, err)
 			}
 		case DocHospitalBill, DocPharmacyBill, DocPaymentReceipt, DocDischargeSummary, DocOTNotes:
 		}

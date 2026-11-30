@@ -14,7 +14,8 @@
 // none, with the case's policy, cover and facts unchanged. It never
 // overwrites a spec: specs are reviewed and committed like golden cases.
 //
-// scenarios writes the 48 seeded specs, eight for each of six claim types,
+// scenarios writes the 60 seeded specs, ten for each of six claim types (the
+// ninth and tenth with the six supporting documents of generator version 3),
 // the same way: once, each checked to parse, render and adjudicate
 // without a flag that would mean the generator erred.
 //

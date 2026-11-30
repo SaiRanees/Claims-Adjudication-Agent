@@ -107,8 +107,8 @@ func TestAssembleOnTruth(t *testing.T) {
 			}
 		}
 	}
-	if bills != 84 {
-		t.Errorf("%d dev-half bills, want 84", bills)
+	if bills != 97 {
+		t.Errorf("%d dev-half bills, want 97", bills)
 	}
 	t.Logf("%d dev-half bills assembled from their truth", bills)
 }

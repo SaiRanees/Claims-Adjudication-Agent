@@ -94,7 +94,13 @@ func SelfCheck(ctx context.Context, rd PageReader, p Packet) error {
 		}
 		rows := map[string][]TruthField{}
 		for _, f := range d.Fields {
-			find(d.File, f.Page, d.Document+" "+f.Name, f.Printed)
+			if f.Wrapped {
+				if err := findWrapped(texts[d.File], f); err != nil {
+					errs = append(errs, fmt.Errorf("%s %s %s: %w", d.File, d.Document, f.Name, err))
+				}
+			} else {
+				find(d.File, f.Page, d.Document+" "+f.Name, f.Printed)
+			}
 			if f.Row != "" {
 				rows[f.Row] = append(rows[f.Row], f)
 			}
@@ -128,6 +134,18 @@ func findFields(pages []string, row []TruthField) error {
 		}
 	}
 	return fmt.Errorf("no line of page %d holds all of %q", page, want)
+}
+
+// findWrapped looks for a paragraph on its page with white space folded,
+// since the page breaks it over several text lines.
+func findWrapped(pages []string, f TruthField) error {
+	if f.Page < 1 || f.Page > len(pages) {
+		return fmt.Errorf("page %d doesn't exist", f.Page)
+	}
+	if !strings.Contains(strings.Join(strings.Fields(pages[f.Page-1]), " "), strings.Join(strings.Fields(f.Printed), " ")) {
+		return fmt.Errorf("the paragraph isn't on page %d", f.Page)
+	}
+	return nil
 }
 
 // findRow looks for one text line on the line's page holding all its

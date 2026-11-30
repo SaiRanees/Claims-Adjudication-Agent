@@ -99,3 +99,15 @@ seeded-long-pharmacy-07,long-pharmacy,dev
 seeded-long-pharmacy-01,long-pharmacy,test
 seeded-long-pharmacy-02,long-pharmacy,dev
 seeded-long-pharmacy-05,long-pharmacy,test
+seeded-medical-10,medical,test
+seeded-medical-09,medical,dev
+seeded-surgery-implant-09,surgery-implant,dev
+seeded-surgery-implant-10,surgery-implant,test
+seeded-cataract-day-care-10,cataract-day-care,test
+seeded-cataract-day-care-09,cataract-day-care,dev
+seeded-icu-step-down-09,icu-step-down,dev
+seeded-icu-step-down-10,icu-step-down,test
+seeded-accident-ambulance-10,accident-ambulance,dev
+seeded-accident-ambulance-09,accident-ambulance,test
+seeded-long-pharmacy-09,long-pharmacy,dev
+seeded-long-pharmacy-10,long-pharmacy,test

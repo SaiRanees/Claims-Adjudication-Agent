@@ -19,10 +19,14 @@ import (
 // A deliberate change to the generator gets a new datagen.Version, and
 // these pins move with it, in the same commit. Never change them only to
 // make CI pass: a difference between the two jobs is a bug to find.
+//
+// Version 3 moved only the two truth.json pins (the version and, for the
+// seeded packet, the registration number and history paragraph it now
+// records). Every PDF hash is the one version 2 gave.
 var pinnedPackets = map[string]map[string]string{
 	"golden-01-worked-example": {
 		"claim-documents.pdf": "0625b8c74fda3dd73cffcf04ca23d8bd4d14b10efced4a3967e334aafc091107",
-		"truth.json":          "d4b3d7f78971b2e158b9ed99c02a7ad7ef3d64de53aa186fe3b23149ddb49d19",
+		"truth.json":          "0954d36722d06054141a4950a3ddfd3b643da3b7fa7b5d4d6f0a886ab01ec17b",
 	},
 	"seeded-surgery-implant-03": {
 		"claim-form.pdf":        "1658be0bf17856a6ed55766a517b7f9566416bdb6e2db4518acf2b11dcb11402",
@@ -33,7 +37,7 @@ var pinnedPackets = map[string]map[string]string{
 		"payment-receipt.pdf":   "da94f70295ba857dd6b639d7403541a0ffa50687e13b971361b6612691aec769",
 		"pharmacy-bill.pdf":     "dde3f0d1a98285fd8f0d72926c8596d2a66aebc485230f396026a7f4598f840c",
 		"photo-id.pdf":          "47ce455e6f144a452d071692d54a7b5c07bead44f7e035bbd34319ddece4b164",
-		"truth.json":            "727efd0906891908455e536b2f66ab20038247176d12fc5fe27a8ad68c795024",
+		"truth.json":            "661a5fd05eb3fa3cc27c1fb49e196c0a50b0bf4f3a679e23a69ec0799882961e",
 	},
 }
 

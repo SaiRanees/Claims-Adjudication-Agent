@@ -22,7 +22,7 @@ func TestPrintedFacts(t *testing.T) {
 		by[g] = &tally{fields: map[FactField]int{}, truth: map[TruthFact]map[Where]int{}}
 	}
 	for _, pk := range packets {
-		p := PrintedFacts(pk.Truth, pk.Spec)
+		p := PrintedFacts(pk.Truth)
 		if p.Summaries > 1 {
 			t.Errorf("%s: %d discharge summaries; the facts job scores one", pk.ID, p.Summaries)
 		}
@@ -66,16 +66,16 @@ func TestPrintedFacts(t *testing.T) {
 			g, ty.packets, ty.summaries, strings.Join(fields, ", "), strings.Join(facts, "\n    "))
 	}
 	all := by[GroupAll]
-	if all.packets != 51 || all.summaries != 29 {
-		t.Errorf("%d packets with %d discharge summaries, want 51 with 29", all.packets, all.summaries)
+	if all.packets != 57 || all.summaries != 35 {
+		t.Errorf("%d packets with %d discharge summaries, want 57 with 35", all.packets, all.summaries)
 	}
 	// The 22 golden packets print bills only, so none of the claim's facts is
-	// printed on any page of theirs; the 29 seeded packets all have a
-	// discharge summary, and 14 of them print a procedure and its date.
-	if g, s := by[GroupGolden], by[GroupSeeded]; g.summaries != 0 || s.summaries != 29 || s.packets != 29 {
-		t.Errorf("golden: %d discharge summaries, seeded: %d of %d packets, want 0 and 29 of 29", g.summaries, s.summaries, s.packets)
+	// printed on any page of theirs; the 35 seeded packets all have a
+	// discharge summary, and 17 of them print a procedure and its date.
+	if g, s := by[GroupGolden], by[GroupSeeded]; g.summaries != 0 || s.summaries != 35 || s.packets != 35 {
+		t.Errorf("golden: %d discharge summaries, seeded: %d of %d packets, want 0 and 35 of 35", g.summaries, s.summaries, s.packets)
 	}
-	for f, want := range map[FactField]int{FactProcedure: 14, FactSurgeryDate: 14, FactOnset: 29, FactHistory: 29} {
+	for f, want := range map[FactField]int{FactProcedure: 17, FactSurgeryDate: 17, FactOnset: 35, FactHistory: 35} {
 		if all.fields[f] != want {
 			t.Errorf("%s is printed by %d discharge summaries, want %d", f, all.fields[f], want)
 		}

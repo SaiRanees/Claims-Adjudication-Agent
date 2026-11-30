@@ -1,0 +1,100 @@
+# Seeded scenario seeded-cataract-day-care-09: cataract surgery as day care.
+# Written once by `go run ./cmd/datagen scenarios`, then reviewed and
+# committed like a golden case. Everything in it is invented, and the
+# engine adjudicates its facts without a flag that would mean the
+# generator erred.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-02-01"
+  period_end: "2026-01-31"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2018-02-01"
+facts:
+  admission: "2025-07-31"
+  discharge: "2025-07-31"
+  segments:
+    - {from: "2025-07-31", to: "2025-07-31", kind: room}
+  differential_billing: "yes"
+  condition:
+    listed_group: listed-24-months
+    onset: "2025-02-05"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-07-31", quantity: 1, unit_price_paise: 200000, amount_paise: 200000, treatment: {kind: cataract, eye: right}}
+    - {id: L02, category: diagnostics, service_date: "2025-07-31", quantity: 1, unit_price_paise: 150000, amount_paise: 150000, treatment: {kind: cataract, eye: right}}
+    - {id: L03, category: professional-fees, service_date: "2025-07-31", quantity: 1, unit_price_paise: 1800000, amount_paise: 1800000, treatment: {kind: cataract, eye: right}}
+    - {id: L04, category: operation-theatre, service_date: "2025-07-31", quantity: 1, unit_price_paise: 600000, amount_paise: 600000, treatment: {kind: cataract, eye: right}}
+    - {id: L05, category: implants-devices, service_date: "2025-07-31", quantity: 1, unit_price_paise: 800000, amount_paise: 800000, treatment: {kind: cataract, eye: right}}
+    - {id: L06, category: pharmacy-consumables, service_date: "2025-07-31", quantity: 2, unit_price_paise: 14500, amount_paise: 29000, treatment: {kind: cataract, eye: right}}
+    - {id: L07, category: pharmacy-consumables, service_date: "2025-07-31", quantity: 1, unit_price_paise: 9800, amount_paise: 9800, treatment: {kind: cataract, eye: right}}
+    - {id: L08, category: pharmacy-consumables, service_date: "2025-07-31", quantity: 1, unit_price_paise: 16500, amount_paise: 16500, treatment: {kind: cataract, eye: right}}
+insured:
+  name: Chitra Acharya
+  gender: female
+  age: 63
+  policy_number: SYN-ASG-2025-200053
+  member_id: SYN-M-600053
+  date_of_birth: "1962-05-15"
+hospital:
+  name: Chandmora Eye Institute
+  address: Plot 9, Ring Road
+  city: Chandmora
+  registration: SYN-HR-2053
+clinical:
+  diagnosis: Immature senile cataract, right eye
+  procedure: Phacoemulsification with foldable IOL, right eye
+  treating_doctor: Dr. Nikhil Bansal
+  history: Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance.
+  course: Underwent phacoemulsification with a foldable lens implant under topical anaesthesia as a day care procedure. The eye was quiet and vision improved on the first check.
+  advice: Eye drops as charted for four weeks. Wear the protective glasses outdoors. Do not rub the eye or wash the head for a week. Review the next day and after one week.
+  surgery:
+    date: "2025-07-31"
+    surgeon: Dr. Nikhil Bansal
+    anaesthetist: Dr. Manoj Pillai
+    anaesthesia: Topical
+    findings: A dense cataract of the right eye. The lens was removed by phacoemulsification through a 2.8 mm incision and a foldable lens placed in the bag.
+claim_form:
+  admission_type: planned
+  signed_on: "2025-08-07"
+  claimed_amount_paise: 3605300
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200053, date: "2025-08-07"}
+  - {id: ID, type: photo-id, number: SYN-ID-9KPY-7704, date: "2019-12-09"}
+  - {id: KY, type: kyc, number: SYN-KYC-200053, date: "2025-08-07", identity: {address: 'Flat 19B, Canal Side Court, Chandmora', occupation: Homemaker}}
+  - {id: BK, type: bank-details, number: SYN-BK-200053, date: "2025-08-07", bank: {bank: Synthetic Test Bank, branch: Chandmora Main Branch, branch_code: SYN-BR-1053, account_number: SYN-AC-69885795, account_type: Savings}}
+  - {id: AA, type: admission-advice, number: SYN-AD-200053, date: "2025-07-29"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200053, date: "2025-07-31"}
+  - {id: IR, type: investigation-report, number: SYN-IR-200053, date: "2025-07-31", results: [{test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}, {test: Serum Electrolytes, value: Na 138 mmol/L, range: Na 135 - 145 mmol/L}]}
+  - {id: RX, type: prescription, number: SYN-RX-200053, date: "2025-07-31", medicines: [{name: Tab. Ibuprofen 400 mg, dose: 1 tablet, frequency: Twice a day, days: 5}, {name: Tab. Pantoprazole 40 mg, dose: 1 tablet, frequency: Once a day, days: 10}, {name: Cap. Amoxicillin 500 mg, dose: 1 capsule, frequency: Three times a day, days: 9}]}
+  - {id: OT, type: ot-notes, number: SYN-OT-200053, date: "2025-07-31"}
+  - {id: OV, type: other, number: SYN-VI-200053, date: "2025-03-30", info: [{label: Helpdesk, value: Ground floor reception}, {label: Visitors at a time, value: Two for each patient}, {label: Chapel and prayer room, value: 'First floor, east wing'}, {label: Parking, value: Behind the main building}]}
+  - {id: B1, type: hospital-bill, number: SYN-IP-205301, date: "2025-07-31", layout: compact, lines_per_page: 5}
+  - {id: IV, type: implant-invoice, number: SYN-IV-200053, date: "2025-07-29", vendor: {name: Drishti Lens Distributors, address: '2 Market Road, Drishtipur', registration: SYN-VR-2053}, implants: [{line: L05, serial: SYN-SN-7CXK54}]}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-205301, date: "2025-07-31", lines_per_page: 10}
+  - {id: R1, type: payment-receipt, number: SYN-RC-205301, date: "2025-07-31", against: [B1, P1], mode: UPI}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: kyc-form.pdf, documents: [KY]}
+  - {name: bank-details.pdf, documents: [BK]}
+  - {name: admission-advice.pdf, documents: [AA]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: investigation-report.pdf, documents: [IR]}
+  - {name: prescription.pdf, documents: [RX]}
+  - {name: ot-notes.pdf, documents: [OT]}
+  - {name: visitor-information.pdf, documents: [OV]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: implant-invoice.pdf, documents: [IV]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: Day Care Bed Charges - Right Eye}
+  - {line: L02, bill: B1, description: Biometry and A-Scan - Right Eye}
+  - {line: L03, bill: B1, description: Cataract Surgery - Surgeon Fees - Right Eye}
+  - {line: L04, bill: B1, description: OT Charges - Cataract - Right Eye}
+  - {line: L05, bill: B1, description: Foldable IOL - Right Eye}
+  - {line: L06, bill: P1, description: Moxifloxacin Eye Drops 5 ml}
+  - {line: L07, bill: P1, description: Prednisolone Acetate Eye Drops 5 ml}
+  - {line: L08, bill: P1, description: Carboxymethylcellulose Eye Drops 10 ml}

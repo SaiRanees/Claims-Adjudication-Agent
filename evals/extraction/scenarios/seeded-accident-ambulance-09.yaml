@@ -1,0 +1,117 @@
+# Seeded scenario seeded-accident-ambulance-09: an accident brought in by ambulance.
+# Written once by `go run ./cmd/datagen scenarios`, then reviewed and
+# committed like a golden case. Everything in it is invented, and the
+# engine adjudicates its facts without a flag that would mean the
+# generator erred.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-10-01"
+  period_end: "2026-09-30"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2020-10-01"
+facts:
+  admission: "2026-04-22"
+  discharge: "2026-04-27"
+  segments:
+    - {from: "2026-04-22", to: "2026-04-27", kind: room}
+  differential_billing: "yes"
+  condition:
+    accident: true
+    onset: "2026-04-22"
+  lines:
+    - {id: L01, category: road-ambulance, service_date: "2026-04-22", quantity: 1, unit_price_paise: 300000, amount_paise: 300000}
+    - {id: L02, category: other-hospital-charges, service_date: "2026-04-22", quantity: 1, unit_price_paise: 150000, amount_paise: 150000}
+    - {id: L03, category: room-rent, service_date: "2026-04-22", quantity: 5, unit_price_paise: 450000, amount_paise: 2250000}
+    - {id: L04, category: nursing, service_date: "2026-04-22", quantity: 5, unit_price_paise: 50000, amount_paise: 250000}
+    - {id: L05, category: patient-diet, service_date: "2026-04-22", quantity: 5, unit_price_paise: 25000, amount_paise: 125000}
+    - {id: L06, category: professional-fees, service_date: "2026-04-22", quantity: 1, unit_price_paise: 4900000, amount_paise: 4900000}
+    - {id: L07, category: professional-fees, service_date: "2026-04-22", quantity: 1, unit_price_paise: 1350000, amount_paise: 1350000}
+    - {id: L08, category: operation-theatre, service_date: "2026-04-22", quantity: 1, unit_price_paise: 2200000, amount_paise: 2200000}
+    - {id: L09, category: implants-devices, service_date: "2026-04-22", quantity: 1, unit_price_paise: 2960000, amount_paise: 2960000}
+    - {id: L10, category: professional-fees, service_date: "2026-04-22", quantity: 5, unit_price_paise: 150000, amount_paise: 750000}
+    - {id: L11, category: diagnostics, service_date: "2026-04-22", quantity: 1, unit_price_paise: 65000, amount_paise: 65000}
+    - {id: L12, category: diagnostics, service_date: "2026-04-22", quantity: 1, unit_price_paise: 45000, amount_paise: 45000}
+    - {id: L13, category: diagnostics, service_date: "2026-04-22", quantity: 1, unit_price_paise: 95000, amount_paise: 95000}
+    - {id: L14, category: diagnostics, service_date: "2026-04-22", quantity: 1, unit_price_paise: 30000, amount_paise: 30000}
+    - {id: L15, category: other-hospital-charges, service_date: "2026-04-25", quantity: 1, unit_price_paise: 120000, amount_paise: 120000}
+    - {id: L16, category: other-hospital-charges, service_date: "2026-04-22", quantity: 1, unit_price_paise: 40000, amount_paise: 40000, item_list: list-i}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-04-22", quantity: 1, unit_price_paise: 59000, amount_paise: 59000}
+    - {id: L18, category: pharmacy-consumables, service_date: "2026-04-22", quantity: 4, unit_price_paise: 650, amount_paise: 2600}
+    - {id: L19, category: pharmacy-consumables, service_date: "2026-04-22", quantity: 4, unit_price_paise: 5200, amount_paise: 20800}
+    - {id: L20, category: pharmacy-consumables, service_date: "2026-04-23", quantity: 2, unit_price_paise: 120, amount_paise: 240}
+    - {id: L21, category: pharmacy-consumables, service_date: "2026-04-23", quantity: 3, unit_price_paise: 9800, amount_paise: 29400}
+    - {id: L22, category: pharmacy-consumables, service_date: "2026-04-23", quantity: 2, unit_price_paise: 35000, amount_paise: 70000}
+    - {id: L23, category: pharmacy-consumables, service_date: "2026-04-26", quantity: 2, unit_price_paise: 520000, amount_paise: 1040000}
+insured:
+  name: Farzana Chatterjee
+  gender: female
+  age: 69
+  policy_number: SYN-ASG-2025-200057
+  member_id: SYN-M-600057
+  date_of_birth: "1957-02-18"
+hospital:
+  name: Chandmora Medical Centre
+  address: Plot 4, Ring Road
+  city: Chandmora
+  registration: SYN-HR-2057
+clinical:
+  diagnosis: Fracture shaft of the right femur
+  procedure: Intramedullary interlocking nailing, right femur
+  treating_doctor: Dr. Vivek Rathore
+  history: Fell from a two-wheeler after a collision on the road. Pain and deformity of the right thigh; unable to stand. Brought by ambulance.
+  course: The fracture was fixed with an interlocking nail under spinal anaesthesia. Mobilised with a walker without bearing weight on the leg.
+  advice: No weight on the right leg for six weeks. Walker at all times. Review in the orthopaedic clinic after two weeks with an X-ray.
+  surgery:
+    date: "2026-04-22"
+    surgeon: Dr. Vivek Rathore
+    anaesthetist: Dr. Manoj Pillai
+    anaesthesia: Spinal
+    findings: A transverse fracture of the middle third of the femur, reduced closed and fixed with an interlocking nail.
+claim_form:
+  admission_type: emergency
+  signed_on: "2026-04-30"
+  claimed_amount_paise: 16852040
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200057, date: "2026-04-30"}
+  - {id: ID, type: photo-id, number: SYN-ID-X4EY-4373, date: "2020-08-14"}
+  - {id: KY, type: kyc, number: SYN-KYC-200057, date: "2026-04-30", identity: {address: 'Flat 16D, Canal Side Court, Chandmora', occupation: Software tester}}
+  - {id: BK, type: bank-details, number: SYN-BK-200057, date: "2026-04-30", bank: {bank: Synthetic Test Bank, branch: Chandmora Main Branch, branch_code: SYN-BR-1057, account_number: SYN-AC-76406763, account_type: Savings}}
+  - {id: AA, type: admission-advice, number: SYN-AD-200057, date: "2026-04-22"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200057, date: "2026-04-27"}
+  - {id: IR, type: investigation-report, number: SYN-IR-200057, date: "2026-04-22", results: [{test: Complete Blood Count, value: 'WBC 11,200 /cmm', range: 'WBC 4,000 - 11,000'}, {test: Coagulation Profile, value: INR 1.1, range: INR 0.8 - 1.2}]}
+  - {id: RX, type: prescription, number: SYN-RX-200057, date: "2026-04-27", medicines: [{name: Tab. Cetirizine 10 mg, dose: 1 tablet, frequency: At night, days: 5}, {name: Tab. Ondansetron 4 mg, dose: 1 tablet, frequency: When needed, days: 7}, {name: Oral rehydration salts, dose: 1 sachet, frequency: After loose stools, days: 3}]}
+  - {id: OT, type: ot-notes, number: SYN-OT-200057, date: "2026-04-22"}
+  - {id: OV, type: other, number: SYN-VI-200057, date: "2025-12-06", info: [{label: Visitors at a time, value: Two for each patient}, {label: Parking, value: Behind the main building}, {label: Visiting hours, value: '4:00 pm to 6:00 pm daily'}, {label: Helpdesk, value: Ground floor reception}]}
+  - {id: B1, type: hospital-bill, number: SYN-IP-205701, date: "2026-04-27", layout: ledger, lines_per_page: 6}
+  - {id: IV, type: implant-invoice, number: SYN-IV-200057, date: "2026-04-21", vendor: {name: Kesarvan Surgical Supplies, address: '5 Mill Road, Kesarvan', registration: SYN-VR-2057}, implants: [{line: L09, serial: SYN-SN-D9U2RS}]}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-205701, date: "2026-04-27", lines_per_page: 20}
+  - {id: R1, type: payment-receipt, number: SYN-RC-205701, date: "2026-04-27", against: [B1, P1], mode: Card}
+files:
+  - {name: claim-packet.pdf, documents: [CF, ID, KY, BK, AA, DS, IR, RX, OT, OV, B1, IV, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Road Ambulance Charges}
+  - {line: L02, bill: B1, description: Emergency Room Charges}
+  - {line: L03, bill: B1, description: Room Rent - Deluxe Single}
+  - {line: L04, bill: B1, description: Nursing Charges}
+  - {line: L05, bill: B1, description: Patient Diet Charges}
+  - {line: L06, bill: B1, description: Surgeon Fees}
+  - {line: L07, bill: B1, description: Anaesthetist Fees}
+  - {line: L08, bill: B1, description: Operation Theatre Charges}
+  - {line: L09, bill: B1, description: Intramedullary Interlocking Nail}
+  - {line: L10, bill: B1, description: Consultant Visit Charges}
+  - {line: L11, bill: B1, description: X-Ray of the Injured Part}
+  - {line: L12, bill: B1, description: Complete Blood Count}
+  - {line: L13, bill: B1, description: Coagulation Profile}
+  - {line: L14, bill: B1, description: ECG}
+  - {line: L15, bill: B1, description: Bedside Procedure Charges}
+  - {line: L16, bill: B1, description: LAUNDRY CHARGES, annexure: list-i/11}
+  - {line: L17, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L18, bill: P1, description: Tab. Rifampicin 450 mg}
+  - {line: L19, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L20, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L21, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L22, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L23, bill: P1, description: Inj. Human Albumin 20% 100 ml}
