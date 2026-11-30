@@ -104,7 +104,7 @@ func (b *builder) supporting(signed rules.Date) (kyc, bank, advice, report, rx, 
 
 	kyc = datagen.Document{ID: "KY", Type: datagen.DocKYC, Number: fmt.Sprintf("SYN-KYC-%06d", 200000+seq), Date: signed.String(),
 		Identity: &datagen.Identity{
-			Address:    fmt.Sprintf("Flat %d%c, %s, %s", 1+x.IntN(20), 'A'+rune(x.IntN(4)), pickX(x, residences), city),
+			Address:    fmt.Sprintf("Flat %d%c, %s, %s", 1+x.IntN(20), "ABCD"[x.IntN(4)], pickX(x, residences), city),
 			Occupation: pickX(x, occupations),
 		}}
 
