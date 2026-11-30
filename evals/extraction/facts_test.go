@@ -1,10 +1,12 @@
 package extraction
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
 // truthFacts are the answer a perfect model would give for a discharge
@@ -82,6 +84,73 @@ func devSummaries(t *testing.T) []FactsItem {
 		}
 	}
 	return out
+}
+
+var (
+	factsOnce  sync.Once
+	factsItems []FactsItem
+	factsErr   error
+)
+
+// devFactsItems finds every dev-half discharge summary the way the pipeline
+// will: each page's classification replayed, the pages grouped into parts,
+// and the parts typed as discharge summaries taken in claim order. It needs
+// every dev-half page classified.
+func devFactsItems(t *testing.T) []FactsItem {
+	t.Helper()
+	packets := preparedDevHalf(t)
+	factsOnce.Do(func() {
+		cfg, err := llm.DefaultConfig()
+		if err != nil {
+			factsErr = err
+			return
+		}
+		client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(cassetteDir), Config: cfg})
+		if err != nil {
+			factsErr = err
+			return
+		}
+		for _, pk := range packets {
+			c, err := ClassifyPacket(t.Context(), client, cfg, pk)
+			if err != nil {
+				factsErr = err
+				return
+			}
+			if !c.Complete() {
+				factsErr = &missError{c.Misses}
+				return
+			}
+			fs, err := FactsItems(c)
+			if err != nil {
+				factsErr = err
+				return
+			}
+			factsItems = append(factsItems, fs...)
+		}
+	})
+	if factsErr != nil {
+		t.Fatal(factsErr)
+	}
+	return factsItems
+}
+
+// TestDevFactsItemsMatchTruth: grouping finds every discharge summary the
+// truth has, so the recording covers the same ones as the truth, in claim
+// order.
+func TestDevFactsItemsMatchTruth(t *testing.T) {
+	items := devFactsItems(t)
+	truth := devSummaries(t)
+	if len(items) != 29 || len(truth) != 29 {
+		t.Fatalf("%d found, %d in the truth, want 29", len(items), len(truth))
+	}
+	for i, it := range items {
+		if !it.Found {
+			t.Errorf("%s: grouping made a discharge summary the truth hasn't", it)
+		}
+		if it.String() != truth[i].String() {
+			t.Errorf("summary %d is %s, the truth's is %s", i, it, truth[i])
+		}
+	}
 }
 
 // TestFactsOnTruth runs the converters and checks on every dev-half
