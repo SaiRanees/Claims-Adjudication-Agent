@@ -293,16 +293,10 @@ func TestGeneratorTableAgrees(t *testing.T) {
 	}
 }
 
-// publishedLists pins the SHA-256 of every published transcription, like
-// published does for packs. Empty: the Go Digit transcription is unpublished
-// until the reviewer has checked it against the wording (ADR 0018), and then
-// its pin goes here. Never edit a pin to make this test pass; a correction
-// after the pin is a new version in a new file.
-var publishedLists = []struct {
-	path   string
-	sha256 string
-}{}
-
+// TestPublishedLists holds every transcription to its pin in publishedLists
+// (rulepacks_test.go): its bytes, and the wording and version it parses to.
+// Every embedded transcription must be pinned, so an unchecked one can't be
+// embedded by accident.
 func TestPublishedLists(t *testing.T) {
 	pinned := map[string]bool{}
 	for _, pub := range publishedLists {
@@ -317,6 +311,14 @@ func TestPublishedLists(t *testing.T) {
 			t.Errorf("%s has changed since it was published: its SHA-256 is %s, pinned %s. "+
 				"A published transcription never changes; put the change in a new file as a new version.", pub.path, got, pub.sha256)
 		}
+		l, err := rulepacks.ParseLists(src)
+		if err != nil {
+			t.Errorf("published transcription %s: %v", pub.path, err)
+			continue
+		}
+		if l.Wording.UIN != pub.uin || l.Version != pub.version {
+			t.Errorf("%s is version %d of %s, want version %d of %s", pub.path, l.Version, l.Wording.UIN, pub.version, pub.uin)
+		}
 	}
 	paths, err := rulepacks.ListsPaths()
 	if err != nil {
@@ -324,7 +326,7 @@ func TestPublishedLists(t *testing.T) {
 	}
 	for _, p := range paths {
 		if !pinned[p] {
-			t.Logf("%s is unpublished: no recording may depend on it until its SHA-256 is pinned", p)
+			t.Errorf("%s isn't published: pin its SHA-256 in publishedLists once it has been checked against the wording", p)
 		}
 	}
 }
