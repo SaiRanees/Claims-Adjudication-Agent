@@ -1,0 +1,345 @@
+# The wording's lists, transcribed: Annexure A's Lists I to V, Excl02's listed
+# conditions and C.I.6's modern treatments (ADR 0018).
+#
+# UNPUBLISHED. A reviewer checks every entry against the wording's PDF by hand
+# before this file's SHA-256 is pinned in rulepacks_test.go. Until then no
+# recording may depend on it, and it may still change. After the pin, a
+# correction is a new version in a new file, like the rule pack's.
+#
+# Source: the 25-page Arogya Sanjeevani wording, Go Digit (UIN
+# GODHLIP24179V022324), the copy the rule pack cites in its header, with the
+# SHA-256 below. Every page is a page of that copy ("Page N of 25").
+#
+# What an entry holds
+#
+#   number  the item's number in the list, from 1 without a gap. IDs are
+#           <list>/<number>, such as list-ii/27, and never change. C.I.6 prints
+#           letters; its number is the letter's place (A is 1) and `letter`
+#           holds the letter.
+#   name    the item as printed, with wrapped lines joined by one space and
+#           nothing else changed. Misspellings, capitals and punctuation are the
+#           wording's own: "prostrate", "SWABES", "TROLLY", "GAUSE".
+#   note    what the wording prints after the name: the bracketed remark in
+#           Annexure A (set in italics in Lists I to IV). Absent when the item
+#           has none. Where the wording's bracket is missing or its type
+#           differs, the entry says so.
+#   page    the page of the wording the item is printed on.
+#
+# name, a space and note read back as the printed line. The split between
+# them follows the type: upright text is the name and italic text is the
+# note. List V, Excl02 and C.I.6 print no italics, so each item there is all
+# name, except list-v/23.
+#
+# Where the PDF's text layer scrambles an item, the entry follows the rendered
+# page and says so. Checked on 30 November 2026, PDFium's text layer for pages
+# 7 to 9 and 20 to 24 agrees with the rendered pages on every item, so no
+# entry needed that.
+#
+# Every string is single-quoted, so a backslash is a backslash and an
+# apostrophe is doubled ('').
+
+version: 1
+
+wording:
+  uin: GODHLIP24179V022324
+  sha256: 70ec4e51cf03a49c06cd7b06fd2dae16ac4ab3a204591fb1e8568a50858ea75b
+  pages: 25
+
+lists:
+  # Annexure A, List I: 68 items on pages 20 (1 to 47) and 21 (48 to 68).
+  - id: list-i
+    clause: 'Annexure A List I'
+    heading: 'List I – Optional Items'
+    heading_page: 20
+    items:
+      - {number: 1, name: 'BABY FOOD', note: '(Not Payable)', page: 20}
+      - {number: 2, name: 'BABY UTILITIES CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 3, name: 'BEAUTY SERVICES', note: '(Not Payable)', page: 20}
+      - {number: 4, name: 'BELTS/BRACES', note: '(Payable incases where insured has undergone Surgery of thoracic or lumbar spine)', page: 20}
+      - {number: 5, name: 'BUDS', note: '(Not Payable)', page: 20}
+      - {number: 6, name: 'COLD PACK/HOT PACK', note: '(Not Payable)', page: 20}
+      - {number: 7, name: 'CARRY BAGS', note: '(Not Payable)', page: 20}
+      - {number: 8, name: 'EMAIL/ INTERNET CHARGES', note: '(Not Payable)', page: 20}
+      # The bracket after FOOD CHARGES is upright, so it is part of the name.
+      - {number: 9, name: 'FOOD CHARGES (OTHER THAN PATIENT''s DIET PROVIDED BY HOSPITAL)', note: '(Not Payable)', page: 20}
+      - {number: 10, name: 'LEGGINGS', note: '(Payable in Bariatric and Varicose Vein Surgery and may be considered for at least these conditions where Surgery itself is Payable)', page: 20}
+      - {number: 11, name: 'LAUNDRY CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 12, name: 'MINERAL WATER', note: '(Not Payable)', page: 20}
+      - {number: 13, name: 'SANITARY PAD', note: '(Not Payable)', page: 20}
+      - {number: 14, name: 'TELEPHONE CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 15, name: 'GUEST SERVICES', note: '(Not Payable)', page: 20}
+      - {number: 16, name: 'CREPE BANDAGE', note: '(Not Payable)', page: 20}
+      - {number: 17, name: 'DIAPER OF ANY TYPE', note: '(Not Payable)', page: 20}
+      - {number: 18, name: 'EYELET COLLAR', note: '(Not Payable)', page: 20}
+      - {number: 19, name: 'SLINGS', note: '(Reasonable costs for one sling in case of upper arm fractures should be considered)', page: 20}
+      - {number: 20, name: 'BLOOD GROUPING AND CROSS MATCHING OF DONORS SAMPLES', note: '(Part Of Cost Of Blood, Not Payable)', page: 20}
+      - {number: 21, name: 'SERVICE CHARGES WHERE NURSING CHARGE ALSO CHARGED', page: 20}
+      - {number: 22, name: 'Television Charges', note: '(Payable Under Room Charges Not if separately levied)', page: 20}
+      - {number: 23, name: 'SURCHARGES', note: '(Part of Room Charge Not Payable Separately)', page: 20}
+      - {number: 24, name: 'ATTENDANT CHARGES', note: '(Part of Room Charge Not Payable Separately)', page: 20}
+      # The bracket after EXTRA DIET OF PATIENT is upright, so it is part of the name.
+      - {number: 25, name: 'EXTRA DIET OF PATIENT (OTHER THAN THAT WHICH FORMS PART OF BED CHARGE)', note: '(Patient Diet provided by hospital is Payable)', page: 20}
+      - {number: 26, name: 'BIRTH CERTIFICATE', note: '(Not Payable)', page: 20}
+      - {number: 27, name: 'CERTIFICATE CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 28, name: 'COURIER CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 29, name: 'CONVEYANCE CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 30, name: 'MEDICAL CERTIFICATE', note: '(Not Payable)', page: 20}
+      - {number: 31, name: 'MEDICAL RECORDS', note: '(Not Payable)', page: 20}
+      - {number: 32, name: 'PHOTOCOPIES CHARGES', note: '(Not Payable)', page: 20}
+      - {number: 33, name: 'MORTUARY CHARGES', note: '(Payable upto 24 Hours. Shifting charges not Payable)', page: 20}
+      - {number: 34, name: 'WALKING AIDS CHARGES', note: '(Not Payable)', page: 20}
+      # The bracket after OXYGEN CYLINDER is upright, so it is part of the name.
+      - {number: 35, name: 'OXYGEN CYLINDER (FOR USAGE OUTSIDE THE HOSPITAL)', note: '(Not Payable)', page: 20}
+      - {number: 36, name: 'SPACER', note: '(Not Payable)', page: 20}
+      - {number: 37, name: 'SPIROMETRE', note: '(Device Not Payable)', page: 20}
+      - {number: 38, name: 'NEBULIZER KIT', note: '(Not Payable)', page: 20}
+      - {number: 39, name: 'STEAM INHALER', note: '(Not Payable)', page: 20}
+      - {number: 40, name: 'ARMSLING', note: '(Not Payable)', page: 20}
+      - {number: 41, name: 'THERMOMETER', note: '(Not Payable)', page: 20}
+      - {number: 42, name: 'CERVICAL COLLAR', note: '(Not Payable)', page: 20}
+      - {number: 43, name: 'SPLINT', note: '(Not Payable)', page: 20}
+      - {number: 44, name: 'DIABETIC FOOTWEAR', note: '(Not Payable)', page: 20}
+      # The bracket after KNEE BRACES is upright, so it is part of the name.
+      - {number: 45, name: 'KNEE BRACES (LONG/ SHORT/ HINGED)', note: '(Not Payable)', page: 20}
+      - {number: 46, name: 'KNEE IMMOBILIZER/SHOULDER IMMOBILIZER', note: '(Not Payable)', page: 20}
+      - {number: 47, name: 'LUMBO SACRAL BELT', note: '(Payable only where Insured has undergone Surgery of Lumbar Spine)', page: 20}
+      # The note has no closing bracket in the wording. It starts the page.
+      - {number: 48, name: 'NIMBUS BED OR WATER OR AIR BED CHARGES', note: '(Payable for any ICU patient requiring more than 3 days in ICU, all patients with paraplegia / quadriplegia for any reason and at reasonable cost of approximately Rs. 200 / day', page: 21}
+      - {number: 49, name: 'AMBULANCE COLLAR', note: '(Not Payable)', page: 21}
+      - {number: 50, name: 'AMBULANCE EQUIPMENT', note: '(Not Payable)', page: 21}
+      - {number: 51, name: 'ABDOMINAL BINDER', note: '(Not Payable)', page: 21}
+      - {number: 52, name: 'PRIVATE NURSES CHARGES- SPECIAL NURSING CHARGES', note: '(Post hospitalization nursing charges not Payable)', page: 21}
+      - {number: 53, name: 'SUGAR FREE Tablets', note: '(Payable. Sugar free variants of admissible medicines are Not excluded)', page: 21}
+      - {number: 54, name: 'CREAMS POWDERS LOTIONS', note: '(Toiletries are not payable, only prescribed medical pharmaceuticals payable)', page: 21}
+      - {number: 55, name: 'ECG ELECTRODES', note: '(Upto 5 electrodes are required for every case visiting OT or ICU. For longer stay in ICU, may require a change and at least one set every second day must be Payable)', page: 21}
+      - {number: 56, name: 'GLOVES', note: '(Sterilized Gloves Payable / Unsterilized Gloves not payable)', page: 21}
+      - {number: 57, name: 'NEBULISATION KIT', note: '(Payable Reasonably only if used during Hospitalization)', page: 21}
+      # Printed upright throughout, square brackets included: all name, no note.
+      - {number: 58, name: 'ANY KIT WITH NO DETAILS MENTIONED [DELIVERY KIT, ORTHOKIT, RECOVERY KIT, etc.]', page: 21}
+      - {number: 59, name: 'KIDNEY TRAY', note: '(Not Payable)', page: 21}
+      - {number: 60, name: 'MASK', note: '(Not Payable)', page: 21}
+      - {number: 61, name: 'OUNCE GLASS', note: '(Not Payable)', page: 21}
+      - {number: 62, name: 'OXYGEN MASK', note: '(Not Payable)', page: 21}
+      - {number: 63, name: 'PELVIC TRACTION BELT', note: '(Not Payable)', page: 21}
+      - {number: 64, name: 'PAN CAN', note: '(Not Payable)', page: 21}
+      - {number: 65, name: 'TROLLY COVER', note: '(Not Payable)', page: 21}
+      - {number: 66, name: 'UROMETER, URINE JUG', note: '(Not Payable)', page: 21}
+      - {number: 67, name: 'AMBULANCE', note: '(Payable Reasonably only if used during Hospitalization upto sub-limit mentioned in the policy schedule)', page: 21}
+      - {number: 68, name: 'VASOFIX SAFETY', note: '(Not Payable)', page: 21}
+
+  # Annexure A, List II: 38 items on pages 21 (1 to 23) and 22 (24 to 38).
+  - id: list-ii
+    clause: 'Annexure A List II'
+    heading: 'List II - Items that are to be subsumed into Room Charges'
+    heading_page: 21
+    items:
+      # The bracket after BABY CHARGES is upright, so it is part of the name.
+      - {number: 1, name: 'BABY CHARGES (UNLESS SPECIFIED/INDICATED)', note: '(Not Payable)', page: 21}
+      - {number: 2, name: 'HAND WASH', note: '(Not Payable)', page: 21}
+      - {number: 3, name: 'SHOE COVER', note: '(Not Payable)', page: 21}
+      - {number: 4, name: 'CAPS', note: '(Not Payable)', page: 21}
+      - {number: 5, name: 'CRADLE CHARGES', note: '(Not Payable)', page: 21}
+      - {number: 6, name: 'COMB', note: '(Not Payable)', page: 21}
+      - {number: 7, name: 'EAU-DE-COLOGNE/ ROOM FRESHNERS', note: '(Not Payable)', page: 21}
+      - {number: 8, name: 'FOOT COVER', note: '(Not Payable)', page: 21}
+      - {number: 9, name: 'GOWN', note: '(Not Payable)', page: 21}
+      - {number: 10, name: 'SLIPPERS', note: '(Not Payable)', page: 21}
+      - {number: 11, name: 'TISSUE PAPER', note: '(Not Payable)', page: 21}
+      - {number: 12, name: 'TOOTHPASTE', note: '(Not Payable)', page: 21}
+      - {number: 13, name: 'TOOTHBRUSH', note: '(Not Payable)', page: 21}
+      - {number: 14, name: 'BED PAN', note: '(Not Payable)', page: 21}
+      - {number: 15, name: 'FACE MASK', note: '(Not Payable)', page: 21}
+      - {number: 16, name: 'FLEXI MASK', note: '(Not Payable)', page: 21}
+      - {number: 17, name: 'HAND HOLDER', note: '(Not Payable)', page: 21}
+      - {number: 18, name: 'SPUTUM CUP', note: '(Payable Under Investigation Charges, Not as Consumable)', page: 21}
+      - {number: 19, name: 'DISINFECTANT LOTIONS', note: '(Not Payable-Part of Dressing Charges)', page: 21}
+      - {number: 20, name: 'LUXURY TAX', note: '(Only Actual Tax Levied by Government is Payable - Part of Room Charge for Sub Limits)', page: 21}
+      - {number: 21, name: 'HVAC', note: '(Part of Room Charge Not Payable Separately)', page: 21}
+      - {number: 22, name: 'HOUSE KEEPING CHARGES', note: '(Part of Room Charge Not Payable Separately)', page: 21}
+      - {number: 23, name: 'AIR CONDITIONER CHARGES', note: '(Payable Under Room Charges Not if separately levied)', page: 21}
+      - {number: 24, name: 'IM IV INJECTION CHARGES', note: '(Part of Nursing Charges, Not Payable)', page: 22}
+      - {number: 25, name: 'CLEAN SHEET', note: '(Part of Laundry/housekeeping Not Payable Separately)', page: 22}
+      - {number: 26, name: 'BLANKET/WARMER BLANKET', note: '(Not Payable- Part of Room Charges)', page: 22}
+      - {number: 27, name: 'ADMISSION KIT', note: '(Not Payable)', page: 22}
+      - {number: 28, name: 'DIABETIC CHART CHARGES', note: '(Not Payable)', page: 22}
+      - {number: 29, name: 'DOCUMENTATION CHARGES/ ADMINISTRATIVE EXPENSES', note: '(Not Payable)', page: 22}
+      - {number: 30, name: 'DISCHARGE PROCEDURE CHARGES', note: '(Not Payable)', page: 22}
+      - {number: 31, name: 'DAILY CHART CHARGES', note: '(Not Payable)', page: 22}
+      - {number: 32, name: 'ENTRANCE PASS/ VISITORS PASS CHARGES', note: '(Not Payable)', page: 22}
+      - {number: 33, name: 'EXPENSES RELATED TO PRESCRIPTION ON DISCHARGE', note: '(To be Claimed by Patient under Post -Hospitalization where admissible)', page: 22}
+      - {number: 34, name: 'FILE OPENING CHARGES', note: '(Not Payable)', page: 22}
+      # The bracket after MISC. CHARGES is upright, so it is part of the name.
+      - {number: 35, name: 'INCIDENTAL EXPENSES/ MISC. CHARGES (NOT EXPLAINED)', note: '(Not Payable)', page: 22}
+      - {number: 36, name: 'PATIENT IDENTIFICATION BAND/ NAME TAG', note: '(Not Payable)', page: 22}
+      - {number: 37, name: 'PULSEOXYMETER CHARGES', note: '(Not Payable)', page: 22}
+      - {number: 38, name: 'Nursing, DMO/ RMO charges included in room rent under associated medical expenses', note: '(Not Payable)', page: 22}
+
+  # Annexure A, List III: 23 items on page 22.
+  - id: list-iii
+    clause: 'Annexure A List III'
+    heading: 'List III - Items that are to be subsumed into Procedure Charges'
+    heading_page: 22
+    items:
+      - {number: 1, name: 'HAIR REMOVAL CREAM', note: '(Not Payable)', page: 22}
+      # The bracket after RAZORS CHARGES is upright, so it is part of the name.
+      - {number: 2, name: 'DISPOSABLES RAZORS CHARGES (for site preparations)', note: '(Payable for site preparations)', page: 22}
+      - {number: 3, name: 'EYE PAD', note: '(Not Payable)', page: 22}
+      - {number: 4, name: 'EYE SHIELD', note: '(Not Payable)', page: 22}
+      - {number: 5, name: 'CAMERA COVER', note: '(Not Payable)', page: 22}
+      - {number: 6, name: 'DVD, CD CHARGES', note: '(Payable only if CD is specifically sought by Insurer/TPA)', page: 22}
+      - {number: 7, name: 'GAUSE SOFT', note: '(Not Payable)', page: 22}
+      - {number: 8, name: 'GAUZE', note: '(Not Payable)', page: 22}
+      - {number: 9, name: 'WARD AND THEATRE BOOKING CHARGE', note: '(Payable Under OT Charges, Not Payable Separately)', page: 22}
+      - {number: 10, name: 'ARTHROSCOPY AND ENDOSCOPY INSTRUMENTS', note: '(Rental Charged By The Hospital Payable. Purchase of Instruments Not Payable.)', page: 22}
+      - {number: 11, name: 'MICROSCOPE COVER', note: '(Payable Under OT Charges, Not Payable Separately)', page: 22}
+      - {number: 12, name: 'SURGICAL BLADES, HARMONICSCALPEL, SHAVER', note: '(Payable Under OT Charges, Not Payable Separately)', page: 22}
+      - {number: 13, name: 'SURGICAL DRILL', note: '(Payable Under OT Charges, Not Payable Separately)', page: 22}
+      - {number: 14, name: 'EYE KIT', note: '(Payable Under OT Charges, Not Payable Separately)', page: 22}
+      - {number: 15, name: 'EYE DRAPE', note: '(Payable Under OT Charges, Not Payable Separately)', page: 22}
+      - {number: 16, name: 'X-RAY FILM', note: '(Payable Under Radiology Charges, Not as Consumable)', page: 22}
+      - {number: 17, name: 'BOYLES APPARATUS CHARGES', note: '(Part Of OT Charges, Not Separately)', page: 22}
+      - {number: 18, name: 'COTTON', note: '(Not Payable-Part of Dressing Charges)', page: 22}
+      - {number: 19, name: 'COTTON BANDAGE', note: '(Not Payable-Part of Dressing Charges)', page: 22}
+      - {number: 20, name: 'SURGICAL TAPE', note: '(Not Payable-payable by the Patient when Prescribed, otherwise included as Dressing Charges)', page: 22}
+      - {number: 21, name: 'APRON', note: '(Not Payable -Part of Hospital Services/Disposable Linen to be Part of OT/ICU Charges)', page: 22}
+      # The italic note starts at "Not payable", with no opening bracket, and
+      # ends without a closing one.
+      - {number: 22, name: 'TORNIQUET', note: 'Not payable (service is charged by hospital, consumables cannot be separately charged.', page: 22}
+      # The only note in Lists I to IV set in upright type, not italics.
+      - {number: 23, name: 'ORTHOBUNDLE, GYNAEC BUNDLE', note: '(Part of Dressing Charges)', page: 22}
+
+  # Annexure A, List IV: 18 items on page 23. The heading is at the foot of
+  # page 22, above an empty table header.
+  - id: list-iv
+    clause: 'Annexure A List IV'
+    heading: 'List IV - Items that are to be subsumed into costs of treatment'
+    heading_page: 22
+    items:
+      - {number: 1, name: 'ADMISSION/REGISTRATION CHARGES', note: '(Not Payable)', page: 23}
+      # The italic note has no brackets.
+      - {number: 2, name: 'HOSPITALISATION FOR EVALUATION/ DIAGNOSTIC PURPOSE', note: 'Unless A Claim Is Accepted Under Section1 - A. Accidental Hospitalization Cover And/Or B. Accidental & Illness Hospitalization Cover', page: 23}
+      - {number: 3, name: 'URINE CONTAINER', note: '(Not Payable)', page: 23}
+      - {number: 4, name: 'BLOOD RESERVATION CHARGES AND ANTE NATAL BOOKING CHARGES', note: '(Not Payable)', page: 23}
+      - {number: 5, name: 'BIPAP MACHINE', note: '(Not Payable)', page: 23}
+      - {number: 6, name: 'CPAP/ CAPD EQUIPMENTS', note: '(Device Not Payable)', page: 23}
+      - {number: 7, name: 'INFUSION PUMP- COST', note: '(Device Not Payable)', page: 23}
+      # The note is upright, not italic. The name's backslashes are printed.
+      - {number: 8, name: 'HYDROGEN PEROXIDE\SPIRIT\ DISINFECTANTS ETC', note: '(May be Payable when prescribed for patient, not Payable for hospital use in OT or ward or for dressings in hospital)', page: 23}
+      - {number: 9, name: 'NUTRITION PLANNING CHARGES - DIETICIAN CHARGES- DIET CHARGES', note: '(Patient diet provided by hospital is payable)', page: 23}
+      - {number: 10, name: 'HIV KIT', note: '(Payable Only as Pre-Operative Screening)', page: 23}
+      - {number: 11, name: 'ANTISEPTIC MOUTHWASH', note: '(Payable when prescribed)', page: 23}
+      - {number: 12, name: 'LOZENGES', note: '(Payable when prescribed)', page: 23}
+      - {number: 13, name: 'MOUTH PAINT', note: '(Payable when prescribed)', page: 23}
+      - {number: 14, name: 'VACCINATION CHARGES', page: 23}
+      - {number: 15, name: 'ALCOHOL SWABES', note: '(Not Payable. Part of hospital''s own internal cost)', page: 23}
+      # The wording prints "SCRUB SOLUTIONISTERILLIUM" as one word.
+      - {number: 16, name: 'SCRUB SOLUTIONISTERILLIUM', note: '(Not Payable. Part of hospital''s own internal cost)', page: 23}
+      # The wording prints "Glucometer& Strips" with no space before the ampersand.
+      - {number: 17, name: 'Glucometer& Strips', note: '(Not Payable pre hospitalization or post hospitalization / Reports and Charts required/ Device not payable)', page: 23}
+      - {number: 18, name: 'URINE BAG', note: '(Payable where medically necessary till a reasonable cost - maximum 1 per 24 hrs)', page: 23}
+
+  # Annexure A, List V: 31 items on pages 23 (1 to 27) and 24 (28 to 31). It
+  # prints no notes except the expansion after AHD.
+  - id: list-v
+    clause: 'Annexure A List V'
+    heading: 'List V – Additional Non Payable Items'
+    heading_page: 23
+    items:
+      - {number: 1, name: 'Brush', page: 23}
+      - {number: 2, name: 'Cosy Towel', page: 23}
+      - {number: 3, name: 'Moisturiser Paste Brush', page: 23}
+      - {number: 4, name: 'Powder', page: 23}
+      - {number: 5, name: 'Barber Charges', page: 23}
+      - {number: 6, name: 'Oil Charges', page: 23}
+      - {number: 7, name: 'Bed Under Pad Charges', page: 23}
+      - {number: 8, name: 'Cost Of Spectacles/ Contact Lenses/ Hearing Aids, Etc.,', page: 23}
+      - {number: 9, name: 'Dental Treatment Expenses That Do Not Require Hospitalisation', page: 23}
+      - {number: 10, name: 'Home Visit Charges', page: 23}
+      - {number: 11, name: 'Donor Screening Charges', page: 23}
+      - {number: 12, name: 'Band Aids, Bandages, Sterile Injections, Needles, Syringes', page: 23}
+      - {number: 13, name: 'Blade', page: 23}
+      - {number: 14, name: 'Maintenance Charges', page: 23}
+      - {number: 15, name: 'Preparation Charges', page: 23}
+      - {number: 16, name: 'Washing Charges', page: 23}
+      - {number: 17, name: 'Medicine Box', page: 23}
+      - {number: 18, name: 'Commode', page: 23}
+      - {number: 19, name: 'Digestion Gels', page: 23}
+      - {number: 20, name: 'Novarapid', page: 23}
+      - {number: 21, name: 'Volini Gel/ Analgesic Gel', page: 23}
+      - {number: 22, name: 'Zytee Gel', page: 23}
+      # No italics here. The abbreviation is the name and its expansion the
+      # note, as the generator's table has it (ADR 0018). The wording opens two
+      # brackets and closes one.
+      - {number: 23, name: 'AHD', note: '(Ancillary And Hospital Disinfection (Eg.,Biomedical Waste Disposal/Management, Sanitation, Sanitization/Fumigation Charges Etc.)', page: 23}
+      - {number: 24, name: 'Visco Belt Charges', page: 23}
+      - {number: 25, name: 'Examination Gloves', page: 23}
+      - {number: 26, name: 'Outstation Consultant''s/ Surgeon''s Fees', page: 23}
+      - {number: 27, name: 'Paper Gloves', page: 23}
+      - {number: 28, name: 'Referral Doctor''s Fees', page: 24}
+      - {number: 29, name: 'Sofnet', page: 24}
+      - {number: 30, name: 'Softovac', page: 24}
+      - {number: 31, name: 'Stockings', page: 24}
+
+  # Excl02, D.I.3 Specific Waiting Period (code Excl02), clause (a): "the
+  # following listed conditions, surgeries/treatments shall be excluded until
+  # the expiry of 24/36 months of continuous coverage". The ID is the group
+  # the engine's facts name (Facts.Condition.ListedGroup). Every item is on
+  # page 9.
+  #
+  # 19 items, "i. 24 Months waiting period". The heading is at the foot of
+  # page 8.
+  - id: listed-24-months
+    clause: 'Excl02'
+    heading: '24 Months waiting period'
+    heading_page: 8
+    items:
+      - {number: 1, name: 'Benign ENT disorders', page: 9}
+      - {number: 2, name: 'Tonsillectomy', page: 9}
+      - {number: 3, name: 'Adenoidectomy', page: 9}
+      - {number: 4, name: 'Mastoidectomy', page: 9}
+      - {number: 5, name: 'Tympanoplasty', page: 9}
+      - {number: 6, name: 'Hysterectomy', page: 9}
+      - {number: 7, name: 'All internal and external benign tumours, cysts, polyps of any kind, including benign breast lumps', page: 9}
+      - {number: 8, name: 'Benign prostate hypertrophy', page: 9}
+      - {number: 9, name: 'Cataract and age-related eye ailments', page: 9}
+      - {number: 10, name: 'Gastric/ Duodenal Ulcer', page: 9}
+      - {number: 11, name: 'Gout and Rheumatism', page: 9}
+      - {number: 12, name: 'Hernia of all types', page: 9}
+      - {number: 13, name: 'Hydrocele', page: 9}
+      - {number: 14, name: 'Non-Infective Arthritis', page: 9}
+      - {number: 15, name: 'Piles, Fissures and Fistula in anus', page: 9}
+      - {number: 16, name: 'Pilonidal sinus, Sinusitis and related disorders', page: 9}
+      - {number: 17, name: 'Prolapse inter Vertebral Disc and Spinal Diseases unless arising from accident', page: 9}
+      - {number: 18, name: 'Calculi in urinary system, Gall Bladder and Bile duct, excluding malignancy.', page: 9}
+      - {number: 19, name: 'Varicose Veins and Varicose Ulcers', page: 9}
+
+  # 2 items, "ii. 36Months waiting period", printed with no space after 36.
+  - id: listed-36-months
+    clause: 'Excl02'
+    heading: '36Months waiting period'
+    heading_page: 9
+    items:
+      - {number: 1, name: 'Treatment for joint replacement unless arising from accident', page: 9}
+      - {number: 2, name: 'Age-related Osteoarthritis & Osteoporosis', page: 9}
+
+  # C.I.6 (item 6 on page 7): "The following procedures will be covered
+  # (wherever medically indicated) either as in patient or as part of day care
+  # treatment in a hospital up to 50% of Sum Insured, specified in the policy
+  # schedule, during the policy period". The wording letters them A to L.
+  - id: modern-treatment
+    clause: 'C.I.6'
+    heading: 'The following procedures will be covered (wherever medically indicated) either as in patient or as part of day care treatment in a hospital up to 50% of Sum Insured, specified in the policy schedule, during the policy period:'
+    heading_page: 7
+    items:
+      - {number: 1, letter: 'A', name: 'Uterine Artery Embolization and HIFU (High intensity focused ultrasound)', page: 7}
+      - {number: 2, letter: 'B', name: 'Balloon Sinuplasty', page: 7}
+      - {number: 3, letter: 'C', name: 'Deep Brain stimulation', page: 7}
+      - {number: 4, letter: 'D', name: 'Oral chemotherapy', page: 7}
+      - {number: 5, letter: 'E', name: 'Immunotherapy - Monoclonal Antibody to be given as injection', page: 7}
+      - {number: 6, letter: 'F', name: 'Intra vitreal injections', page: 7}
+      - {number: 7, letter: 'G', name: 'Robotic surgeries', page: 7}
+      - {number: 8, letter: 'H', name: 'Stereotactic radio surgeries', page: 7}
+      - {number: 9, letter: 'I', name: 'Bronchial Thermoplasty', page: 7}
+      - {number: 10, letter: 'J', name: 'Vaporisation of the prostrate (Green laser treatment or holmium laser treatment)', page: 7}
+      - {number: 11, letter: 'K', name: 'IONM - (Intra Operative Neuro Monitoring)', page: 7}
+      - {number: 12, letter: 'L', name: 'Stem cell therapy: Hematopoietic stem cells for bone marrow transplant for haematological conditions to be covered.', page: 7}

@@ -28,6 +28,29 @@ func TestRegistry(t *testing.T) {
 	}
 }
 
+// TestListsAreNotPacks: a transcription file sits beside its pack but isn't
+// one, so Paths leaves it out, and the registry never parses it as a pack.
+func TestListsAreNotPacks(t *testing.T) {
+	const lists = "arogya-sanjeevani/godigit-2024-lists.yaml"
+	packs, err := rulepacks.Paths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(packs, lists) {
+		t.Errorf("Paths() = %v, which lists the transcription %s as a pack", packs, lists)
+	}
+	found, err := rulepacks.ListsPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(found, []string{lists}) {
+		t.Errorf("ListsPaths() = %v, want just %s", found, lists)
+	}
+	if _, err := rulepacks.Source(lists); err != nil {
+		t.Errorf("Source(%s): %v", lists, err)
+	}
+}
+
 // published pins the SHA-256 of every published pack version. A published
 // pack never changes: a change to one, even to a comment, means a new
 // version in a new file, pinned here when it is published. Never edit a pin
