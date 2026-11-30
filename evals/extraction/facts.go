@@ -377,7 +377,7 @@ func scoreFacts(r FactsResult) Facts {
 			rt := s.Fields[string(f)]
 			rt.add(!r.Failed && set && ok)
 			s.Fields[string(f)] = rt
-			wrong = wrong || !(set && ok)
+			wrong = wrong || !set || !ok
 		case set && !r.Failed:
 			s.Invented[string(f)]++
 		}

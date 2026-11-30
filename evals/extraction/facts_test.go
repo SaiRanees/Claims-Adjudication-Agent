@@ -200,8 +200,7 @@ func TestFactsOnTruth(t *testing.T) {
 	if len(items) != 29 {
 		t.Fatalf("%d dev-half discharge summaries, want 29", len(items))
 	}
-	var total Facts
-	total = newFacts()
+	total := newFacts()
 	for _, it := range items {
 		got := jobs.AssembleFacts(it.In, truthFacts(it.Truth, it.Spec))
 		for _, c := range got.Checks {

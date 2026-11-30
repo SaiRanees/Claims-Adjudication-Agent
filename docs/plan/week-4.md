@@ -113,8 +113,8 @@ Page text and copied fields are document content. They live in Postgres and neve
 
 ## Session 1: the claim-facts job, recorded
 
-- [ ] Before writing the schema, list for every packet which truth facts it prints: the diagnosis, the procedure, accident, onset, the stay, a pre-existing history and a listed condition. A truth fact that no page prints is reported as "not printed" and never scored. The report carries the counts.
-- [ ] `claim_facts.v1` ([ADR 0015](../adr/0015-model-copies-printed-values-code-converts.md)): every property required and nullable where a value can be missing, every value as printed.
+- [x] Before writing the schema, list for every packet which truth facts it prints: the diagnosis, the procedure, accident, onset, the stay, a pre-existing history and a listed condition. A truth fact that no page prints is reported as "not printed" and never scored. The report carries the counts.
+- [x] `claim_facts.v1` ([ADR 0015](../adr/0015-model-copies-printed-values-code-converts.md)): every property required and nullable where a value can be missing, every value as printed.
   - The document's number, the patient's name and the hospital's registration number.
   - The admission, discharge, onset and surgery dates.
   - The diagnosis, the procedure and the treating doctor.
@@ -122,21 +122,26 @@ Page text and copied fields are document content. They live in Postgres and neve
   - The stay's rows, each a label as printed with its from and to dates.
   - The history paragraph, at most 500 characters.
   - The list for instruction-like text: at most three snippets of 200 characters.
-- [ ] The request sends the discharge-summary part's pages as one merged PDF, named like a line-items range ([ADR 0014](../adr/0014-record-and-replay-model-calls.md)), with no tools. Prompt `prompts/claim_facts/gemini/v1.md`, on `gemini-3.5-flash-lite` with thinking `minimal`, in models.yaml.
-- [ ] Code converts, with table tests:
+- [x] The request sends the discharge-summary part's pages as one merged PDF, named like a line-items range ([ADR 0014](../adr/0014-record-and-replay-model-calls.md)), with no tools. Prompt `prompts/claim_facts/gemini/v1.md`, on `gemini-3.5-flash-lite` with thinking `minimal`, in models.yaml.
+- [x] Code converts, with table tests:
   - Dates go through `ParseDate`.
   - The accident answer maps "Yes" and "No", in any case; anything else is flagged.
   - Stay labels map to segment kinds through a table (`Ward` to `room`, `ICU` to `icu`); an unknown label is flagged.
   - Text is NFC-normalised and capped, with the cut recorded.
-- [ ] Code checks:
+- [x] Code checks:
   - Each copied string must appear in its page's text.
   - Each stay row's label and dates must sit on one text line.
   - The rows must tile admission to discharge, as the engine's segments do.
   - A schema failure gets one re-ask carrying the validation error.
-- [ ] The eval scores each field against what the truth's discharge summary prints, field by field, as n of N, for golden, seeded and all packets.
-- [ ] Iterate on the prompt live with five dev packets, then record the dev half's 29 discharge summaries (`go run ./cmd/dev record-facts`).
+- [x] The eval scores each field against what the truth's discharge summary prints, field by field, as n of N, for golden, seeded and all packets. (Registration and history are scored against the scenario spec, because the truth doesn't record them; see the note below.)
+- [x] Iterate on the prompt live with five dev packets, then record the dev half's 29 discharge summaries (`go run ./cmd/dev record-facts`).
 
 Done when the replay of the facts job on the dev half has no misses, every printed field is scored as n of N in a fresh report written by a run of the eval, a fixture whose copied diagnosis isn't on its page fails grounding, a stay that leaves a day uncovered is flagged, and `go run ./cmd/dev check` passes.
+
+Session 1 result, 30 November: 29 of 29 dev-half discharge summaries recorded on `gemini-3.5-flash-lite` (none re-asked): 347 of 347 printed fields exact, 0 invented, 0 silent errors, 420 of 420 copied strings grounded, and a replay with no facts misses. The first five read live scored 65 of 65, so the prompt didn't change. A smoke cassette covers the schema against Google's API. Where the plan didn't match the code:
+
+- **The registration number and the history paragraph aren't in the truth.** `truth.json` records neither (the generator prints the header's `Regd. No.` and the history paragraph without keeping them), so the eval scores those two against the scenario spec the packet was drawn from, and the report labels them "spec only". Recording them in the truth is a generator change and a `datagen.Version` bump, which moves the pinned `truth.json` hashes (the PDFs, and so every cassette, stay the same) and collides with session 2's version 3. It waits for Sai's decision.
+- **Grounding is per part, not per page.** The schema has no page for a value, so a copied string must appear in the text of any page of its part.
 
 ## Session 2: the generator, version 3: the missing page types and twelve packets
 

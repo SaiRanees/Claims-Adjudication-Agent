@@ -3,6 +3,7 @@ package extraction
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -138,12 +139,7 @@ func checkOf(f ExtractedFacts, name CheckName, line int, field string) (Check, b
 }
 
 func hasFlag(f ExtractedFacts, want string) bool {
-	for _, fl := range f.Flags {
-		if fl == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(f.Flags, want)
 }
 
 // TestAssembleFactsGood: a faithful copy converts, passes every check, and

@@ -2,6 +2,7 @@ package extraction
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -158,12 +159,9 @@ func (f ExtractedFacts) Failed() []Check {
 }
 
 func (f *ExtractedFacts) flag(name string) {
-	for _, have := range f.Flags {
-		if have == name {
-			return
-		}
+	if !slices.Contains(f.Flags, name) {
+		f.Flags = append(f.Flags, name)
 	}
-	f.Flags = append(f.Flags, name)
 }
 
 // pageTexts are the part's pages' texts, folded for matching: each page's
