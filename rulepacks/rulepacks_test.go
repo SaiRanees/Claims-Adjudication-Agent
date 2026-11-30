@@ -68,6 +68,24 @@ var published = []struct {
 		"731dbeb1ea9e3c14cb79b5707d8dfb09fc9f1ca02eee051008f98034c39295eb"},
 }
 
+// publishedLists pins the SHA-256 of every published transcription of a
+// wording's lists (ADR 0018), as published does for packs. A published
+// transcription never changes: a change to one, even to a comment, means a
+// new version in a new file, pinned here when it is published. Never edit a
+// pin to make this test pass. .gitattributes keeps the files LF on every
+// platform, so a hash is the same on every machine and CI job.
+var publishedLists = []struct {
+	path    string
+	uin     string
+	version int
+	sha256  string
+}{
+	// Checked entry by entry against the 25-page wording by the reviewer on
+	// 30 November 2026, then pinned (week 4, session 3).
+	{"arogya-sanjeevani/godigit-2024-lists.yaml", "GODHLIP24179V022324", 1,
+		"2a7183f293a6d4864ad81eb4ee63894730f8a2bea8a6650c340c2905ef9762e4"},
+}
+
 func TestPublishedPacks(t *testing.T) {
 	pinned := map[string]bool{}
 	for _, pub := range published {

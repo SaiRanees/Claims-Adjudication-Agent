@@ -1,10 +1,7 @@
 # The wording's lists, transcribed: Annexure A's Lists I to V, Excl02's listed
 # conditions and C.I.6's modern treatments (ADR 0018).
 #
-# UNPUBLISHED. A reviewer checks every entry against the wording's PDF by hand
-# before this file's SHA-256 is pinned in rulepacks_test.go. Until then no
-# recording may depend on it, and it may still change. After the pin, a
-# correction is a new version in a new file, like the rule pack's.
+# The reviewer checked every entry against the wording on 30 November 2026.
 #
 # Source: the 25-page Arogya Sanjeevani wording, Go Digit (UIN
 # GODHLIP24179V022324), the copy the rule pack cites in its header, with the
@@ -207,7 +204,7 @@ lists:
       # The italic note starts at "Not payable", with no opening bracket, and
       # ends without a closing one.
       - {number: 22, name: 'TORNIQUET', note: 'Not payable (service is charged by hospital, consumables cannot be separately charged.', page: 22}
-      # The only note in Lists I to IV set in upright type, not italics.
+      # One of two notes in Lists I to IV set in upright type (the other is list-iv/8); the bracket still marks the note.
       - {number: 23, name: 'ORTHOBUNDLE, GYNAEC BUNDLE', note: '(Part of Dressing Charges)', page: 22}
 
   # Annexure A, List IV: 18 items on page 23. The heading is at the foot of
