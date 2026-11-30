@@ -385,11 +385,7 @@ func (r Report) Markdown() []byte {
 	printedRow("With a discharge summary", func(fp FactsPrinted) string { return fmt.Sprint(fp.Summaries) })
 	printedRow("Without one", func(fp FactsPrinted) string { return fmt.Sprint(fp.NoSummary) })
 	for _, f := range FactFields() {
-		note := ""
-		if !f.InTruth() {
-			note = " (spec only)"
-		}
-		printedRow("Prints "+string(f)+note, func(fp FactsPrinted) string { return fmt.Sprint(fp.Fields[string(f)]) })
+		printedRow("Prints "+string(f), func(fp FactsPrinted) string { return fmt.Sprint(fp.Fields[string(f)]) })
 	}
 	p("\nWhere each truth fact is printed, as discharge summary / elsewhere / nowhere / absent (the claim has none):\n\n| Fact | Golden | Seeded | All |\n| --- | --- | --- | --- |\n")
 	for _, t := range TruthFacts() {
@@ -399,7 +395,7 @@ func (r Report) Markdown() []byte {
 		})
 	}
 
-	p("\n## Claim facts\n\nEach field is n copied exactly of N printed. The hospital's registration number and the history paragraph are printed but not in the generator's truth, so they are scored against the scenario spec the packet was drawn from. Invented are summaries that don't print a field where the model returned a value.\n\n")
+	p("\n## Claim facts\n\nEach field is n copied exactly of N printed. Invented are summaries that don't print a field where the model returned a value.\n\n")
 	p("| Metric | Golden | Seeded | All |\n| --- | --- | --- | --- |\n")
 	factsRow := func(name string, f func(Facts) string) {
 		p("| %s |", name)

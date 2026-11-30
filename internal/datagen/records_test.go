@@ -60,6 +60,13 @@ func TestRenderSurgery(t *testing.T) {
 		"DS/onset":          {"20/08/2025", "2025-08-20"},
 		"DS/segment_kind":   {"Ward", "room"},
 		"DS/accident":       {"No", "false"},
+		// Generator version 3 records the registration number and the
+		// history paragraph.
+		"DS/hospital_registration": {"SYN-HR-0002", "SYN-HR-0002"},
+		"DS/history": {
+			"Swelling in the right groin for six weeks, painful on lifting. No vomiting or fever.",
+			"Swelling in the right groin for six weeks, painful on lifting. No vomiting or fever.",
+		},
 		"OT/implant_serial": {"SYN-SN-M3X91K", "SYN-SN-M3X91K"},
 		"IV/amount":         {"12,500.00", "1250000"},
 		"IV/total":          {"Rs. 12,500.00", "1250000"},
@@ -71,6 +78,12 @@ func TestRenderSurgery(t *testing.T) {
 	}
 	if f := got["IV/amount"]; f.Row != "L04" || f.Line != "L04" || f.Page != 2 {
 		t.Errorf("IV/amount: %+v", f)
+	}
+	if f := got["DS/history"]; !f.Wrapped || f.Page != 1 {
+		t.Errorf("DS/history: %+v, want a wrapped paragraph on page 1", f)
+	}
+	if f := got["DS/hospital_registration"]; f.Wrapped || f.Page != 1 {
+		t.Errorf("DS/hospital_registration: %+v, want one string on page 1", f)
 	}
 	docs := strings.Join(asStrings(tr.Documents), ",")
 	if docs != "claim-form,discharge-summary,hospital-bill,implant-invoice,ot-notes,payment-receipt,photo-id" {

@@ -40,25 +40,22 @@ func FactFields() []FactField {
 	}
 }
 
-// InTruth reports whether the generator's truth records the field's printed
-// value. The hospital's registration number and the history paragraph are
-// printed (the header of every hospital page, and a paragraph) but
-// truth.json doesn't hold them: they exist only in the scenario spec.
-func (f FactField) InTruth() bool { return f != FactRegistration && f != FactHistory }
-
 // truthFieldNames are the discharge-summary field names in truth's
 // other_documents that print each field. A field with no entry is printed
-// by no recorded field.
+// by no recorded field. The hospital's registration number and the history
+// paragraph are recorded from generator version 3.
 var truthFieldNames = map[FactField][]string{
-	FactAdmission:   {"admission"},
-	FactDischarge:   {"discharge"},
-	FactOnset:       {"onset"},
-	FactSurgeryDate: {"surgery_date"},
-	FactDiagnosis:   {"diagnosis"},
-	FactProcedure:   {"procedure"},
-	FactDoctor:      {"treating_doctor"},
-	FactAccident:    {"accident"},
-	FactStay:        {"segment_kind", "segment_from", "segment_to"},
+	FactRegistration: {"hospital_registration"},
+	FactHistory:      {"history"},
+	FactAdmission:    {"admission"},
+	FactDischarge:    {"discharge"},
+	FactOnset:        {"onset"},
+	FactSurgeryDate:  {"surgery_date"},
+	FactDiagnosis:    {"diagnosis"},
+	FactProcedure:    {"procedure"},
+	FactDoctor:       {"treating_doctor"},
+	FactAccident:     {"accident"},
+	FactStay:         {"segment_kind", "segment_from", "segment_to"},
 }
 
 // TruthFact is a fact in the generator's truth about the claim, as week 4's
@@ -121,10 +118,8 @@ type Printed struct {
 	Truth map[TruthFact]Where
 }
 
-// PrintedFacts lists what a packet prints. It reads the truth's recorded
-// fields, and the spec for the two the truth doesn't record: the history
-// paragraph and the hospital's registration number.
-func PrintedFacts(tr datagen.Truth, sp datagen.Spec) Printed {
+// PrintedFacts lists what a packet prints, from the truth's recorded fields.
+func PrintedFacts(tr datagen.Truth) Printed {
 	p := Printed{Fields: map[FactField]bool{}, Truth: map[TruthFact]Where{}}
 	has := func(d datagen.TruthDocument, names ...string) bool {
 		return slices.ContainsFunc(d.Fields, func(f datagen.TruthField) bool { return slices.Contains(names, f.Name) })
@@ -134,8 +129,8 @@ func PrintedFacts(tr datagen.Truth, sp datagen.Spec) Printed {
 			continue
 		}
 		p.Summaries++
-		// The number and the patient, and the hospital's registration
-		// number, are printed on every page of a discharge summary.
+		// The number and the patient are printed on every page of a
+		// discharge summary.
 		set := func(f FactField, printed bool) {
 			if printed {
 				p.Fields[f] = true
@@ -143,8 +138,6 @@ func PrintedFacts(tr datagen.Truth, sp datagen.Spec) Printed {
 		}
 		set(FactDocumentNumber, d.Number != "")
 		set(FactPatient, d.Patient != "")
-		set(FactRegistration, sp.Hospital.Registration != "")
-		set(FactHistory, sp.Clinical.History != "")
 		for f, names := range truthFieldNames {
 			set(f, has(d, names...))
 		}

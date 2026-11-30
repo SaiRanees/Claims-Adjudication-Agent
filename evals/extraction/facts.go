@@ -24,12 +24,9 @@ type FactsItem struct {
 	Packet string
 	Group  string
 	In     jobs.FactsInput
-	// Truth is the discharge summary as printed, and Spec the scenario's:
-	// the registration number and the history paragraph are in the spec
-	// only. Found is false when grouping made a discharge-summary part the
-	// truth has no document for.
+	// Truth is the discharge summary as printed. Found is false when
+	// grouping made a discharge-summary part the truth has no document for.
 	Truth datagen.TruthDocument
-	Spec  datagen.Spec
 	Found bool
 }
 
@@ -82,7 +79,7 @@ func FactsItems(c ClassifiedPacket) ([]FactsItem, error) {
 	var out []FactsItem
 	for _, in := range ins {
 		d, found := TruthSummary(c.Packet.Truth, in.Part)
-		out = append(out, FactsItem{Packet: c.Packet.ID, Group: c.Packet.Group, In: in, Truth: d, Spec: c.Packet.Spec, Found: found})
+		out = append(out, FactsItem{Packet: c.Packet.ID, Group: c.Packet.Group, In: in, Truth: d, Found: found})
 	}
 	return out, nil
 }
@@ -191,8 +188,7 @@ type Facts struct {
 	WithoutTruth int `json:"summaries_without_truth"`
 	NotFound     int `json:"summaries_not_found"`
 	// Fields scores each field a discharge summary prints: N copied exactly
-	// of Of printed. Registration and history come from the spec, not the
-	// truth (FactField.InTruth).
+	// of Of printed.
 	Fields map[string]Ratio `json:"fields"`
 	// Invented counts, per field, summaries that don't print it where the
 	// model returned a value.
@@ -270,11 +266,10 @@ func fieldValue(d datagen.TruthDocument, name string) (datagen.TruthField, bool)
 	return datagen.TruthField{}, false
 }
 
-// expectedFacts reads what a discharge summary prints from its truth, and
-// from the spec for the registration number and the history paragraph. The
+// expectedFacts reads what a discharge summary prints from its truth. The
 // text it expects is what the code's own normalization makes of the printed
 // string.
-func expectedFacts(d datagen.TruthDocument, sp datagen.Spec) factsExpected {
+func expectedFacts(d datagen.TruthDocument) factsExpected {
 	e := factsExpected{printed: map[FactField]bool{}, text: map[FactField]jobs.Copied{}, date: map[FactField]string{}}
 	text := func(f FactField, s string, max int) {
 		e.printed[f] = true
@@ -286,16 +281,15 @@ func expectedFacts(d datagen.TruthDocument, sp datagen.Spec) factsExpected {
 	if d.Patient != "" {
 		text(FactPatient, d.Patient, jobs.MaxDescription)
 	}
-	if sp.Hospital.Registration != "" {
-		text(FactRegistration, sp.Hospital.Registration, jobs.MaxDescription)
-	}
-	if sp.Clinical.History != "" {
-		text(FactHistory, sp.Clinical.History, jobs.MaxHistory)
-	}
-	for f, name := range map[FactField]string{FactDiagnosis: "diagnosis", FactProcedure: "procedure", FactDoctor: "treating_doctor"} {
+	for f, name := range map[FactField]string{
+		FactRegistration: "hospital_registration", FactDiagnosis: "diagnosis", FactProcedure: "procedure", FactDoctor: "treating_doctor",
+	} {
 		if tf, ok := fieldValue(d, name); ok {
 			text(f, tf.Printed, jobs.MaxDescription)
 		}
+	}
+	if tf, ok := fieldValue(d, "history"); ok {
+		text(FactHistory, tf.Printed, jobs.MaxHistory)
 	}
 	for f, name := range map[FactField]string{FactAdmission: "admission", FactDischarge: "discharge", FactOnset: "onset", FactSurgeryDate: "surgery_date"} {
 		if tf, ok := fieldValue(d, name); ok {
@@ -352,7 +346,7 @@ func scoreFacts(r FactsResult) Facts {
 	}
 	var e factsExpected
 	if r.Item.Found {
-		e = expectedFacts(r.Item.Truth, r.Item.Spec)
+		e = expectedFacts(r.Item.Truth)
 	} else {
 		s.WithoutTruth = 1
 	}
@@ -416,10 +410,10 @@ func scoreFacts(r FactsResult) Facts {
 
 // notFoundFacts scores a truth discharge summary grouping didn't make:
 // every printed field missed.
-func notFoundFacts(d datagen.TruthDocument, sp datagen.Spec) Facts {
+func notFoundFacts(d datagen.TruthDocument) Facts {
 	s := newFacts()
 	s.NotFound = 1
-	e := expectedFacts(d, sp)
+	e := expectedFacts(d)
 	for _, f := range FactFields() {
 		s.Fields[string(f)] = Ratio{Of: boolInt(e.printed[f])}
 	}

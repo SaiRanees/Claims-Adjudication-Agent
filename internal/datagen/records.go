@@ -290,6 +290,9 @@ func (r *renderer) dischargeSummary(pg *pager, file string, d Document) error {
 	c, cond := s.Clinical, s.Facts.Condition
 
 	y := rc.hospitalPage("DISCHARGE SUMMARY", "DS No", 1, 2)
+	// The hospital's header prints its registration number on both pages;
+	// the truth records it once, on the first.
+	rc.keep(field("hospital_registration", s.Hospital.Registration))
 	rc.put(marginLeft, y, "Date of admission: ", rc.date("admission", s.Facts.Admission))
 	rc.put(labelX, y, "Date of discharge: ", rc.date("discharge", s.Facts.Discharge))
 	y += lead
@@ -322,6 +325,9 @@ func (r *renderer) dischargeSummary(pg *pager, file string, d Document) error {
 		y += lead + 8
 		rc.heading(y, "History and presenting complaints")
 		rc.paragraph(y+lead, c.History)
+		h := field("history", c.History)
+		h.Wrapped = true
+		rc.keep(h)
 	}
 
 	y = rc.hospitalPage("DISCHARGE SUMMARY", "DS No", 2, 2)

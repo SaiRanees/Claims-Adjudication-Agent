@@ -22,7 +22,7 @@ func TestPrintedFacts(t *testing.T) {
 		by[g] = &tally{fields: map[FactField]int{}, truth: map[TruthFact]map[Where]int{}}
 	}
 	for _, pk := range packets {
-		p := PrintedFacts(pk.Truth, pk.Spec)
+		p := PrintedFacts(pk.Truth)
 		if p.Summaries > 1 {
 			t.Errorf("%s: %d discharge summaries; the facts job scores one", pk.ID, p.Summaries)
 		}

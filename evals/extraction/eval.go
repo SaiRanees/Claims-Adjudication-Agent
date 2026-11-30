@@ -215,7 +215,7 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 		for _, d := range pk.Truth.Documents {
 			seen[PageTypeOf(d)] = true
 		}
-		printed := PrintedFacts(pk.Truth, pk.Spec)
+		printed := PrintedFacts(pk.Truth)
 		for _, g := range []string{pk.Group, GroupAll} {
 			fp, ok := m.FactsPrinted[g]
 			if !ok {
@@ -256,7 +256,7 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 			if d.Type != datagen.DocDischargeSummary || slices.ContainsFunc(fs, func(f FactsItem) bool { return f.Found && f.Truth.Document == d.Document }) {
 				continue
 			}
-			nf := notFoundFacts(d, pk.Spec)
+			nf := notFoundFacts(d)
 			for _, g := range []string{pk.Group, GroupAll} {
 				cur := missedSummaries[g]
 				cur.plus(nf)

@@ -6,7 +6,13 @@ package datagen
 //
 // Version 2 (session 4) adds the claim form, photo ID, discharge summary,
 // OT notes and implant invoice, and other_documents to the truth.
-const Version = "2"
+//
+// Version 3 (week 4, session 2) records the hospital's registration number
+// and the history paragraph on the discharge summary, and adds the admission
+// advice, investigation report, prescription, bank details, KYC form and an
+// "other" page (a hospital's visitor information sheet). The PDFs of the 100
+// packets before it don't change: only their truth.json does.
+const Version = "3"
 
 // Truth is what a rendered packet holds, for scoring extraction against it.
 // Every printed string is exactly what the page shows, beside the value it
@@ -57,6 +63,10 @@ type TruthField struct {
 	// the row prints, if any.
 	Row  string `json:"row,omitempty"`
 	Line string `json:"line,omitempty"`
+	// Wrapped is set on a paragraph, which the page breaks over several text
+	// lines: it is found in the page's text with white space folded, not as
+	// one string.
+	Wrapped bool `json:"wrapped,omitempty"`
 }
 
 // TruthFile is one file: each page's type and the parts it splits into.

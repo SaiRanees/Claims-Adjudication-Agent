@@ -11,17 +11,15 @@ import (
 
 // truthFacts are the answer a perfect model would give for a discharge
 // summary: every printed value copied as printed, nothing for what isn't
-// printed. The registration number and the history paragraph are the spec's.
-func truthFacts(d datagen.TruthDocument, sp datagen.Spec) jobs.ClaimFacts {
+// printed.
+func truthFacts(d datagen.TruthDocument) jobs.ClaimFacts {
 	c := jobs.ClaimFacts{DocumentNumber: ptr(d.Number), PatientName: ptr(d.Patient), InstructionLikeText: []string{}, Stay: []jobs.StayRow{}}
-	if sp.Hospital.Registration != "" {
-		c.HospitalRegistration = ptr(sp.Hospital.Registration)
-	}
-	if sp.Clinical.History != "" {
-		c.History = ptr(sp.Clinical.History)
-	}
 	for _, f := range d.Fields {
 		switch f.Name {
+		case "hospital_registration":
+			c.HospitalRegistration = ptr(f.Printed)
+		case "history":
+			c.History = ptr(f.Printed)
 		case "admission":
 			c.AdmissionDate = ptr(f.Printed)
 		case "discharge":
@@ -80,7 +78,7 @@ func devSummaries(t *testing.T) []FactsItem {
 			if !ok {
 				t.Fatalf("%s: no truth summary for %+v", pk.ID, in.Part)
 			}
-			out = append(out, FactsItem{Packet: pk.ID, Group: pk.Group, In: in, Truth: d, Spec: pk.Spec, Found: true})
+			out = append(out, FactsItem{Packet: pk.ID, Group: pk.Group, In: in, Truth: d, Found: true})
 		}
 	}
 	return out
@@ -202,7 +200,7 @@ func TestFactsOnTruth(t *testing.T) {
 	}
 	total := newFacts()
 	for _, it := range items {
-		got := jobs.AssembleFacts(it.In, truthFacts(it.Truth, it.Spec))
+		got := jobs.AssembleFacts(it.In, truthFacts(it.Truth))
 		for _, c := range got.Checks {
 			if c.Outcome != jobs.Pass {
 				t.Errorf("%s: %+v", it, c)
@@ -253,7 +251,7 @@ func TestScoreFacts(t *testing.T) {
 	if it.Packet == "" {
 		t.Fatal("no seeded-icu-step-down-03")
 	}
-	base := truthFacts(it.Truth, it.Spec)
+	base := truthFacts(it.Truth)
 	score := func(c jobs.ClaimFacts) Facts {
 		return scoreFacts(FactsResult{Item: it, Got: jobs.AssembleFacts(it.In, c)})
 	}
