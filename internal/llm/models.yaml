@@ -25,6 +25,15 @@ jobs:
     schema_version: v1
     thinking: minimal
     max_output_tokens: 16384
+  # Copies the discharge summary's printed facts (week 4, session 1). Its
+  # output is a page of fields and a short stay table, so the cap is small.
+  claim_facts:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    prompt_version: v1
+    schema_version: v1
+    thinking: minimal
+    max_output_tokens: 4096
 
 # Other models recorded on the first ten dev-half bills beside each job's
 # own, for the eval to compare (ADR 0016's addendum). Never the worker's.

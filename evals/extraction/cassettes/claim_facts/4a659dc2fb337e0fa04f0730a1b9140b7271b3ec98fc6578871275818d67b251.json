@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "4a659dc2fb337e0fa04f0730a1b9140b7271b3ec98fc6578871275818d67b251",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b2da7e0fb133ef41576d62ab7a491c72e4a3d8bf1bdece79cd72a8f428457ba4",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"23/06/2026\",\n  \"diagnosis\": \"Immature senile cataract, right eye\",\n  \"discharge_date\": \"23/06/2026\",\n  \"document_number\": \"SYN-DS-200021\",\n  \"history\": \"Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance.\",\n  \"hospital_registration\": \"SYN-HR-2021\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"12/07/2025\",\n  \"patient_name\": \"Lata Mistry\",\n  \"procedure\": \"Phacoemulsification with foldable IOL, right eye\",\n  \"stay\": [\n    {\n      \"from\": \"23/06/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"23/06/2026\"\n    }\n  ],\n  \"surgery_date\": \"23/06/2026\",\n  \"treating_doctor\": \"Dr. Vivek Rathore\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 283,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T05:55:23Z"
+}

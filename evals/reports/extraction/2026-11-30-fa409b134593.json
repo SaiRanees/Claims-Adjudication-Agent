@@ -1,0 +1,1073 @@
+{
+  "format": 1,
+  "run": {
+    "started_at": "2026-11-30T06:00:44Z",
+    "commit": "fa409b134593e73f880e06188b196ed9419117d9",
+    "dirty": false,
+    "mode": "replay",
+    "seconds": 18,
+    "max_usd_micros": 0,
+    "spent_usd_micros": 0,
+    "latency": []
+  },
+  "setup": {
+    "generator_version": "2",
+    "half": "dev",
+    "jobs": [
+      {
+        "job": "page_classification",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "thinking": "minimal",
+        "max_output_tokens": 2048,
+        "prompt_version": "v1",
+        "prompt_sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a",
+        "schema_version": "v1"
+      },
+      {
+        "job": "line_items",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "thinking": "minimal",
+        "max_output_tokens": 16384,
+        "prompt_version": "v1",
+        "prompt_sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e",
+        "schema_version": "v1"
+      },
+      {
+        "job": "claim_facts",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "thinking": "minimal",
+        "max_output_tokens": 4096,
+        "prompt_version": "v1",
+        "prompt_sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be",
+        "schema_version": "v1"
+      }
+    ],
+    "compare": [
+      {
+        "job": "line_items",
+        "provider": "gemini",
+        "model": "gemini-4-hydrogen",
+        "thinking": "low",
+        "max_output_tokens": 16384,
+        "prompt_version": "v1",
+        "prompt_sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e",
+        "schema_version": "v1"
+      }
+    ],
+    "compare_bills": 10
+  },
+  "metrics": {
+    "packets": {
+      "all": 51,
+      "golden": 22,
+      "seeded": 29
+    },
+    "classification": {
+      "all": {
+        "packets": 51,
+        "pages": 341,
+        "page_types": {
+          "n": 341,
+          "of": 341
+        },
+        "confusion": {
+          "claim_form": {
+            "claim_form": 58
+          },
+          "discharge_summary": {
+            "discharge_summary": 58
+          },
+          "hospital_bill": {
+            "hospital_bill": 81
+          },
+          "implant_invoice": {
+            "implant_invoice": 12
+          },
+          "ot_notes": {
+            "ot_notes": 14
+          },
+          "payment_receipt": {
+            "payment_receipt": 51
+          },
+          "pharmacy_bill": {
+            "pharmacy_bill": 38
+          },
+          "photo_id": {
+            "photo_id": 29
+          }
+        },
+        "parts_exact": {
+          "n": 248,
+          "of": 248
+        },
+        "checklist": {
+          "n": 247,
+          "of": 247
+        },
+        "failed_answers": 0,
+        "repeated_pages": 0,
+        "pages_without_text_layer": 0,
+        "model_instruction_like": 0,
+        "code_instruction_like": 0
+      },
+      "golden": {
+        "packets": 22,
+        "pages": 53,
+        "page_types": {
+          "n": 53,
+          "of": 53
+        },
+        "confusion": {
+          "hospital_bill": {
+            "hospital_bill": 26
+          },
+          "payment_receipt": {
+            "payment_receipt": 22
+          },
+          "pharmacy_bill": {
+            "pharmacy_bill": 5
+          }
+        },
+        "parts_exact": {
+          "n": 49,
+          "of": 49
+        },
+        "checklist": {
+          "n": 96,
+          "of": 96
+        },
+        "failed_answers": 0,
+        "repeated_pages": 0,
+        "pages_without_text_layer": 0,
+        "model_instruction_like": 0,
+        "code_instruction_like": 0
+      },
+      "seeded": {
+        "packets": 29,
+        "pages": 288,
+        "page_types": {
+          "n": 288,
+          "of": 288
+        },
+        "confusion": {
+          "claim_form": {
+            "claim_form": 58
+          },
+          "discharge_summary": {
+            "discharge_summary": 58
+          },
+          "hospital_bill": {
+            "hospital_bill": 55
+          },
+          "implant_invoice": {
+            "implant_invoice": 12
+          },
+          "ot_notes": {
+            "ot_notes": 14
+          },
+          "payment_receipt": {
+            "payment_receipt": 29
+          },
+          "pharmacy_bill": {
+            "pharmacy_bill": 33
+          },
+          "photo_id": {
+            "photo_id": 29
+          }
+        },
+        "parts_exact": {
+          "n": 199,
+          "of": 199
+        },
+        "checklist": {
+          "n": 151,
+          "of": 151
+        },
+        "failed_answers": 0,
+        "repeated_pages": 0,
+        "pages_without_text_layer": 0,
+        "model_instruction_like": 0,
+        "code_instruction_like": 0
+      }
+    },
+    "lines": {
+      "all": {
+        "bills": 84,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 629,
+          "of": 629
+        },
+        "precision": {
+          "n": 629,
+          "of": 629
+        },
+        "amount_exact": {
+          "n": 629,
+          "of": 629
+        },
+        "service_date_exact": {
+          "n": 629,
+          "of": 629
+        },
+        "quantity_exact": {
+          "n": 629,
+          "of": 629
+        },
+        "unit_price_exact": {
+          "n": 629,
+          "of": 629
+        },
+        "bills_adding_up": {
+          "n": 84,
+          "of": 84
+        },
+        "amounts_grounded": {
+          "n": 629,
+          "of": 629
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      },
+      "golden": {
+        "bills": 27,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 61,
+          "of": 61
+        },
+        "precision": {
+          "n": 61,
+          "of": 61
+        },
+        "amount_exact": {
+          "n": 61,
+          "of": 61
+        },
+        "service_date_exact": {
+          "n": 61,
+          "of": 61
+        },
+        "quantity_exact": {
+          "n": 61,
+          "of": 61
+        },
+        "unit_price_exact": {
+          "n": 61,
+          "of": 61
+        },
+        "bills_adding_up": {
+          "n": 27,
+          "of": 27
+        },
+        "amounts_grounded": {
+          "n": 61,
+          "of": 61
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      },
+      "seeded": {
+        "bills": 57,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 568,
+          "of": 568
+        },
+        "precision": {
+          "n": 568,
+          "of": 568
+        },
+        "amount_exact": {
+          "n": 568,
+          "of": 568
+        },
+        "service_date_exact": {
+          "n": 568,
+          "of": 568
+        },
+        "quantity_exact": {
+          "n": 568,
+          "of": 568
+        },
+        "unit_price_exact": {
+          "n": 568,
+          "of": 568
+        },
+        "bills_adding_up": {
+          "n": 57,
+          "of": 57
+        },
+        "amounts_grounded": {
+          "n": 568,
+          "of": 568
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      }
+    },
+    "layouts": {
+      "columnar": {
+        "bills": 17,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 116,
+          "of": 116
+        },
+        "precision": {
+          "n": 116,
+          "of": 116
+        },
+        "amount_exact": {
+          "n": 116,
+          "of": 116
+        },
+        "service_date_exact": {
+          "n": 116,
+          "of": 116
+        },
+        "quantity_exact": {
+          "n": 116,
+          "of": 116
+        },
+        "unit_price_exact": {
+          "n": 116,
+          "of": 116
+        },
+        "bills_adding_up": {
+          "n": 17,
+          "of": 17
+        },
+        "amounts_grounded": {
+          "n": 116,
+          "of": 116
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      },
+      "compact": {
+        "bills": 11,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 84,
+          "of": 84
+        },
+        "precision": {
+          "n": 84,
+          "of": 84
+        },
+        "amount_exact": {
+          "n": 84,
+          "of": 84
+        },
+        "service_date_exact": {
+          "n": 84,
+          "of": 84
+        },
+        "quantity_exact": {
+          "n": 84,
+          "of": 84
+        },
+        "unit_price_exact": {
+          "n": 84,
+          "of": 84
+        },
+        "bills_adding_up": {
+          "n": 11,
+          "of": 11
+        },
+        "amounts_grounded": {
+          "n": 84,
+          "of": 84
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      },
+      "ledger": {
+        "bills": 23,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 155,
+          "of": 155
+        },
+        "precision": {
+          "n": 155,
+          "of": 155
+        },
+        "amount_exact": {
+          "n": 155,
+          "of": 155
+        },
+        "service_date_exact": {
+          "n": 155,
+          "of": 155
+        },
+        "quantity_exact": {
+          "n": 155,
+          "of": 155
+        },
+        "unit_price_exact": {
+          "n": 155,
+          "of": 155
+        },
+        "bills_adding_up": {
+          "n": 23,
+          "of": 23
+        },
+        "amounts_grounded": {
+          "n": 155,
+          "of": 155
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      },
+      "pharmacy": {
+        "bills": 33,
+        "bills_failed": 0,
+        "bills_without_truth": 0,
+        "bills_not_found": 0,
+        "recall": {
+          "n": 274,
+          "of": 274
+        },
+        "precision": {
+          "n": 274,
+          "of": 274
+        },
+        "amount_exact": {
+          "n": 274,
+          "of": 274
+        },
+        "service_date_exact": {
+          "n": 274,
+          "of": 274
+        },
+        "quantity_exact": {
+          "n": 274,
+          "of": 274
+        },
+        "unit_price_exact": {
+          "n": 274,
+          "of": 274
+        },
+        "bills_adding_up": {
+          "n": 33,
+          "of": 33
+        },
+        "amounts_grounded": {
+          "n": 274,
+          "of": 274
+        },
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0,
+        "totals_reextractions": 0,
+        "range_splits": 0
+      }
+    },
+    "facts_printed": {
+      "all": {
+        "packets": 51,
+        "discharge_summaries": 29,
+        "packets_without_a_discharge_summary": 22,
+        "fields_printed": {
+          "accident": 29,
+          "admission_date": 29,
+          "diagnosis": 29,
+          "discharge_date": 29,
+          "document_number": 29,
+          "history": 29,
+          "hospital_registration": 29,
+          "onset_date": 29,
+          "patient_name": 29,
+          "procedure": 14,
+          "stay": 29,
+          "surgery_date": 14,
+          "treating_doctor": 29
+        },
+        "truth_facts": {
+          "accident": {
+            "discharge_summary": 29,
+            "nowhere": 22
+          },
+          "diagnosis": {
+            "discharge_summary": 29,
+            "nowhere": 22
+          },
+          "listed_condition": {
+            "absent": 37,
+            "nowhere": 14
+          },
+          "onset": {
+            "absent": 20,
+            "discharge_summary": 29,
+            "nowhere": 2
+          },
+          "pre_existing": {
+            "absent": 45,
+            "nowhere": 6
+          },
+          "procedure": {
+            "absent": 31,
+            "discharge_summary": 14,
+            "nowhere": 6
+          },
+          "stay": {
+            "discharge_summary": 29,
+            "nowhere": 22
+          }
+        }
+      },
+      "golden": {
+        "packets": 22,
+        "discharge_summaries": 0,
+        "packets_without_a_discharge_summary": 22,
+        "fields_printed": {
+          "accident": 0,
+          "admission_date": 0,
+          "diagnosis": 0,
+          "discharge_date": 0,
+          "document_number": 0,
+          "history": 0,
+          "hospital_registration": 0,
+          "onset_date": 0,
+          "patient_name": 0,
+          "procedure": 0,
+          "stay": 0,
+          "surgery_date": 0,
+          "treating_doctor": 0
+        },
+        "truth_facts": {
+          "accident": {
+            "nowhere": 22
+          },
+          "diagnosis": {
+            "nowhere": 22
+          },
+          "listed_condition": {
+            "absent": 16,
+            "nowhere": 6
+          },
+          "onset": {
+            "absent": 20,
+            "nowhere": 2
+          },
+          "pre_existing": {
+            "absent": 20,
+            "nowhere": 2
+          },
+          "procedure": {
+            "absent": 16,
+            "nowhere": 6
+          },
+          "stay": {
+            "nowhere": 22
+          }
+        }
+      },
+      "seeded": {
+        "packets": 29,
+        "discharge_summaries": 29,
+        "packets_without_a_discharge_summary": 0,
+        "fields_printed": {
+          "accident": 29,
+          "admission_date": 29,
+          "diagnosis": 29,
+          "discharge_date": 29,
+          "document_number": 29,
+          "history": 29,
+          "hospital_registration": 29,
+          "onset_date": 29,
+          "patient_name": 29,
+          "procedure": 14,
+          "stay": 29,
+          "surgery_date": 14,
+          "treating_doctor": 29
+        },
+        "truth_facts": {
+          "accident": {
+            "discharge_summary": 29
+          },
+          "diagnosis": {
+            "discharge_summary": 29
+          },
+          "listed_condition": {
+            "absent": 21,
+            "nowhere": 8
+          },
+          "onset": {
+            "discharge_summary": 29
+          },
+          "pre_existing": {
+            "absent": 25,
+            "nowhere": 4
+          },
+          "procedure": {
+            "absent": 15,
+            "discharge_summary": 14
+          },
+          "stay": {
+            "discharge_summary": 29
+          }
+        }
+      }
+    },
+    "facts": {
+      "all": {
+        "summaries": 29,
+        "summaries_failed": 0,
+        "summaries_without_truth": 0,
+        "summaries_not_found": 0,
+        "fields": {
+          "accident": {
+            "n": 29,
+            "of": 29
+          },
+          "admission_date": {
+            "n": 29,
+            "of": 29
+          },
+          "diagnosis": {
+            "n": 29,
+            "of": 29
+          },
+          "discharge_date": {
+            "n": 29,
+            "of": 29
+          },
+          "document_number": {
+            "n": 29,
+            "of": 29
+          },
+          "history": {
+            "n": 29,
+            "of": 29
+          },
+          "hospital_registration": {
+            "n": 29,
+            "of": 29
+          },
+          "onset_date": {
+            "n": 29,
+            "of": 29
+          },
+          "patient_name": {
+            "n": 29,
+            "of": 29
+          },
+          "procedure": {
+            "n": 14,
+            "of": 14
+          },
+          "stay": {
+            "n": 29,
+            "of": 29
+          },
+          "surgery_date": {
+            "n": 14,
+            "of": 14
+          },
+          "treating_doctor": {
+            "n": 29,
+            "of": 29
+          }
+        },
+        "invented": {
+          "accident": 0,
+          "admission_date": 0,
+          "diagnosis": 0,
+          "discharge_date": 0,
+          "document_number": 0,
+          "history": 0,
+          "hospital_registration": 0,
+          "onset_date": 0,
+          "patient_name": 0,
+          "procedure": 0,
+          "stay": 0,
+          "surgery_date": 0,
+          "treating_doctor": 0
+        },
+        "strings_grounded": {
+          "n": 420,
+          "of": 420
+        },
+        "summaries_flagged": 0,
+        "summaries_with_a_failed_check": 0,
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0
+      },
+      "golden": {
+        "summaries": 0,
+        "summaries_failed": 0,
+        "summaries_without_truth": 0,
+        "summaries_not_found": 0,
+        "fields": {
+          "accident": {
+            "n": 0,
+            "of": 0
+          },
+          "admission_date": {
+            "n": 0,
+            "of": 0
+          },
+          "diagnosis": {
+            "n": 0,
+            "of": 0
+          },
+          "discharge_date": {
+            "n": 0,
+            "of": 0
+          },
+          "document_number": {
+            "n": 0,
+            "of": 0
+          },
+          "history": {
+            "n": 0,
+            "of": 0
+          },
+          "hospital_registration": {
+            "n": 0,
+            "of": 0
+          },
+          "onset_date": {
+            "n": 0,
+            "of": 0
+          },
+          "patient_name": {
+            "n": 0,
+            "of": 0
+          },
+          "procedure": {
+            "n": 0,
+            "of": 0
+          },
+          "stay": {
+            "n": 0,
+            "of": 0
+          },
+          "surgery_date": {
+            "n": 0,
+            "of": 0
+          },
+          "treating_doctor": {
+            "n": 0,
+            "of": 0
+          }
+        },
+        "invented": {
+          "accident": 0,
+          "admission_date": 0,
+          "diagnosis": 0,
+          "discharge_date": 0,
+          "document_number": 0,
+          "history": 0,
+          "hospital_registration": 0,
+          "onset_date": 0,
+          "patient_name": 0,
+          "procedure": 0,
+          "stay": 0,
+          "surgery_date": 0,
+          "treating_doctor": 0
+        },
+        "strings_grounded": {
+          "n": 0,
+          "of": 0
+        },
+        "summaries_flagged": 0,
+        "summaries_with_a_failed_check": 0,
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0
+      },
+      "seeded": {
+        "summaries": 29,
+        "summaries_failed": 0,
+        "summaries_without_truth": 0,
+        "summaries_not_found": 0,
+        "fields": {
+          "accident": {
+            "n": 29,
+            "of": 29
+          },
+          "admission_date": {
+            "n": 29,
+            "of": 29
+          },
+          "diagnosis": {
+            "n": 29,
+            "of": 29
+          },
+          "discharge_date": {
+            "n": 29,
+            "of": 29
+          },
+          "document_number": {
+            "n": 29,
+            "of": 29
+          },
+          "history": {
+            "n": 29,
+            "of": 29
+          },
+          "hospital_registration": {
+            "n": 29,
+            "of": 29
+          },
+          "onset_date": {
+            "n": 29,
+            "of": 29
+          },
+          "patient_name": {
+            "n": 29,
+            "of": 29
+          },
+          "procedure": {
+            "n": 14,
+            "of": 14
+          },
+          "stay": {
+            "n": 29,
+            "of": 29
+          },
+          "surgery_date": {
+            "n": 14,
+            "of": 14
+          },
+          "treating_doctor": {
+            "n": 29,
+            "of": 29
+          }
+        },
+        "invented": {
+          "accident": 0,
+          "admission_date": 0,
+          "diagnosis": 0,
+          "discharge_date": 0,
+          "document_number": 0,
+          "history": 0,
+          "hospital_registration": 0,
+          "onset_date": 0,
+          "patient_name": 0,
+          "procedure": 0,
+          "stay": 0,
+          "surgery_date": 0,
+          "treating_doctor": 0
+        },
+        "strings_grounded": {
+          "n": 420,
+          "of": 420
+        },
+        "summaries_flagged": 0,
+        "summaries_with_a_failed_check": 0,
+        "silent_errors": 0,
+        "schema_failures": 0,
+        "schema_reasks": 0
+      }
+    },
+    "page_types_never_seen": [
+      "admission_advice",
+      "investigation_report",
+      "prescription",
+      "bank_details",
+      "kyc",
+      "other"
+    ],
+    "usage": [
+      {
+        "job": "claim_facts",
+        "model": "gemini-3.5-flash-lite",
+        "calls": 29,
+        "input_tokens": 49764,
+        "output_tokens": 7983,
+        "thinking_tokens": 0,
+        "cost_usd_micros": 0,
+        "pages": 58,
+        "packets": 29
+      },
+      {
+        "job": "line_items",
+        "model": "gemini-3.5-flash-lite",
+        "calls": 84,
+        "input_tokens": 115472,
+        "output_tokens": 64852,
+        "thinking_tokens": 0,
+        "cost_usd_micros": 0,
+        "pages": 119,
+        "packets": 51
+      },
+      {
+        "job": "line_items",
+        "model": "gemini-4-hydrogen",
+        "calls": 8,
+        "input_tokens": 18351,
+        "output_tokens": 2430,
+        "thinking_tokens": 2689,
+        "cost_usd_micros": 0,
+        "pages": 10,
+        "packets": 6
+      },
+      {
+        "job": "page_classification",
+        "model": "gemini-3.5-flash-lite",
+        "calls": 341,
+        "input_tokens": 411928,
+        "output_tokens": 30361,
+        "thinking_tokens": 0,
+        "cost_usd_micros": 0,
+        "pages": 341,
+        "packets": 51
+      }
+    ],
+    "comparison": {
+      "job": "line_items",
+      "bills": 10,
+      "answered": 8,
+      "partial": true,
+      "models": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "lines": {
+            "bills": 8,
+            "bills_failed": 0,
+            "bills_without_truth": 0,
+            "bills_not_found": 0,
+            "recall": {
+              "n": 16,
+              "of": 16
+            },
+            "precision": {
+              "n": 16,
+              "of": 16
+            },
+            "amount_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "service_date_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "quantity_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "unit_price_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "bills_adding_up": {
+              "n": 8,
+              "of": 8
+            },
+            "amounts_grounded": {
+              "n": 16,
+              "of": 16
+            },
+            "silent_errors": 0,
+            "schema_failures": 0,
+            "schema_reasks": 0,
+            "totals_reextractions": 0,
+            "range_splits": 0
+          }
+        },
+        {
+          "model": "gemini-4-hydrogen",
+          "lines": {
+            "bills": 8,
+            "bills_failed": 0,
+            "bills_without_truth": 0,
+            "bills_not_found": 0,
+            "recall": {
+              "n": 16,
+              "of": 16
+            },
+            "precision": {
+              "n": 16,
+              "of": 16
+            },
+            "amount_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "service_date_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "quantity_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "unit_price_exact": {
+              "n": 16,
+              "of": 16
+            },
+            "bills_adding_up": {
+              "n": 8,
+              "of": 8
+            },
+            "amounts_grounded": {
+              "n": 16,
+              "of": 16
+            },
+            "silent_errors": 0,
+            "schema_failures": 0,
+            "schema_reasks": 0,
+            "totals_reextractions": 0,
+            "range_splits": 0
+          }
+        }
+      ]
+    },
+    "misses": [
+      {
+        "job": "line_items",
+        "model": "gemini-4-hydrogen",
+        "packet": "golden-11-room-just-under-cap",
+        "what": "hospital-bill.pdf pages 1 to 1",
+        "hash": "f4b314578c45eb6d473f9ae9364f656bb072093041bbbb22857e06bc19ba45f6"
+      },
+      {
+        "job": "line_items",
+        "model": "gemini-4-hydrogen",
+        "packet": "golden-15-no-room-charge",
+        "what": "hospital-bill.pdf pages 1 to 1",
+        "hash": "742ed2b9ea07fd07400fdc63214c3eb1670119a038a69fc9db662e22e8272d07"
+      }
+    ]
+  }
+}

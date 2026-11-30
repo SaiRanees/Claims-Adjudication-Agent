@@ -206,6 +206,71 @@ func TestRecordLineItems(t *testing.T) {
 	}
 }
 
+// TestLiveClaimFacts reads the discharge summaries of the first
+// FACTS_PACKETS dev-half packets that have one (5 by default) live, writing
+// nothing, and logs each wrong field and every failed check: the loop for
+// iterating on the prompt before a recording.
+func TestLiveClaimFacts(t *testing.T) {
+	client, cfg := liveClient(t, llm.ModeLive)
+	n := 5
+	if s := os.Getenv("FACTS_PACKETS"); s != "" {
+		var err error
+		if n, err = strconv.Atoi(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items := devFactsItems(t)
+	run, err := ExtractAllFacts(t.Context(), client, cfg, items[:min(n, len(items))])
+	if err != nil {
+		t.Logf("stopped: %v", err)
+	}
+	logFactsRun(t, run)
+}
+
+// TestRecordClaimFacts records the claim-facts job on the dev half, calling
+// Gemini only for requests without a cassette. The day's limit, or a 429,
+// stops it cleanly and reports how many discharge summaries remain; the next
+// run continues. Only dev-half packets are prepared, so no test-half page
+// reaches the model.
+func TestRecordClaimFacts(t *testing.T) {
+	client, cfg := liveClient(t, llm.ModeRecord)
+	items := devFactsItems(t)
+	start := time.Now()
+	run, err := ExtractAllFacts(t.Context(), client, cfg, items)
+	logFactsRun(t, run)
+	remain := len(items) - run.Summaries + len(run.Misses)
+	if err != nil {
+		t.Logf("stopped after %d of %d discharge summaries: %v", run.Summaries, len(items), err)
+	}
+	t.Logf("%d of %d discharge summaries remain to record, %s; run go run ./cmd/dev record-facts again after the quota resets at midnight Pacific",
+		remain, len(items), time.Since(start).Round(time.Second))
+}
+
+// logFactsRun logs a run's scores against the truth, as the eval reports them.
+func logFactsRun(t *testing.T, run FactsRun) {
+	t.Helper()
+	total := newFacts()
+	for _, r := range run.Results {
+		s := scoreFacts(r)
+		total.plus(s)
+		for f, rt := range s.Fields {
+			if rt.N != rt.Of {
+				t.Logf("%s: %s is wrong", r.Item, f)
+			}
+		}
+		for _, c := range r.Got.Failed() {
+			t.Logf("%s: row %d %s %s: %s", r.Item, c.Line, c.Name, c.Field, c.Detail)
+		}
+	}
+	exact, printed := 0, 0
+	for _, r := range total.Fields {
+		exact += r.N
+		printed += r.Of
+	}
+	t.Logf("%s: %d discharge summaries answered (%d failed), %d missed; fields exact %d of %d, %d silent errors; %d re-asks",
+		run.Model, total.Summaries, total.Failed, len(run.Misses), exact, printed, total.SilentErrors, total.SchemaReasks)
+}
+
 // logRun logs a run's scores against the truth, as the eval reports them.
 func logRun(t *testing.T, run LineRun) {
 	t.Helper()

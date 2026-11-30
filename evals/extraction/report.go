@@ -372,6 +372,59 @@ func (r Report) Markdown() []byte {
 		lineRows(lays, func(l string) Lines { return m.Layouts[l] })
 	}
 
+	p("\n## What each packet prints\n\nThe claim-facts job copies what a discharge summary prints, so a field is scored only on a packet whose discharge summary prints it, and a fact no page prints is never scored. Packets without a discharge summary print none of these.\n\n")
+	p("| | Golden | Seeded | All |\n| --- | --- | --- | --- |\n")
+	printedRow := func(name string, f func(FactsPrinted) string) {
+		p("| %s |", name)
+		for _, g := range groups {
+			p(" %s |", f(m.FactsPrinted[g]))
+		}
+		p("\n")
+	}
+	printedRow("Packets", func(fp FactsPrinted) string { return fmt.Sprint(fp.Packets) })
+	printedRow("With a discharge summary", func(fp FactsPrinted) string { return fmt.Sprint(fp.Summaries) })
+	printedRow("Without one", func(fp FactsPrinted) string { return fmt.Sprint(fp.NoSummary) })
+	for _, f := range FactFields() {
+		note := ""
+		if !f.InTruth() {
+			note = " (spec only)"
+		}
+		printedRow("Prints "+string(f)+note, func(fp FactsPrinted) string { return fmt.Sprint(fp.Fields[string(f)]) })
+	}
+	p("\nWhere each truth fact is printed, as discharge summary / elsewhere / nowhere / absent (the claim has none):\n\n| Fact | Golden | Seeded | All |\n| --- | --- | --- | --- |\n")
+	for _, t := range TruthFacts() {
+		printedRow(string(t), func(fp FactsPrinted) string {
+			w := fp.TruthFacts[string(t)]
+			return fmt.Sprintf("%d / %d / %d / %d", w[string(OnSummary)], w[string(Elsewhere)], w[string(Nowhere)], w[string(Absent)])
+		})
+	}
+
+	p("\n## Claim facts\n\nEach field is n copied exactly of N printed. The hospital's registration number and the history paragraph are printed but not in the generator's truth, so they are scored against the scenario spec the packet was drawn from. Invented are summaries that don't print a field where the model returned a value.\n\n")
+	p("| Metric | Golden | Seeded | All |\n| --- | --- | --- | --- |\n")
+	factsRow := func(name string, f func(Facts) string) {
+		p("| %s |", name)
+		for _, g := range groups {
+			p(" %s |", f(m.Facts[g]))
+		}
+		p("\n")
+	}
+	factsRow("Discharge summaries answered (failed)", func(f Facts) string { return fmt.Sprintf("%d (%d)", f.Summaries, f.Failed) })
+	factsRow("Without truth / not found", func(f Facts) string { return fmt.Sprintf("%d / %d", f.WithoutTruth, f.NotFound) })
+	for _, name := range FactFields() {
+		factsRow(string(name), func(f Facts) string { return pct(f.Fields[string(name)]) })
+	}
+	factsRow("Invented values", func(f Facts) string {
+		n := 0
+		for _, v := range f.Invented {
+			n += v
+		}
+		return fmt.Sprint(n)
+	})
+	factsRow("Strings grounded", func(f Facts) string { return pct(f.Grounded) })
+	factsRow("With a failed check / flagged", func(f Facts) string { return fmt.Sprintf("%d / %d", f.ChecksFailed, f.Flagged) })
+	factsRow("Silent errors", func(f Facts) string { return fmt.Sprint(f.SilentErrors) })
+	factsRow("Schema failures / re-asks", func(f Facts) string { return fmt.Sprintf("%d / %d", f.SchemaFailures, f.SchemaReasks) })
+
 	if c := m.Comparison; c != nil {
 		p("\n## Model comparison, line items\n\n")
 		if c.Partial {

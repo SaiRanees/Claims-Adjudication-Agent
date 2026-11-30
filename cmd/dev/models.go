@@ -84,6 +84,23 @@ func recordLines(ctx context.Context, _ []string) error {
 	return run(ctx, nil, "go", recordLinesRun...)
 }
 
+// recordFactsRun records the claim-facts job on the dev half's discharge
+// summaries, calling only for requests without a cassette. No timeout, as for
+// record-pages.
+var recordFactsRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordClaimFacts$",
+	"./evals/extraction/",
+}
+
+// recordFacts runs the claim-facts record with the key from .env.
+func recordFacts(ctx context.Context, _ []string) error {
+	if err := useModelKey(); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", recordFactsRun...)
+}
+
 // recordPages runs the classification record with the key from .env.
 func recordPages(ctx context.Context, _ []string) error {
 	if err := useModelKey(); err != nil {

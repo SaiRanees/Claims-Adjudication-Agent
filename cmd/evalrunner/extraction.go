@@ -257,6 +257,17 @@ func summarize(w io.Writer, r extraction.Report) {
 		m.Packets[extraction.GroupAll], c.Pages, c.Types.N, c.Types.Of, c.Parts.N, c.Parts.Of, c.Checklist.N, c.Checklist.Of)
 	fmt.Fprintf(w, "%d bills: lines recall %d/%d, precision %d/%d, adding up %d/%d, %d silent errors\n",
 		l.Bills, l.Recall.N, l.Recall.Of, l.Precision.N, l.Precision.Of, l.AddUp.N, l.AddUp.Of, l.SilentErrors)
+	f := m.Facts[extraction.GroupAll]
+	exact, printed, invented := 0, 0, 0
+	for _, r := range f.Fields {
+		exact += r.N
+		printed += r.Of
+	}
+	for _, n := range f.Invented {
+		invented += n
+	}
+	fmt.Fprintf(w, "%d discharge summaries: fields exact %d/%d, %d invented, %d silent errors\n",
+		f.Summaries, exact, printed, invented, f.SilentErrors)
 	if cmp := m.Comparison; cmp != nil {
 		state := "complete"
 		if cmp.Partial {

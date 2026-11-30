@@ -97,9 +97,26 @@ func smokeCases(t *testing.T) []smokeCase {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The discharge summary goes the same way: its pages prepared and merged.
+	summary := file("discharge-summary.pdf")
+	spages, err := documents.Prepare(t.Context(), pdfium, summary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ssum := sha256.Sum256(summary)
+	sin := jobs.FactsInput{
+		Part:       jobs.Part{File: "discharge-summary.pdf", Type: jobs.PageDischargeSummary, FirstPage: 1, LastPage: len(spages)},
+		FileSHA256: hex.EncodeToString(ssum[:]),
+		Pages:      spages,
+	}
+	facts, err := jobs.FactsRequest(t.Context(), cfg, sin)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return []smokeCase{
 		{job: jobs.JobPageClassification, req: classify, packet: p, billNum: billNum},
 		{job: jobs.JobLineItems, req: extract, packet: p, billNum: billNum},
+		{job: jobs.JobClaimFacts, req: facts, packet: p, billNum: billNum},
 	}
 }
 
@@ -134,6 +151,19 @@ func checkAnswer(t *testing.T, c smokeCase, res llm.Result) {
 			if b.File == "hospital-bill.pdf" {
 				t.Logf("%s: %d lines extracted, %d printed", c.job, len(out.Lines), len(b.Lines))
 			}
+		}
+	case jobs.JobClaimFacts:
+		var out jobs.ClaimFacts
+		if err := llm.Decode(c.req.Schema, res.Output, &out); err != nil {
+			t.Fatalf("%s: %v\n%s", c.job, err, res.Output)
+		}
+		for _, d := range c.packet.Truth.Other {
+			if d.Type == datagen.DocDischargeSummary && (out.DocumentNumber == nil || *out.DocumentNumber != d.Number) {
+				t.Errorf("%s: document number %v, printed %s", c.job, out.DocumentNumber, d.Number)
+			}
+		}
+		if out.Diagnosis == nil || len(out.Stay) == 0 {
+			t.Errorf("%s: no diagnosis or no stay rows: %+v", c.job, out)
 		}
 	default:
 		t.Fatalf("no check for job %s", c.job)

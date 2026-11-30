@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "534e00422695a59d4dea1f8986a6cb21aa0f26de00242491609d356124e49eed",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "79ee52ca3352ac94a82898f85fb2aefaa1a60c40691ea43e40ceadd450f7964f",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"23/10/2025\",\n  \"diagnosis\": \"Complete heart block\",\n  \"discharge_date\": \"27/10/2025\",\n  \"document_number\": \"SYN-DS-200012\",\n  \"history\": \"Two fainting spells in a week, with a slow pulse of 34 a minute at a clinic. No chest pain.\",\n  \"hospital_registration\": \"SYN-HR-2012\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"22/11/2024\",\n  \"patient_name\": \"Gopal Hegde\",\n  \"procedure\": \"Permanent pacemaker implantation\",\n  \"stay\": [\n    {\n      \"from\": \"23/10/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"27/10/2025\"\n    }\n  ],\n  \"surgery_date\": \"23/10/2025\",\n  \"treating_doctor\": \"Dr. Rohit Bhalla\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 268,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T05:58:09Z"
+}

@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "406a0df01ced90c01dc3aae3d255d7728b5d8010853f685b3eea7b0a0571ffa3",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "0b7919ea66ee7dacf5e5f03f2a017bb28ad8ee28146055e1ba381c6b5b98e470",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"26/02/2026\",\n  \"diagnosis\": \"Primary osteoarthritis of the right knee\",\n  \"discharge_date\": \"02/03/2026\",\n  \"document_number\": \"SYN-DS-200009\",\n  \"history\": \"Pain in the right knee for six years, worse over the last year, with difficulty climbing stairs. No relief from medicines and physiotherapy.\",\n  \"hospital_registration\": \"SYN-HR-2009\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"19/06/2025\",\n  \"patient_name\": \"Farzana Gill\",\n  \"procedure\": \"Total knee replacement, right\",\n  \"stay\": [\n    {\n      \"from\": \"26/02/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"02/03/2026\"\n    }\n  ],\n  \"surgery_date\": \"26/02/2026\",\n  \"treating_doctor\": \"Dr. Vivek Rathore\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 274,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-11-30T05:58:05Z"
+}

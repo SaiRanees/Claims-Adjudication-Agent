@@ -1,7 +1,7 @@
 # 0018. Keep hand-checked transcriptions of the wording's lists beside the rule pack, pinned once checked
 
-- Status: Proposed
-- Date: 2026-11-29
+- Status: Accepted
+- Date: 2026-11-30
 
 ## Context
 

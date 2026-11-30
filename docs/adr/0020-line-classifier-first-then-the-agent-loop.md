@@ -1,7 +1,7 @@
 # 0020. Build the single-call line classifier first, then the agent loop on native function calling, with tools and turns added to the request hash without moving existing hashes
 
-- Status: Proposed
-- Date: 2026-11-29
+- Status: Accepted
+- Date: 2026-11-30
 
 ## Context
 
