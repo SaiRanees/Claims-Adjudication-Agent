@@ -105,19 +105,9 @@ func scoreClassification(c ClassifiedPacket) (Classification, error) {
 			return p.File == tp.File && p.Type == tp.Type && p.FirstPage == tp.FirstPage && p.LastPage == tp.LastPage
 		}))
 	}
-	ctx, err := ClaimContextOf(pk.Truth)
-	if err != nil {
-		return s, err
-	}
-	var truthDocs []jobs.PageType
-	for _, d := range pk.Truth.Documents {
-		truthDocs = append(truthDocs, PageTypeOf(d))
-	}
-	want := jobs.Checklist(truthDocs, ctx)
-	got := jobs.Checklist(jobs.PartTypes(c.Parts), ctx)
-	for i := range want {
-		s.Checklist.add(got[i] == want[i])
-	}
+	// The checklist isn't scored here: it needs the context normalisation
+	// derives from the packet (surgery and an implant billed), so Evaluate
+	// scores it once the bills and discharge summaries are extracted.
 	return s, nil
 }
 

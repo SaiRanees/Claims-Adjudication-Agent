@@ -490,6 +490,49 @@ func TestCodeRules(t *testing.T) {
 		}
 	})
 
+	// A claim with no copied procedure follows a cataract its own bill names.
+	billTests := []struct {
+		name  string
+		lines []string
+		tie   string
+		flag  []string
+	}{
+		{"the cataract line names the eye", []string{"Cataract Surgery - Surgeon Fees - Left Eye", "Road Ambulance Charges"}, "cataract/left by bill-treatment", nil},
+		{"the ambulance line names the eye", []string{"Cataract Surgery - Surgeon Fees", "Road Ambulance Charges - Right Eye"}, "cataract/right by bill-treatment", nil},
+		{"phacoemulsification is a cataract's surgery", []string{"Phacoemulsification Fees - Left Eye", "Road Ambulance Charges"}, "cataract/left by bill-treatment", nil},
+		{"the cataract lines name both eyes, so the ambulance line's own eye", []string{"Cataract Surgery - Left Eye", "Cataract Surgery - Right Eye", "Road Ambulance Charges - Right Eye"}, "cataract/right by bill-treatment", nil},
+		{"no eye anywhere", []string{"Cataract Surgery - Surgeon Fees", "Road Ambulance Charges"}, "", []string{FlagTreatmentEyeUnknown}},
+		{"no cataract line", []string{"Surgeon Fees - Left Eye", "Road Ambulance Charges - Left Eye"}, "", nil},
+	}
+	for _, tc := range billTests {
+		t.Run("no procedure copied: "+tc.name, func(t *testing.T) {
+			var lines []ExtractedLine
+			for _, d := range tc.lines {
+				lines = append(lines, nline(t, d, "2025-03-01", 1, 1))
+			}
+			b := nbill("a.pdf", 1, 1, lines...)
+			d := Normalize(NormalizeInput{Claim: claim, Parts: nparts([]ExtractedBill{b}), Bills: []ExtractedBill{b}, Register: nregister, Index: idx})
+			amb := d.Lines[len(d.Lines)-1]
+			if got := tie(amb); got != tc.tie {
+				t.Errorf("tie %q, want %q", got, tc.tie)
+			}
+			hasFlags(t, amb.Flags, tc.flag...)
+			for _, l := range d.Lines[:len(d.Lines)-1] {
+				if l.Treatment != nil {
+					t.Errorf("%s tied: only an ambulance line is", l.Label)
+				}
+			}
+		})
+	}
+	t.Run("a copied procedure that isn't a cataract wins over the bill", func(t *testing.T) {
+		f := withProcedure("Closed reduction and plaster cast")
+		b := nbill("a.pdf", 1, 1, nline(t, "Cataract Surgery - Left Eye", "2025-03-01", 1, 1), nline(t, "Road Ambulance Charges - Left Eye", "2025-03-01", 1, 1))
+		d := Normalize(NormalizeInput{Claim: claim, Parts: nparts([]ExtractedBill{b}, f), Bills: []ExtractedBill{b}, Facts: []ExtractedFacts{f}, Register: nregister, Index: idx})
+		if got := tie(d.Lines[1]); got != "" {
+			t.Errorf("tie %q, want none: the summary's procedure is what the claim is", got)
+		}
+	})
+
 	t.Run("implants", func(t *testing.T) {
 		for desc, want := range map[string]bool{
 			"Foldable IOL - Left Eye": true, "Knee Prosthesis - Cemented": true, "Drug Eluting Coronary Stent": true,

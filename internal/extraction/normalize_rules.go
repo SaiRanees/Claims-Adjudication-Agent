@@ -27,6 +27,9 @@ const (
 	// RuleClaimTreatment ties a road-ambulance line to the claim's treatment,
 	// which the discharge summary's procedure names (ADR 0012).
 	RuleClaimTreatment = "claim-treatment"
+	// RuleBillTreatment ties it to a cataract the bill's own lines name, for a
+	// claim with no copied procedure (a packet with no discharge summary).
+	RuleBillTreatment = "bill-treatment"
 )
 
 // hasWord reports whether any of the words is among the folded words.
@@ -99,6 +102,9 @@ type claimTreatmentFact struct {
 	kind rules.TreatmentKind
 	// eye is set for a cataract whose procedure names one eye.
 	eye rules.Eye
+	// rule says where the treatment was read: RuleClaimTreatment from the
+	// copied procedure, RuleBillTreatment from the bill's own lines.
+	rule string
 }
 
 // claimTreatment reads the treatment a copied procedure names: a cataract
@@ -111,11 +117,46 @@ func claimTreatment(procedure *Copied, idx *policy.Index) *claimTreatmentFact {
 	words := policyFold(procedure.Text)
 	switch {
 	case hasWord(words, "cataract", "phacoemulsification"):
-		return &claimTreatmentFact{kind: rules.TreatmentCataract, eye: eyeNamed(words)}
+		return &claimTreatmentFact{kind: rules.TreatmentCataract, eye: eyeNamed(words), rule: RuleClaimTreatment}
 	case idx != nil && len(idx.ModernTreatment(procedure.Text)) > 0:
-		return &claimTreatmentFact{kind: rules.TreatmentModernTreatment}
+		return &claimTreatmentFact{kind: rules.TreatmentModernTreatment, rule: RuleClaimTreatment}
 	}
 	return nil
+}
+
+// billTreatment is the treatment a claim with no copied procedure shows on
+// its bills: a cataract, when a line's description names cataract surgery.
+// It is the only evidence such a claim has (a packet with no discharge
+// summary prints no procedure), so the tie it supports is recorded under its
+// own rule, RuleBillTreatment. The eye is the one the cataract lines name, or
+// none when they name neither or name both. Only a cataract is read this way:
+// a C.I.6 treatment needs a procedure to match.
+func billTreatment(bills []ExtractedBill) *claimTreatmentFact {
+	found, conflict := false, false
+	var eye rules.Eye
+	for _, b := range bills {
+		for _, l := range b.Lines {
+			words := policyFold(l.Description.Text)
+			if !hasWord(words, "cataract", "phacoemulsification") {
+				continue
+			}
+			found = true
+			switch e := eyeNamed(words); {
+			case e == rules.EyeNone:
+			case eye == rules.EyeNone:
+				eye = e
+			case eye != e:
+				conflict = true
+			}
+		}
+	}
+	switch {
+	case !found:
+		return nil
+	case conflict:
+		eye = rules.EyeNone
+	}
+	return &claimTreatmentFact{kind: rules.TreatmentCataract, eye: eye, rule: RuleBillTreatment}
 }
 
 // eyeNamed is the eye words name, or none when they name neither or both.
@@ -156,7 +197,7 @@ func applyCodeRules(out *DraftLine, l ExtractedLine, segs []rules.Segment, treat
 			if treatment.kind == rules.TreatmentCataract && eye == rules.EyeNone {
 				out.Flags = addFlag(out.Flags, FlagTreatmentEyeUnknown)
 			} else {
-				out.Treatment = &TreatmentCandidate{Kind: treatment.kind, Eye: eye, Rule: RuleClaimTreatment}
+				out.Treatment = &TreatmentCandidate{Kind: treatment.kind, Eye: eye, Rule: treatment.rule}
 			}
 		}
 	case isImplant(words):
