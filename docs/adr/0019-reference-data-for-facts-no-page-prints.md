@@ -1,7 +1,7 @@
 # 0019. Take facts no page prints from reference data, and leave condition judgments to the agent and a reviewer
 
-- Status: Proposed
-- Date: 2026-11-29
+- Status: Accepted
+- Date: 2026-11-30
 
 ## Context
 

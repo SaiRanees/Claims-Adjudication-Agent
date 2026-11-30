@@ -1,7 +1,7 @@
 # 0017. Run preparation, classification and extraction as per-file and per-part activities that name content, never rows
 
-- Status: Proposed
-- Date: 2026-11-29
+- Status: Accepted
+- Date: 2026-11-30
 
 ## Context
 
