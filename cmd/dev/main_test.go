@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -213,5 +214,55 @@ func TestEnsureEnvAddsVariablesNewInTheExample(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "\r") {
 		t.Fatalf(".env has CR line endings:\n%q", raw)
+	}
+}
+
+func TestWithDefaultParallelism(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		env     string
+		want    []string
+		wantErr string
+	}{
+		{name: "no flag, no variable", args: []string{"./..."}, want: []string{"-p", "2", "./..."}},
+		{name: "the variable sets it", args: []string{"./..."}, env: "4", want: []string{"-p", "4", "./..."}},
+		{name: "a flag with a space wins over the variable", args: []string{"-p", "1", "./..."}, env: "4", want: []string{"-p", "1", "./..."}},
+		{name: "a flag with an equals sign wins", args: []string{"-p=3", "./..."}, want: []string{"-p=3", "./..."}},
+		{name: "a double-dash flag wins", args: []string{"--p", "3", "./..."}, want: []string{"--p", "3", "./..."}},
+		{name: "a flag after the packages wins", args: []string{"./internal/api", "-p", "1"}, want: []string{"./internal/api", "-p", "1"}},
+		{name: "-p after -args belongs to the test binary", args: []string{"./x", "-args", "-p", "9"}, want: []string{"-p", "2", "./x", "-args", "-p", "9"}},
+		{name: "other flags don't count", args: []string{"-run", "TestX", "./..."}, want: []string{"-p", "2", "-run", "TestX", "./..."}},
+		{name: "a word that only starts with p", args: []string{"-parallel", "8", "./..."}, want: []string{"-p", "2", "-parallel", "8", "./..."}},
+		{name: "zero is refused", args: []string{"./..."}, env: "0", wantErr: "positive whole number"},
+		{name: "text is refused", args: []string{"./..."}, env: "many", wantErr: "positive whole number"},
+		{name: "a bad variable is ignored when the flag is given", args: []string{"-p", "1"}, env: "many", want: []string{"-p", "1"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := withDefaultParallelism(tt.args, tt.env)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("error = %v, want one containing %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("error = %v", err)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWithDefaultParallelismLeavesItsInputAlone(t *testing.T) {
+	args := []string{"./..."}
+	if _, err := withDefaultParallelism(args, ""); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(args, []string{"./..."}) {
+		t.Fatalf("the caller's slice changed to %q", args)
 	}
 }

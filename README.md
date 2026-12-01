@@ -31,7 +31,7 @@ go run ./cmd/dev db-check    # check grants, the audit hash chain and the constr
 go run ./cmd/dev tools       # once: add oapi-codegen to go.mod as a tool
 go run ./cmd/dev gen         # generate internal/api/apigen from api/openapi.yaml
 go mod tidy
-go run ./cmd/dev check       # vet, lint and tests
+go run ./cmd/dev check       # vet, lint and tests (two packages at a time; DEV_TEST_PARALLEL=N changes it)
 go run ./cmd/dev golden      # the rules engine's golden cases: pass, fail or unchecked
 ```
 
