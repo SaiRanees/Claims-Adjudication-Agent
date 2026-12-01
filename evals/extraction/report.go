@@ -355,12 +355,15 @@ func (r Report) Markdown() []byte {
 		row("Unit price exact", func(l Lines) string { return pct(l.UnitPrice) })
 		row("Bills adding up to the gross", func(l Lines) string { return pct(l.AddUp) })
 		row("Amounts grounded", func(l Lines) string { return pct(l.Grounded) })
+		row("Amounts on their description's row", func(l Lines) string { return pct(l.AmountsOnRow) })
+		row("Unit prices on their description's row", func(l Lines) string { return pct(l.UnitPricesOnRow) })
+		row("Grounded on the page, not on the row", func(l Lines) string { return fmt.Sprint(l.RowOnlyFailures) })
 		row("Silent errors", func(l Lines) string { return fmt.Sprint(l.SilentErrors) })
 		row("Schema failures / re-asks", func(l Lines) string { return fmt.Sprintf("%d / %d", l.SchemaFailures, l.SchemaReasks) })
 		row("Totals re-extractions", func(l Lines) string { return fmt.Sprint(l.Reextractions) })
 		row("Range splits", func(l Lines) string { return fmt.Sprint(l.RangeSplits) })
 	}
-	p("\n## Line items\n\nSilent errors are matched lines with a wrong amount that passed both grounding and the gross check.\n\n")
+	p("\n## Line items\n\nGrounded is a number on the line's page; on the row is a number on the same text row as the line's description, rows being PDFium's text spans grouped by position. Silent errors are matched lines with a wrong amount that passed both groundings and the gross check.\n\n")
 	lineRows(groups, func(g string) Lines { return m.Lines[g] })
 	if len(m.Layouts) > 0 {
 		var lays []string

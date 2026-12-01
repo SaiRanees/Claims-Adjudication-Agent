@@ -34,6 +34,15 @@ const (
 	// a parsed value, a number in the text of the line's page.
 	CheckAmountGrounded    CheckName = "amount_grounded"
 	CheckUnitPriceGrounded CheckName = "unit_price_grounded"
+	// CheckAmountOnRow and CheckUnitPriceOnRow, row grounding: the value is a
+	// number on the same text row of the page as the line's description, rows
+	// being the page's PDFium spans grouped by their place on the page. A line
+	// grounded on its page but not on its row has two amounts swapped, or a
+	// description copied from one row and a value from another. A failure
+	// flags the line (check_amount_on_row), and the eval no longer counts a
+	// wrong amount that fails it as a silent error.
+	CheckAmountOnRow    CheckName = "amount_on_row"
+	CheckUnitPriceOnRow CheckName = "unit_price_on_row"
 	// CheckArithmetic: quantity times unit price is the amount, exactly.
 	CheckArithmetic CheckName = "arithmetic"
 	// CheckWholeQuantity: the quantity is a whole number. A fraction is
@@ -246,6 +255,7 @@ func Assemble(in BillInput, answers []RangeAnswer) ExtractedBill {
 	}
 	// The lines, in page order.
 	numbers := map[int]map[int64]bool{}
+	rows := map[int][]string{}
 	for _, a := range answers {
 		for _, l := range a.Items.Lines {
 			i := len(b.Lines)
@@ -310,6 +320,28 @@ func Assemble(in BillInput, answers []RangeAnswer) ExtractedBill {
 					c.Outcome = Pass
 				default:
 					c.Outcome, c.Detail = Fail, fmt.Sprintf("%q isn't a number on page %d", g.v.Printed, page)
+				}
+				add(c)
+			}
+			if rows[page] == nil && pg.HasTextLayer {
+				rows[page] = pageRows(pg.Spans)
+			}
+			for _, g := range []struct {
+				name CheckName
+				v    *Amount
+			}{{CheckAmountOnRow, line.Amount}, {CheckUnitPriceOnRow, line.UnitPrice}} {
+				c := Check{Name: g.name, Line: i}
+				switch {
+				case g.v == nil:
+					c.Outcome, c.Detail = NotChecked, "no value"
+				case !pg.HasTextLayer:
+					c.Outcome, c.Detail = NotChecked, fmt.Sprintf("page %d has no text layer", page)
+				case len(rows[page]) == 0:
+					c.Outcome, c.Detail = NotChecked, fmt.Sprintf("page %d has no text positions", page)
+				case onRow(rows[page], line.Description.Text, g.v.Paise):
+					c.Outcome = Pass
+				default:
+					c.Outcome, c.Detail = Fail, fmt.Sprintf("the description and %q aren't on one text row of page %d", g.v.Printed, page)
 				}
 				add(c)
 			}

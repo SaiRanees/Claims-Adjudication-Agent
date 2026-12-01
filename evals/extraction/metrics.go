@@ -133,8 +133,16 @@ type Lines struct {
 	// the gross; Grounded are extracted lines whose amount is grounded.
 	AddUp    Ratio `json:"bills_adding_up"`
 	Grounded Ratio `json:"amounts_grounded"`
-	// SilentErrors are matched lines with a wrong amount that passed both
-	// grounding and the bill's gross check.
+	// AmountsOnRow are extracted lines whose amount sits on the same text row
+	// as their description, and UnitPricesOnRow those whose unit price does,
+	// of the lines that print one (row grounding). RowOnlyFailures are lines
+	// whose amount is grounded on its page but not on its row, which the draft
+	// flags.
+	AmountsOnRow    Ratio `json:"amounts_on_row"`
+	UnitPricesOnRow Ratio `json:"unit_prices_on_row"`
+	RowOnlyFailures int   `json:"amounts_grounded_on_the_page_not_on_the_row"`
+	// SilentErrors are matched lines with a wrong amount that passed page and
+	// row grounding and the bill's gross check.
 	SilentErrors   int `json:"silent_errors"`
 	SchemaFailures int `json:"schema_failures"`
 	SchemaReasks   int `json:"schema_reasks"`
@@ -155,6 +163,9 @@ func (l *Lines) plus(o Lines) {
 	l.UnitPrice.plus(o.UnitPrice)
 	l.AddUp.plus(o.AddUp)
 	l.Grounded.plus(o.Grounded)
+	l.AmountsOnRow.plus(o.AmountsOnRow)
+	l.UnitPricesOnRow.plus(o.UnitPricesOnRow)
+	l.RowOnlyFailures += o.RowOnlyFailures
 	l.SilentErrors += o.SilentErrors
 	l.SchemaFailures += o.SchemaFailures
 	l.SchemaReasks += o.SchemaReasks
@@ -209,12 +220,17 @@ func scoreBill(r BillResult) Lines {
 	if !r.Bill.Found {
 		s.WithoutTruth = 1
 	}
-	grounded := map[int]bool{}
+	grounded, amountOnRow, priceOnRow, priceChecked := map[int]bool{}, map[int]bool{}, map[int]bool{}, map[int]bool{}
 	addsUp := false
 	for _, c := range got.Checks {
 		switch {
 		case c.Name == jobs.CheckAmountGrounded && c.Outcome == jobs.Pass:
 			grounded[c.Line] = true
+		case c.Name == jobs.CheckAmountOnRow && c.Outcome == jobs.Pass:
+			amountOnRow[c.Line] = true
+		case c.Name == jobs.CheckUnitPriceOnRow && c.Outcome != jobs.NotChecked:
+			priceChecked[c.Line] = true
+			priceOnRow[c.Line] = c.Outcome == jobs.Pass
 		case c.Name == jobs.CheckGross && c.Outcome == jobs.Pass:
 			addsUp = true
 		}
@@ -224,6 +240,13 @@ func scoreBill(r BillResult) Lines {
 	}
 	for i := range got.Lines {
 		s.Grounded.add(grounded[i])
+		s.AmountsOnRow.add(amountOnRow[i])
+		if priceChecked[i] {
+			s.UnitPricesOnRow.add(priceOnRow[i])
+		}
+		if grounded[i] && !amountOnRow[i] {
+			s.RowOnlyFailures++
+		}
 	}
 	var truth []datagen.TruthLine
 	if r.Bill.Found {
@@ -252,7 +275,7 @@ func scoreBill(r BillResult) Lines {
 		} else {
 			s.ServiceDate.add(l.ServiceDate != nil && l.ServiceDate.String() == t.ServiceDate.Date)
 		}
-		if l.Amount != nil && !amountOK && grounded[i] && addsUp {
+		if l.Amount != nil && !amountOK && grounded[i] && amountOnRow[i] && addsUp {
 			s.SilentErrors++
 		}
 	}
