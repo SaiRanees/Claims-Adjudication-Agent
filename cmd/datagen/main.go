@@ -4,6 +4,7 @@
 //	go run ./cmd/datagen render [-specs dir] [-out dir] [-only id] [-check]
 //	go run ./cmd/datagen golden-specs [-out dir]
 //	go run ./cmd/datagen scenarios [-out dir]
+//	go run ./cmd/datagen fixtures [-out dir]
 //	go run ./cmd/datagen split [-specs dir] [-file split.csv]
 //	go run ./cmd/datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql]
 //	go run ./cmd/datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
@@ -20,6 +21,10 @@
 // ninth and tenth with the six supporting documents of generator version 3),
 // the same way: once, each checked to parse, render and adjudicate
 // without a flag that would mean the generator erred.
+//
+// fixtures writes the specs in evals/extraction/fixtures once, the same way:
+// packets for one behaviour each, in no half of split.csv, with cassettes of
+// their own (week 5). Render one with -specs evals/extraction/fixtures.
 //
 // split appends to evals/extraction/split.csv each scenario it doesn't
 // list yet, in the dev or the test half for good.
@@ -63,6 +68,8 @@ const usage = `Usage:
       Write a spec for each golden case that has none; never overwrites
   datagen scenarios [-out dir]
       Write each seeded scenario spec that doesn't exist; never overwrites
+  datagen fixtures [-out dir]
+      Write each fixture spec that doesn't exist (outside the scenarios and the split); never overwrites
   datagen split [-specs dir] [-file split.csv]
       Append the scenarios the split file doesn't list; never changes a line
   datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql]
@@ -94,6 +101,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = goldenSpecs(args[1:], stdout, stderr)
 	case "scenarios":
 		err = seededSpecs(args[1:], stdout, stderr)
+	case "fixtures":
+		err = fixtures(args[1:], stdout, stderr)
 	case "split":
 		err = splitScenarios(args[1:], stdout, stderr)
 	case "seed":
