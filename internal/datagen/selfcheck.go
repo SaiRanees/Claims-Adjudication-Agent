@@ -155,13 +155,27 @@ func findRow(pages []string, l TruthLine) error {
 		return fmt.Errorf("page %d doesn't exist", l.Page)
 	}
 	want := []string{l.Description, l.Quantity.Printed, l.UnitPrice.Printed, l.Amount.Printed}
+	if len(l.DescriptionRows) == 2 {
+		want[0] = l.DescriptionRows[0]
+	}
 	if l.ServiceDate != nil {
 		want = append(want, l.ServiceDate.Printed)
 	}
-	for _, row := range splitLines(pages[l.Page-1]) {
-		if containsAll(row, want) {
+	rows := splitLines(pages[l.Page-1])
+	for k, row := range rows {
+		if !containsAll(row, want) {
+			continue
+		}
+		if len(l.DescriptionRows) != 2 {
 			return nil
 		}
+		// A wrapped description's rest is the very next text line, alone.
+		if k+1 < len(rows) && strings.TrimSpace(rows[k+1]) == l.DescriptionRows[1] {
+			return nil
+		}
+	}
+	if len(l.DescriptionRows) == 2 {
+		return fmt.Errorf("no line of page %d holds all of %q with %q alone on the next line", l.Page, want, l.DescriptionRows[1])
 	}
 	return fmt.Errorf("no line of page %d holds all of %q", l.Page, want)
 }
@@ -226,6 +240,9 @@ func CheckTruth(p Packet) error {
 		for _, l := range b.Lines {
 			printed[l.Line]++
 			gross += l.Amount.Paise
+			if rows := l.DescriptionRows; rows != nil && (len(rows) != 2 || rows[0] == "" || rows[1] == "" || rows[0]+" "+rows[1] != l.Description) {
+				errs = append(errs, fmt.Errorf("bill %s line %s: description rows %q don't join to %q", b.Document, l.Line, rows, l.Description))
+			}
 			if l.Page < b.FirstPage || l.Page > b.LastPage {
 				errs = append(errs, fmt.Errorf("bill %s line %s: page %d is outside the bill", b.Document, l.Line, l.Page))
 			}

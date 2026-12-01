@@ -123,6 +123,11 @@ type TruthLine struct {
 	Quantity  PrintedInteger `json:"quantity"`
 	UnitPrice PrintedAmount  `json:"unit_price"`
 	Amount    PrintedAmount  `json:"amount"`
+	// DescriptionRows is set only when the bill prints the description over
+	// two rows: the text of each, in order, which joined by a space is
+	// Description. The numbers are on the first row. It is absent for every
+	// other line, so a packet that wraps nothing has the truth it always had.
+	DescriptionRows []string `json:"description_rows,omitempty"`
 }
 
 // TruthTotals are a bill's totals, printed on its last page. Gross is the

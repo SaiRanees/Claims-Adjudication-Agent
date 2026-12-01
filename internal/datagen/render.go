@@ -38,6 +38,7 @@ const (
 	sizeFooter   = 7.5
 	tableTop     = 196.0 // the column titles' baseline
 	rowHeight    = 16.0
+	wrapLead     = 11.0 // from a wrapped description's first row to its second
 	cellPadding  = 2.0
 	labelX       = 330.0 // where the right-hand header fields and total labels start
 )
@@ -229,6 +230,11 @@ func (r *renderer) bill(pg *pager, file string, d Document) error {
 				return err
 			}
 			tb.Lines = append(tb.Lines, tl)
+			if len(tl.DescriptionRows) == 2 {
+				// The next line starts a full row below the wrapped one's
+				// second row, so that row holds only the description's rest.
+				y += wrapLead
+			}
 		}
 		if i == pages-1 {
 			if tb.Totals, err = r.totals(pg, st, d, y+8); err != nil {
@@ -309,6 +315,17 @@ func (r *renderer) row(pg *pager, st Style, lf LineFormat, serial int, y float64
 	if !l.ServiceDate.IsZero() {
 		tl.ServiceDate = &PrintedDate{Printed: FormatDate(l.ServiceDate, st.Dates), Date: l.ServiceDate.String()}
 	}
+	// A wrapped description prints its first words in its cell and the rest on a
+	// row below, once the line's own cells are drawn (see below).
+	shown := tl.Description
+	if lf.WrapAfter > 0 {
+		first, rest, ok := SplitDescription(lf.Description, lf.WrapAfter)
+		if !ok {
+			return TruthLine{}, fmt.Errorf("line %s: wrap_after %d doesn't split %q", l.ID, lf.WrapAfter, lf.Description)
+		}
+		shown = first
+		tl.DescriptionRows = []string{first, rest}
+	}
 	for _, c := range st.Columns {
 		var v string
 		switch c.Field {
@@ -319,7 +336,7 @@ func (r *renderer) row(pg *pager, st Style, lf LineFormat, serial int, y float64
 				v = tl.ServiceDate.Printed
 			}
 		case FieldDescription:
-			v = tl.Description
+			v = shown
 		case FieldQuantity:
 			v = tl.Quantity.Printed
 		case FieldUnitPrice:
@@ -331,6 +348,16 @@ func (r *renderer) row(pg *pager, st Style, lf LineFormat, serial int, y float64
 		}
 		if err := pg.cell(fontRegular, sizeTable, c, y, v); err != nil {
 			return TruthLine{}, fmt.Errorf("line %s: %w", l.ID, err)
+		}
+	}
+	if len(tl.DescriptionRows) == 2 {
+		for _, c := range st.Columns {
+			if c.Field != FieldDescription {
+				continue
+			}
+			if err := pg.cell(fontRegular, sizeTable, c, y+wrapLead, tl.DescriptionRows[1]); err != nil {
+				return TruthLine{}, fmt.Errorf("line %s: %w", l.ID, err)
+			}
 		}
 	}
 	return tl, nil
