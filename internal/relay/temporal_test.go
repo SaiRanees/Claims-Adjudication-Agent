@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 	enumspb "go.temporal.io/api/enums/v1"
@@ -39,7 +40,8 @@ func TestTemporalDeliveryRunsTheClaimWorkflow(t *testing.T) {
 	}
 	defer c.Close()
 	w := worker.New(c, workflow.TaskQueue, worker.Options{})
-	workflow.Register(w, &workflow.Activities{})
+	// The claim has no files: the workflow ends once submitted, whatever its steps do.
+	workflow.Register(w, &workflow.Activities{Steps: noSteps{}})
 	if err := w.Start(); err != nil {
 		t.Fatalf("starting the worker: %v", err)
 	}
@@ -140,3 +142,17 @@ func startInput(t *testing.T, c client.Client, id string) workflow.ClaimInput {
 	}
 	return in
 }
+
+// noSteps stands in for the steps after the checks, which this test doesn't cover. The claim has
+// no accepted file, so none of them reads anything.
+type noSteps struct{}
+
+func (noSteps) BeginValidation(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) AcceptedFiles(context.Context, uuid.UUID) ([]uuid.UUID, error) { return nil, nil }
+
+func (noSteps) PrepareFile(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+
+func (noSteps) GroupClaim(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) FailClaim(context.Context, uuid.UUID, string) error { return nil }

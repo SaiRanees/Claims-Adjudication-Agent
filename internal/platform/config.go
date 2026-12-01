@@ -68,6 +68,14 @@ type WorkerConfig struct {
 	// LLMMode is LLM_MODE, and only live is accepted (ADR 0014): the worker
 	// never writes a cassette from real data or replays one into a claim.
 	LLMMode llm.Mode
+	// GeminiAPIKey is GEMINI_API_KEY. Without one the worker still serves the claims queue,
+	// but doesn't poll the model queue, so a claim waits at classification until a worker
+	// with a key runs.
+	GeminiAPIKey string
+	// LLMUsageFile is LLM_USAGE_FILE: where the limiter keeps the day's request count, shared
+	// with the dev tool's record runs so the host and the worker count one day (ADR 0016).
+	// Empty keeps the count in memory.
+	LLMUsageFile string
 }
 
 // TemporalConfig says where Temporal is. Both values are required: the claims namespace
@@ -155,6 +163,8 @@ func LoadWorkerConfig(getenv func(string) string) (WorkerConfig, error) {
 	if cfg.LLMMode, err = workerLLMMode(getenv); err != nil {
 		return WorkerConfig{}, err
 	}
+	cfg.GeminiAPIKey = getenv("GEMINI_API_KEY")
+	cfg.LLMUsageFile = getenv("LLM_USAGE_FILE")
 	return cfg, nil
 }
 

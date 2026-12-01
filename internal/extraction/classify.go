@@ -106,13 +106,33 @@ func Classify(ctx context.Context, client *llm.Client, cfg llm.Config, in PageIn
 	if err != nil {
 		return ClassifiedPage{}, fmt.Errorf("classify %s: %w", in.ID, err)
 	}
+	c, _, err := DecodeClassification(req, in, res)
+	return c, err
+}
+
+// DecodeClassification is the half of Classify that reads an answer: the eval
+// calls it on a client's result and the claim workflow on a stored one, so
+// both read an answer the same way. A stop other than the end, or output that
+// doesn't fit the schema, is an error that carries the request's hash. A
+// decoding error can quote a fragment of the output, so the workflow never
+// stores or passes one on: it keeps only a reason code.
+//
+// It also returns the decoded answer, for a caller that stores it.
+func DecodeClassification(req llm.Request, in PageInput, res llm.Result) (ClassifiedPage, PageClassification, error) {
 	if err := res.Failed(); err != nil {
-		return ClassifiedPage{}, fmt.Errorf("classify %s, request %s: %w", in.ID, res.Hash, err)
+		return ClassifiedPage{}, PageClassification{}, fmt.Errorf("classify %s, request %s: %w", in.ID, res.Hash, err)
 	}
 	var out PageClassification
 	if err := llm.Decode(req.Schema, res.Output, &out); err != nil {
-		return ClassifiedPage{}, fmt.Errorf("classify %s, request %s: %w", in.ID, res.Hash, err)
+		return ClassifiedPage{}, PageClassification{}, fmt.Errorf("classify %s, request %s: %w", in.ID, res.Hash, err)
 	}
+	return ClassifiedFrom(in, out, res.Hash), out, nil
+}
+
+// ClassifiedFrom builds a page's classification from a decoded answer and
+// what code reads from the page: the scan for instruction-like text and the
+// text layer.
+func ClassifiedFrom(in PageInput, out PageClassification, hash string) ClassifiedPage {
 	snippets := make([]string, 0, len(out.InstructionLikeText))
 	for _, s := range out.InstructionLikeText {
 		snippets = append(snippets, capSnippet(s))
@@ -127,8 +147,19 @@ func Classify(ctx context.Context, client *llm.Client, cfg llm.Config, in PageIn
 		ModelInstructionLike: snippets,
 		CodeInstructionLike:  ScanInstructionLike(in.Page.Text),
 		HasTextLayer:         in.Page.HasTextLayer,
-		RequestHash:          res.Hash,
-	}, nil
+		RequestHash:          hash,
+	}
+}
+
+// FailedClassification is a page whose answer couldn't be used: a stop other
+// than the end, or output that doesn't fit the schema. The page is grouped as
+// other, with only what code reads from it, in the eval and in the workflow
+// alike.
+func FailedClassification(in PageInput, hash string) ClassifiedPage {
+	return ClassifiedPage{
+		ID: in.ID, Type: PageOther, HasTextLayer: in.Page.HasTextLayer,
+		CodeInstructionLike: ScanInstructionLike(in.Page.Text), RequestHash: hash,
+	}
 }
 
 // capSnippet keeps at most MaxInstructionSnippet characters.

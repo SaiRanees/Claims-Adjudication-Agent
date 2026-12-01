@@ -163,6 +163,14 @@ services:
     environment:
       <<: *app-env
       OTEL_SERVICE_NAME: worker
+      # From .env, never in the image. Without it the worker doesn't poll the model queue.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_USAGE_FILE: /var/lib/claims/out/llm-usage.json
+    volumes:
+      # The host's out/ directory, so the worker and the dev tool's record runs count one day's
+      # requests in one file (ADR 0016). The directory, not the file: the limiter writes a
+      # temporary file and renames it over the usage file, which a single-file mount refuses.
+      - ./out:/var/lib/claims/out
     depends_on: *app-depends-on
     restart: on-failure
 
