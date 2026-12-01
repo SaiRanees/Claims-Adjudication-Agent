@@ -264,8 +264,7 @@ func ClassifyPacket(ctx context.Context, client *llm.Client, cfg llm.Config, pk 
 			continue
 		default:
 			out.Failed++
-			c = jobs.ClassifiedPage{ID: in.ID, Type: jobs.PageOther, HasTextLayer: in.Page.HasTextLayer,
-				CodeInstructionLike: jobs.ScanInstructionLike(in.Page.Text), RequestHash: h}
+			c = jobs.FailedClassification(in, h)
 		}
 		out.Answered = append(out.Answered, h)
 		out.Pages = append(out.Pages, c)

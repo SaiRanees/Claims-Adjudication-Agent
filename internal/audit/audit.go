@@ -36,6 +36,10 @@ const (
 	ActionDocumentRejected   = "document.rejected"
 	ActionDocumentAccepted   = "document.accepted"
 	ActionClaimSubmitted     = "claim.submitted"
+	// ActionClaimStatusChanged is a status the workflow moves a claim to after
+	// submission: its details hold the status it left ("from") and the one it
+	// reached ("to"), and for failed a reason code.
+	ActionClaimStatusChanged = "claim.status_changed"
 )
 
 // Actor is who caused an event: a user's subject, a service's name or a model call's ID.
