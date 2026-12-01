@@ -268,14 +268,14 @@ Where the plan didn't match the data, or a choice was mine:
 
 ## Session 6: the workflow, part 1: prepare, classify and group
 
-- [ ] After the submission and every check, the workflow moves the claim to `validating`, with an audit event, and runs `PrepareFile` for each accepted file on `claims`. It commits `document_pages` from `documents.Prepare`, and a file already prepared returns at once.
-- [ ] `ClassifyFile` runs once per file on `claims-model`. It heartbeats, classifies each page with no stored answer through the same function the eval calls, and commits each answer and its `model_calls` row as it lands.
+- [x] After the submission and every check, the workflow moves the claim to `validating`, with an audit event, and runs `PrepareFile` for each accepted file on `claims`. It commits `document_pages` from `documents.Prepare`, and a file already prepared returns at once.
+- [x] `ClassifyFile` runs once per file on `claims-model`. It heartbeats, classifies each page with no stored answer through the same function the eval calls, and commits each answer and its `model_calls` row as it lands.
   - A `started` call older than the attempt's timeout is taken over, as in Data.
   - A 429 or 503 is retried with backoff up to a 5-minute interval, for about an hour. After that the claim is `failed`, with an error log for an operator.
-- [ ] `GroupClaim` writes `document_parts`. Re-running it writes nothing new. The checklist waits for session 7, after normalisation.
-- [ ] The worker runs a second worker on `claims-model`, with a concurrency cap and Temporal's per-queue activity rate held under 15 a minute. The limiter's day count is bind-mounted from `out/`. The model client is built only in `live` mode, as now.
-- [ ] The dev tool's `record-*`, `smoke` and live eval tasks refuse to start while the app profile's worker container is running, naming it (see "One quota, one count").
-- [ ] `ClaimWorkflow` changes, so dev workflows started on the old code are terminated (`go run ./cmd/dev reset` clears them). Versioning waits (see the postponed list).
+- [x] `GroupClaim` writes `document_parts`. Re-running it writes nothing new. The checklist waits for session 7, after normalisation.
+- [x] The worker runs a second worker on `claims-model`, with a concurrency cap and Temporal's per-queue activity rate held under 15 a minute. The limiter's day count is bind-mounted from `out/`. The model client is built only in `live` mode, as now.
+- [x] The dev tool's `record-*`, `smoke` and live eval tasks refuse to start while the app profile's worker container is running, naming it (see "One quota, one count").
+- [x] `ClaimWorkflow` changes, so dev workflows started on the old code are terminated (`go run ./cmd/dev reset` clears them). Versioning waits (see the postponed list).
 
 Done when:
 
@@ -284,6 +284,32 @@ Done when:
 - that test also kills `ClassifyFile` between a call and its commit, and the retry makes no second provider call (the replay client counts calls);
 - every classification request hash equals the eval's for that packet;
 - and `go run ./cmd/dev check` passes.
+
+Session 6 result, 1 December: all of it holds, checked locally, and `go run ./cmd/dev check` passed (see the last bullet for one test that is sensitive to load). No live model call was made. What was checked:
+
+- **The workflow.** After the submission and every check, `ClaimWorkflow` runs `BeginValidation` (the claim moves to `validating`, with a `claim.status_changed` audit event), `AcceptedFiles` (IDs in claim order), `PrepareFile` for each file one at a time, `ClassifyFile` for every file together on the model queue, and `GroupClaim`. A step that gives up runs `FailClaim`, which moves the claim to `failed` with a reason code in the audit event and logs it for an operator, and the workflow ends with the error. The workflow's unit tests cover the order, a redelivered `submitted` signal (the steps run once), the model queue's name, and four ways to fail (the day's limit, a stall, an error no retry fixes, retries that run out) plus preparation running out of retries.
+- **The acceptance test,** `TestThePipelineReadsAPacketAsTheEvalDoes` (`internal/api/pipeline_stack_test.go`), passes against Postgres, SeaweedFS and Temporal. It uploads `seeded-surgery-implant-03` (8 files, 11 pages) through the public API with a new principal, and the worker's own activities run on a replay client over the eval's committed cassettes. It kills `ClassifyFile` once, after the second response is stored and before its answer is committed. It then sees the eval's own result for the packet (`ClassifyPacket` on the same cassettes): all 11 pages stored with the eval's fingerprint, text layer and repeat; the same 11 request hashes; the same page types; the same parts, in the same order; one model call for each page, none repeated, each with `attempts` 1; and the claim `validating` with one audit event, `submitted>validating`. Breaking the reuse of a stored response makes it, and the pipeline's crash test, fail.
+- **The steps' own tests** (`internal/pipeline`, 11, on Postgres with PDFium, an in-memory object store and a fake model) cover repeats and idempotent preparation, a crash after the response, a rate limit waited out (2 s, then 4 s), a stall that gives up after its budget and resumes when the provider returns, the day's limit failing at once, an answer that doesn't decode, and refusals. The claims store's methods have 5 tests (`internal/claims/pipeline_test.go`), and the dev tool's refusal has one.
+- **The eval is unchanged.** `go run ./cmd/dev eval-extraction --check` reproduces `2026-11-30-620787802d5b`. The eval's `ClassifyPacket` and the activity now share `DecodeClassification` and `FailedClassification` (`internal/extraction/classify.go`), split out of `Classify`.
+- **The worker container** builds, starts, polls `claims` and `claims-model`, and its non-root user can write and rename in the mounted `out/`. It made no model call: no claim was waiting.
+
+Where the plan didn't match the code, or a choice was mine:
+
+- **No migration.** `claims_app` can't update `model_calls.started_at`, so a takeover keeps the first attempt's time and a call counts as stale after the per-call timeout (5 minutes) plus a minute. A second takeover of a call that is still running can pay twice, which `attempts` records, as ADR 0017 accepts. Migration 000004 stays week 5's.
+- **The response is made durable before the answer, not with it.** The plan says each answer and its `model_calls` row commit as they land. A crash between a call and a joint commit would leave nothing, so the response object is written first, then the row is marked `succeeded`, then the answer's `extractions` row is committed. A retry that finds the succeeded row reads the stored response and asks nothing. A test-only hook, `Classifier.AfterResponse`, marks that point.
+- **A stop or a schema failure is an answer.** The table's constraints don't allow a `failed` row with a response, and a retry would only buy another bad answer. So the row is `succeeded`, the extraction has an empty output and `checks` of `{"decoded": false, "reason": "schema" or "stopped"}`, and grouping reads the page as `other`, as the eval does. Nothing of the model's text goes into `checks`, an error or Temporal.
+- **Retries.** `ClassifyFile` waits out a 429, a 503, another attempt's call in flight and its own call timeout inside the activity: 2 seconds, doubling to 5 minutes, until an hour passes with no page finishing (`pipeline.ErrStalled`). A Temporal `ScheduleToClose` of an hour would cut off a long file that is going well. Temporal's own retries (20 tries) are for a worker that died, found by its missing heartbeats; they cover every other step too. A cassette miss, an unsupported request and a file that isn't prepared or accepted are not retried.
+- **The day's limit fails the claim at once,** with reason `daily_limit`, since waiting an hour can't reset it. Stalled, permanent and retries-exhausted are the other reason codes.
+- **The model queue is the workflow's own queue plus `-model`,** not a literal, so a test's workflow uses a queue of its own and a running `dev app` worker never picks it up. In production it is `claims-model`.
+- **`TaskQueueActivitiesPerSecond` (0.2) counts activity starts, not model calls.** The limiter, with its day count in `out/llm-usage.json`, is what holds calls under 15 a minute. The model worker runs two activities at a time.
+- **A worker with no key still serves the claims queue.** It logs a warning and doesn't poll the model queue, so a claim waits at classification, with no timeout, until a worker with a key runs. `compose.yaml` passes `GEMINI_API_KEY` from `.env` and mounts `./out` as a directory, because the limiter renames a temporary file over its usage file.
+- **What names a page.** `PageID.File` is the document's ID, which no request or hash covers. The request names the page by the file's `pdf_sha256`, which equals the upload's SHA-256 for a PDF. For a photo it names the PDF made from it; no photo has a cassette yet, so that stays open.
+- **Claim order is registration order** (`created_at`, then ID), which the acceptance test shows equals the packet's file order, since the parts and repeats match the eval's.
+- **Stored page text is made fit for Postgres:** NUL bytes dropped, invalid UTF-8 replaced and 1 MiB at most. The synthetic packets are unchanged by it (the test compares fingerprints, not text).
+- **One audit action, `claim.status_changed`,** with `from`, `to` and, for a failure, `reason`, rather than one action per status.
+- **A failed claim stays failed.** Nothing re-drives it yet. I didn't run `dev reset`: a dev claim whose workflow started before this change should be abandoned, as the plan says.
+- **Two existing tests registered the workflow with only its checker** (`checks_stack_test.go` and the relay's `temporal_test.go`). They now register no-op steps, so the workflow can end after the submission as they expect.
+- **`TestCompleteAndSubmitNeverBothCommit` is sensitive to load.** It staggers `submit` by up to 19 ms against `complete`'s object-store read, and fails its own guard ("only one order happened") when the machine is too busy for `complete` to win once. It failed in two full runs while free memory was under 1 GB, passed alone (26 to 38 `complete first`), passed in the whole `internal/api` package, passed in `go test -p 2 ./...`, and passed in the final `dev check`. I didn't change it.
 
 ## Session 7: the workflow, part 2: extract and normalise
 
