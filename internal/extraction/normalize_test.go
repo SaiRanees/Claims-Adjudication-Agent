@@ -299,6 +299,69 @@ func TestNormalizeLines(t *testing.T) {
 	}
 }
 
+// TestNormalizeClaimOrder: which bill is B1 follows the order Files gives, never the
+// order the files' names compare in. The eval names a packet's files and the workflow
+// names them by UUID, so the same claim must label its lines the same either way, even
+// when the names and the claim order disagree.
+func TestNormalizeClaimOrder(t *testing.T) {
+	claim := ClaimInput{Admission: nd(t, "2025-03-01"), Discharge: nd(t, "2025-03-02")}
+	build := func(hospitalFile, pharmacyFile string) (hospital, pharmacy ExtractedBill) {
+		hospital = nbill(hospitalFile, 1, 1, nline(t, "Room Rent", "2025-03-01", 1, 3000))
+		pharmacy = nbill(pharmacyFile, 1, 1, nline(t, "Paracetamol", "2025-03-02", 1, 5000))
+		pharmacy.Part.Type = PagePharmacyBill
+		return hospital, pharmacy
+	}
+	labelled := func(in NormalizeInput) []string {
+		var out []string
+		for _, l := range Normalize(in).Lines {
+			out = append(out, l.Label+" "+l.Description.Text)
+		}
+		return out
+	}
+	want := []string{"B1-L001 Room Rent", "B2-L001 Paracetamol"}
+
+	tests := []struct {
+		name                   string
+		hospitalFile, pharmacy string
+	}{
+		{"names that sort in claim order", "a-hospital.pdf", "b-pharmacy.pdf"},
+		{"names that sort against claim order", "z-hospital.pdf", "a-pharmacy.pdf"},
+		// UUIDv7s as the workflow names its files: the first registered is the smaller.
+		{"IDs that sort in claim order", "0192f3a0-0000-7000-8000-000000000001", "0192f3a0-0000-7000-8000-000000000002"},
+		// A claim whose files were registered in the other order than their IDs compare
+		// (a clock set back, or an ID made elsewhere).
+		{"IDs that sort against claim order", "0192f3a0-0000-7000-8000-000000000009", "0192f3a0-0000-7000-8000-000000000001"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h, p := build(tc.hospitalFile, tc.pharmacy)
+			// Handed over in the opposite order to the claim's, so only Files decides.
+			bills := []ExtractedBill{p, h}
+			in := NormalizeInput{Claim: claim, Files: []string{tc.hospitalFile, tc.pharmacy}, Parts: nparts(bills), Bills: bills, Register: nregister}
+			if got := labelled(in); !reflect.DeepEqual(got, want) {
+				t.Errorf("labels %v, want %v", got, want)
+			}
+		})
+	}
+
+	t.Run("without Files, the files' names decide", func(t *testing.T) {
+		h, p := build("z-hospital.pdf", "a-pharmacy.pdf")
+		bills := []ExtractedBill{h, p}
+		got := labelled(NormalizeInput{Claim: claim, Parts: nparts(bills), Bills: bills, Register: nregister})
+		if wantByName := []string{"B1-L001 Paracetamol", "B2-L001 Room Rent"}; !reflect.DeepEqual(got, wantByName) {
+			t.Errorf("labels %v, want %v", got, wantByName)
+		}
+	})
+	t.Run("a file Files leaves out comes after those it lists", func(t *testing.T) {
+		h, p := build("z-hospital.pdf", "a-pharmacy.pdf")
+		bills := []ExtractedBill{p, h}
+		got := labelled(NormalizeInput{Claim: claim, Files: []string{"z-hospital.pdf"}, Parts: nparts(bills), Bills: bills, Register: nregister})
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("labels %v, want %v", got, want)
+		}
+	})
+}
+
 // TestNormalizeFlags: what extraction couldn't settle is carried forward.
 func TestNormalizeFlags(t *testing.T) {
 	claim := ClaimInput{Admission: nd(t, "2025-03-01"), Discharge: nd(t, "2025-03-02")}

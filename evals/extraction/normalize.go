@@ -95,7 +95,7 @@ func NormalizePacket(pk Packet, pages []jobs.ClassifiedPage, parts []jobs.Part, 
 	if err != nil {
 		return PacketDraft{}, err
 	}
-	in := jobs.NormalizeInput{Claim: claim, Parts: parts, Pages: pages, Bills: bills, Facts: facts, Register: register, Index: idx}
+	in := jobs.NormalizeInput{Claim: claim, Files: pk.FileNames(), Parts: parts, Pages: pages, Bills: bills, Facts: facts, Register: register, Index: idx}
 	d := jobs.Normalize(in)
 	return PacketDraft{Packet: pk.ID, Group: pk.Group, Input: in, Draft: d, Context: d.ClaimContext(claim.ClaimedPaise, parts)}, nil
 }

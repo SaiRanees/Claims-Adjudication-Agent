@@ -379,12 +379,15 @@ Done when:
 - the baseline report is committed with `thresholds.yaml`, and CI reproduces it;
 - and `go run ./cmd/dev check` passes from a fresh clone.
 
+Session 8 result, 1 December:
+
+- **Which bill is `B1` (settled, from the open items).** `Normalize` ordered bills and discharge summaries by `Part.File`, a string: the file's name in the eval and its UUIDv7 in the workflow, so the two could disagree on which bill is `B1` and the label (`B1-L007`) reaches week 5's classifier requests. `NormalizeInput` now has `Files`, the claim's files as parts name them, in claim order; bills and summaries sort by their file's place in it, then by first page. The eval fills it from the packet's files in the order the generator wrote them (`Packet.FileNames`), and the workflow from `AcceptedDocuments`, which is the order registered (`created_at`, then `id`). A caller that leaves a file out gets it after the listed ones, by name. `TestNormalizeClaimOrder` has the same two bills named by names and by UUIDs, each sorting with and against the claim's order, handed over in the opposite order to it: the labels follow `Files` every time. The normalisation golden and the report didn't move.
+
 ## Open items
 
 Found this week and left open on purpose, each to be settled before the thing it affects.
 
 - **Photo naming.** A request names a page by its file's `pdf_sha256`, which for a PDF upload is the upload's SHA-256. For a photo it is the SHA-256 of the one-page PDF made from it, whose bytes aren't the upload's, so the name depends on how that PDF is built. No photo has a cassette, so nothing depends on it yet. Before the first photo is recorded, either the PDF's derivation must be deterministic and versioned, or the request must name the upload's SHA-256 with a derivation version (ADR 0014). Raised in session 6, left open in session 7.
-- **Which bill is `B1`.** `Normalize` orders bills and discharge summaries by `Part.File`, a string: the file's name in the eval and its UUIDv7 in the workflow. The two agree for `seeded-surgery-implant-03` (hospital bill before pharmacy bill either way) but aren't guaranteed to agree in general, and the line labels (`B1-L007`) reach week 5's classifier requests. Settle before week 5's session 1 whether the workflow passes claim order explicitly, without moving the normalisation golden.
 - **Recomputing the draft.** `NormalizeClaim` and `CheckPacket` each replay every bill and summary, which reads the file from the object store and splits it again to rebuild each request. Measure it on a packet near the 300-page cap before week 5 stores the draft's lines (migration 000004), which would end the replay.
 
 ## Not this week

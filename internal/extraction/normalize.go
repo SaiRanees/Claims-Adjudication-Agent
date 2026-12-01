@@ -95,9 +95,15 @@ type Hospital struct {
 // NormalizeInput is everything Normalize reads. Parts is every part grouping
 // made, so a part that wasn't extracted is noticed; Pages are the claim's
 // classified pages, which say which have a text layer; Index is the wording's
-// lookups, and nil leaves the lookups' candidates out.
+// lookups, and nil leaves the lookups' candidates out. Files names the claim's
+// files as parts name them (Part.File), in claim order: a bill's label
+// (B1-L007) counts bills by that order, then by first page. The eval passes
+// its packet's files in order and the workflow the claim's accepted files in
+// the order they were registered, so the two agree whatever the files are
+// called. A file Files doesn't list sorts after those it does, by name.
 type NormalizeInput struct {
 	Claim    ClaimInput
+	Files    []string
 	Parts    []Part
 	Pages    []ClassifiedPage
 	Bills    []ExtractedBill
@@ -199,6 +205,28 @@ func addFlag(flags []string, names ...string) []string {
 	return flags
 }
 
+// claimOrder compares two parts by their file's place in files, then by first
+// page. A file that files doesn't list comes after every file it does, and
+// those compare by name, so the order is total even for a caller that left
+// files out.
+func claimOrder(files []string) func(a, b Part) int {
+	rank := make(map[string]int, len(files))
+	for i, f := range files {
+		if _, seen := rank[f]; !seen {
+			rank[f] = i
+		}
+	}
+	at := func(f string) int {
+		if r, ok := rank[f]; ok {
+			return r
+		}
+		return len(files)
+	}
+	return func(a, b Part) int {
+		return cmp.Or(cmp.Compare(at(a.File), at(b.File)), cmp.Compare(a.File, b.File), cmp.Compare(a.FirstPage, b.FirstPage))
+	}
+}
+
 // Normalize builds the draft. See the flags above for everything it can't
 // settle. It never fails: whatever it can't read is flagged, and the draft
 // says what it is missing.
@@ -225,10 +253,9 @@ func Normalize(in NormalizeInput) Draft {
 	}
 
 	// The discharge summaries, in claim order: the first is the one used.
+	inClaimOrder := claimOrder(in.Files)
 	summaries := slices.Clone(in.Facts)
-	slices.SortStableFunc(summaries, func(a, b ExtractedFacts) int {
-		return cmp.Or(cmp.Compare(a.Part.File, b.Part.File), cmp.Compare(a.Part.FirstPage, b.Part.FirstPage))
-	})
+	slices.SortStableFunc(summaries, func(a, b ExtractedFacts) int { return inClaimOrder(a.Part, b.Part) })
 	var facts *ExtractedFacts
 	switch len(summaries) {
 	case 0:
@@ -308,9 +335,7 @@ func Normalize(in NormalizeInput) Draft {
 
 	// The bills, in claim order.
 	bills := slices.Clone(in.Bills)
-	slices.SortStableFunc(bills, func(a, b ExtractedBill) int {
-		return cmp.Or(cmp.Compare(a.Part.File, b.Part.File), cmp.Compare(a.Part.FirstPage, b.Part.FirstPage))
-	})
+	slices.SortStableFunc(bills, func(a, b ExtractedBill) int { return inClaimOrder(a.Part, b.Part) })
 	for _, b := range bills {
 		for pg := b.Part.FirstPage; pg <= b.Part.LastPage; pg++ {
 			if noLayer(b.Part.File, pg) {
