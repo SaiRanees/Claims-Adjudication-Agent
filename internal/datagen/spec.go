@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 
@@ -314,6 +315,25 @@ type LineFormat struct {
 	// biomedical waste matches AHD), or through the stay's purpose ("stay",
 	// as case 31's evaluation stay matches List IV item 2).
 	MatchedBy MatchedBy `yaml:"matched_by,omitempty"`
+	// WrapAfter, when above zero, prints the description over two rows: its
+	// first WrapAfter words on the line's own row, beside the numbers, and the
+	// rest on a row of its own just below. It is how a bill whose description
+	// is too long for its column looks, and only a fixture uses it (week 5,
+	// session 1), so no other spec sets it and every other packet's bytes are
+	// as they were. The description must be single-spaced, so the break is
+	// exact.
+	WrapAfter int `yaml:"wrap_after,omitempty"`
+}
+
+// SplitDescription cuts a single-spaced description after its first n words
+// and returns the two rows' text. It reports false when n isn't from 1 to one
+// less than the number of words, or the description isn't single-spaced.
+func SplitDescription(description string, n int) (first, rest string, ok bool) {
+	words := strings.Fields(description)
+	if n < 1 || n >= len(words) || strings.Join(words, " ") != description {
+		return "", "", false
+	}
+	return strings.Join(words[:n], " "), strings.Join(words[n:], " "), true
 }
 
 // MatchedBy is how a line printed under its own description matched an
@@ -612,6 +632,11 @@ func (s Spec) validateLines(facts rules.Facts, docs map[string]Document) error {
 		}
 		if lf.Description == "" {
 			return fmt.Errorf("line %s: no description", l.ID)
+		}
+		if lf.WrapAfter != 0 {
+			if _, _, ok := SplitDescription(lf.Description, lf.WrapAfter); !ok {
+				return fmt.Errorf("line %s: wrap_after %d doesn't split the single-spaced description %q into two rows", l.ID, lf.WrapAfter, lf.Description)
+			}
 		}
 		if err := checkAnnexure(l, lf); err != nil {
 			return err

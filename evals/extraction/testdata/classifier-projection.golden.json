@@ -1,0 +1,1031 @@
+{
+  "seeded-icu-step-down-03": {
+    "condition": {
+      "diagnosis": "Diabetic ketoacidosis",
+      "procedure": null,
+      "accident": false,
+      "onset": "2025-11-29",
+      "history": "Known diabetic for twelve years. Vomiting, abdominal pain and fast breathing for a day after missing insulin."
+    },
+    "stay": [
+      {
+        "from": "2025-11-30",
+        "to": "2025-12-02",
+        "kind": "icu"
+      },
+      {
+        "from": "2025-12-03",
+        "to": "2025-12-04",
+        "kind": "room"
+      }
+    ],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-11-30",
+        "description": "ICU Bed Charges",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-11-30",
+        "description": "Intensivist Charges",
+        "quantity": 3,
+        "category_candidate": {
+          "category": "icu-charges",
+          "rule": "definition-24",
+          "clause": "Definition 24"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-11-30",
+        "description": "Equipment Charges",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-03",
+        "description": "Room Rent - Deluxe Single",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-03",
+        "description": "Nursing Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-11-30",
+        "description": "Consultant Visit Charges",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L007",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-01",
+        "description": "Arterial Blood Gas",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L008",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-01",
+        "description": "Serum Electrolytes",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L009",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-11-30",
+        "description": "Renal Function Test",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L010",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-11-30",
+        "description": "HbA1c",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L011",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-02",
+        "description": "Urine Routine Examination",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L012",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-03",
+        "description": "Physiotherapy Charges",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L013",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-03",
+        "description": "ADMISSION KIT",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-ii/27",
+            "list": "list-ii",
+            "rule": "name",
+            "matched": "admission kit"
+          }
+        ],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-11-30",
+        "description": "Inj. Tramadol 50 mg",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-11-30",
+        "description": "Inj. Dexamethasone 8 mg",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-01",
+        "description": "Inj. Enoxaparin 40 mg",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L004",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-01",
+        "description": "Inj. Piperacillin-Tazobactam 4.5 g",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L005",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-01",
+        "description": "Syp. Potassium Chloride 200 ml",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L006",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-01",
+        "description": "Tab. Cefixime 200 mg",
+        "quantity": 9,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L007",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-01",
+        "description": "Inj. Pantoprazole 40 mg",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L008",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-01",
+        "description": "Tab. Aspirin 75 mg",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L009",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-02",
+        "description": "Tab. Clopidogrel 75 mg",
+        "quantity": 5,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L010",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-02",
+        "description": "Inj. Artesunate 60 mg",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L011",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-02",
+        "description": "IV Fluid Dextrose Saline 500 ml",
+        "quantity": 6,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      }
+    ]
+  },
+  "seeded-surgery-implant-03": {
+    "condition": {
+      "diagnosis": "Coronary artery disease, single vessel",
+      "procedure": "Coronary angioplasty with stenting",
+      "accident": false,
+      "onset": "2025-06-30",
+      "history": "Chest pain on exertion for three months, relieved by rest. A treadmill test showed changes of reduced blood flow."
+    },
+    "stay": [
+      {
+        "from": "2025-12-09",
+        "to": "2025-12-11",
+        "kind": "room"
+      }
+    ],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "Room Rent - Twin Sharing",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "Nursing Charges",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-10",
+        "description": "Surgeon Fees",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-10",
+        "description": "Cath Lab Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-10",
+        "description": "Drug Eluting Coronary Stent",
+        "quantity": 1,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-10",
+        "description": "Consultant Visit Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L007",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "ECG",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L008",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "Troponin I",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L009",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "2D Echocardiography",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L010",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "Coronary Angiography",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L011",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "Renal Function Test",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L012",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-10",
+        "description": "Bedside Procedure Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L013",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-12-09",
+        "description": "ADMISSION/REGISTRATION CHARGES",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-iv/1",
+            "list": "list-iv",
+            "rule": "name",
+            "matched": "admission registration"
+          }
+        ],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-09",
+        "description": "Inj. Meropenem 1 g",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-09",
+        "description": "Inj. Heparin 5000 IU",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-09",
+        "description": "Tab. Pantoprazole 40 mg",
+        "quantity": 12,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L004",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-12-10",
+        "description": "Inj. Dexamethasone 8 mg",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      }
+    ]
+  },
+  "seeded-cataract-day-care-02": {
+    "condition": {
+      "diagnosis": "Mature senile cataract, left eye",
+      "procedure": "Phacoemulsification with foldable IOL, left eye",
+      "accident": false,
+      "onset": "2024-08-11",
+      "history": "Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance."
+    },
+    "stay": [
+      {
+        "from": "2025-10-28",
+        "to": "2025-10-28",
+        "kind": "room"
+      }
+    ],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-10-28",
+        "description": "Day Care Bed Charges - Left Eye",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-10-28",
+        "description": "Biometry and A-Scan - Left Eye",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-10-28",
+        "description": "Cataract Surgery - Surgeon Fees - Left Eye",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-10-28",
+        "description": "OT Charges - Cataract - Left Eye",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-10-28",
+        "description": "Foldable IOL - Left Eye",
+        "quantity": 1,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-10-28",
+        "description": "EYE PAD",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-iii/3",
+            "list": "list-iii",
+            "rule": "name",
+            "matched": "eye pad"
+          }
+        ],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-10-28",
+        "description": "Moxifloxacin Eye Drops 5 ml",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-10-28",
+        "description": "Nepafenac Eye Drops 5 ml",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-10-28",
+        "description": "Prednisolone Acetate Eye Drops 5 ml",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      }
+    ]
+  },
+  "seeded-accident-ambulance-04": {
+    "condition": {
+      "diagnosis": "Bimalleolar fracture of the right ankle",
+      "procedure": "Open reduction and internal fixation, right ankle",
+      "accident": true,
+      "onset": "2025-03-13",
+      "history": "Twisted the right ankle falling down a flight of stairs at a railway station. Swelling and inability to stand. Brought by ambulance."
+    },
+    "stay": [
+      {
+        "from": "2025-03-13",
+        "to": "2025-03-17",
+        "kind": "room"
+      }
+    ],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Road Ambulance Charges",
+        "quantity": 1,
+        "category_candidate": {
+          "category": "road-ambulance",
+          "rule": "road-ambulance-name",
+          "clause": "C.I.1.1(v)"
+        },
+        "item_candidates": [
+          {
+            "id": "list-i/67",
+            "list": "list-i",
+            "rule": "name",
+            "matched": "ambulance"
+          }
+        ],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Emergency Room Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Room Rent - Twin Sharing",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Nursing Charges",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Patient Diet Charges",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L006",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Surgeon Fees",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L007",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Anaesthetist Fees",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L008",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Operation Theatre Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L009",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Locking Plate and Screw Set",
+        "quantity": 1,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L010",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Consultant Visit Charges",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L011",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "X-Ray of the Injured Part",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L012",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Complete Blood Count",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L013",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Coagulation Profile",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L014",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-16",
+        "description": "Bedside Procedure Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L015",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "Physiotherapy Charges",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L016",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-03-13",
+        "description": "LAUNDRY CHARGES",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [
+          {
+            "id": "list-i/11",
+            "list": "list-i",
+            "rule": "name",
+            "matched": "laundry"
+          }
+        ],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-13",
+        "description": "Tab. Pantoprazole 40 mg",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L002",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-13",
+        "description": "Inj. Ondansetron 4 mg",
+        "quantity": 5,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L003",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-14",
+        "description": "IV Fluid Dextrose Saline 500 ml",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L004",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-16",
+        "description": "Inj. Levetiracetam 500 mg",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L005",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-16",
+        "description": "Inj. Ceftriaxone 1 g",
+        "quantity": 4,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L006",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-16",
+        "description": "Inj. Human Albumin 20% 100 ml",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L007",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-03-16",
+        "description": "Tab. Isoniazid 300 mg",
+        "quantity": 11,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      }
+    ]
+  },
+  "golden-16-undated-line": {
+    "condition": {
+      "diagnosis": null,
+      "procedure": null,
+      "accident": null,
+      "onset": null,
+      "history": null
+    },
+    "stay": [
+      {
+        "from": "2026-02-09",
+        "to": "2026-02-14",
+        "kind": "room"
+      }
+    ],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2026-02-09",
+        "description": "Room Rent - Deluxe Single",
+        "quantity": 3,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2026-02-12",
+        "description": "Room Rent - Deluxe Single",
+        "quantity": 2,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "service_date": "2026-02-13",
+        "description": "Consultant Visit Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L004",
+        "bill_type": "hospital_bill",
+        "service_date": null,
+        "description": "Surgeon Fees",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L005",
+        "bill_type": "hospital_bill",
+        "service_date": "2026-02-10",
+        "description": "CT Scan Abdomen",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      }
+    ]
+  },
+  "golden-52-ambulance-tied-to-cataract": {
+    "condition": {
+      "diagnosis": null,
+      "procedure": null,
+      "accident": null,
+      "onset": null,
+      "history": null
+    },
+    "stay": [],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-09-22",
+        "description": "Cataract Surgery - Surgeon Fees - Left Eye",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-09-22",
+        "description": "Foldable IOL - Left Eye",
+        "quantity": 1,
+        "category_candidate": {
+          "category": "implants-devices",
+          "rule": "implant-words"
+        },
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L003",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-09-22",
+        "description": "Road Ambulance Charges - Left Eye",
+        "quantity": 1,
+        "category_candidate": {
+          "category": "road-ambulance",
+          "rule": "road-ambulance-name",
+          "clause": "C.I.1.1(v)"
+        },
+        "item_candidates": [
+          {
+            "id": "list-i/67",
+            "list": "list-i",
+            "rule": "name",
+            "matched": "ambulance"
+          }
+        ],
+        "treatment_candidate": {
+          "kind": "cataract",
+          "eye": "left",
+          "rule": "bill-treatment"
+        }
+      }
+    ]
+  },
+  "golden-15-no-room-charge": {
+    "condition": {
+      "diagnosis": null,
+      "procedure": null,
+      "accident": null,
+      "onset": null,
+      "history": null
+    },
+    "stay": [],
+    "lines": [
+      {
+        "label": "B1-L001",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-09-15",
+        "description": "Specialist Visit Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B1-L002",
+        "bill_type": "hospital_bill",
+        "service_date": "2025-09-15",
+        "description": "Operation Theatre Charges",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      },
+      {
+        "label": "B2-L001",
+        "bill_type": "pharmacy_bill",
+        "service_date": "2025-09-15",
+        "description": "Surgical Consumables Kit",
+        "quantity": 1,
+        "category_candidate": null,
+        "item_candidates": [],
+        "treatment_candidate": null
+      }
+    ]
+  }
+}

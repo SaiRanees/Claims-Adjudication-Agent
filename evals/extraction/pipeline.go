@@ -111,25 +111,9 @@ func PreparePackets(ctx context.Context, half string, release bool) ([]Packet, e
 		if err != nil {
 			return nil, err
 		}
-		p, err := datagen.Render(s)
+		pk, err := PrepareSpec(ctx, pdfium, s, g)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", s.ID, err)
-		}
-		pk := Packet{ID: s.ID, Group: g, Truth: p.Truth}
-		for _, f := range p.Files {
-			sum := sha256.Sum256(f.Data)
-			fileSHA := hex.EncodeToString(sum[:])
-			pages, err := documents.Prepare(ctx, pdfium, f.Data)
-			if err != nil {
-				return nil, fmt.Errorf("%s/%s: %w", s.ID, f.Name, err)
-			}
-			for _, pg := range pages {
-				pk.Pages = append(pk.Pages, jobs.PageInput{
-					ID:         documents.PageID{File: f.Name, Page: pg.Number},
-					FileSHA256: fileSHA,
-					Page:       pg,
-				})
-			}
+			return nil, err
 		}
 		out = append(out, pk)
 	}
@@ -137,6 +121,33 @@ func PreparePackets(ctx context.Context, half string, release bool) ([]Packet, e
 		return nil, fmt.Errorf("%d %s-half scenarios in the split, %d specs", len(in), half, len(out))
 	}
 	return out, nil
+}
+
+// PrepareSpec renders one spec's packet and prepares each file's pages, as the
+// worker would after the upload. PreparePackets does it for a half, and a
+// fixture, which is in no half, does it through here.
+func PrepareSpec(ctx context.Context, pdfium *documents.PDFium, s datagen.Spec, group string) (Packet, error) {
+	p, err := datagen.Render(s)
+	if err != nil {
+		return Packet{}, fmt.Errorf("%s: %w", s.ID, err)
+	}
+	pk := Packet{ID: s.ID, Group: group, Truth: p.Truth}
+	for _, f := range p.Files {
+		sum := sha256.Sum256(f.Data)
+		fileSHA := hex.EncodeToString(sum[:])
+		pages, err := documents.Prepare(ctx, pdfium, f.Data)
+		if err != nil {
+			return Packet{}, fmt.Errorf("%s/%s: %w", s.ID, f.Name, err)
+		}
+		for _, pg := range pages {
+			pk.Pages = append(pk.Pages, jobs.PageInput{
+				ID:         documents.PageID{File: f.Name, Page: pg.Number},
+				FileSHA256: fileSHA,
+				Page:       pg,
+			})
+		}
+	}
+	return pk, nil
 }
 
 // PageTypeOf is the truth's document type as a page type.

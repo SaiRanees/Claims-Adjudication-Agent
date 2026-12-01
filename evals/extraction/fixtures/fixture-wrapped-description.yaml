@@ -1,0 +1,69 @@
+# The wrapped-description fixture (week 5, session 1): one hospital bill whose
+# descriptions for L03 and L05 print over two rows. Written once by
+# "datagen fixtures". It belongs to no half of split.csv. Invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: 2025-04-01
+  period_end: 2026-03-31
+
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: 2023-04-01
+
+facts:
+  admission: 2025-09-22
+  discharge: 2025-09-24
+  segments:
+    - {from: 2025-09-22, to: 2025-09-24, kind: room}
+  differential_billing: yes
+  bill_discount_paise: 0
+  lines:
+    - {id: L01, category: room-rent, service_date: 2025-09-22, quantity: 2, unit_price_paise: 450000, amount_paise: 900000}
+    - {id: L02, category: nursing, service_date: 2025-09-22, quantity: 2, unit_price_paise: 80000, amount_paise: 160000}
+    - {id: L03, category: professional-fees, service_date: 2025-09-23, quantity: 2, unit_price_paise: 150000, amount_paise: 300000}
+    - {id: L04, category: diagnostics, service_date: 2025-09-23, quantity: 1, unit_price_paise: 350000, amount_paise: 350000}
+    - {id: L05, category: pharmacy-consumables, service_date: 2025-09-23, quantity: 10, unit_price_paise: 6500, amount_paise: 65000}
+    - {id: L06, category: pharmacy-consumables, service_date: 2025-09-23, quantity: 4, unit_price_paise: 8500, amount_paise: 34000}
+    - {id: L07, category: professional-fees, service_date: 2025-09-24, quantity: 2, unit_price_paise: 60000, amount_paise: 120000}
+    - {id: L08, category: other-hospital-charges, service_date: 2025-09-24, quantity: 3, unit_price_paise: 12000, amount_paise: 36000}
+
+insured:
+  name: Anil Verghese
+  gender: male
+  age: 52
+  policy_number: SYN-ASG-2025-900001
+  member_id: SYN-M-900001
+
+hospital:
+  name: Kestrel Valley Hospital
+  address: 7 Orchard Lane, Ward 2
+  city: Kestrelpur
+  registration: SYN-HR-9001
+
+clinical:
+  diagnosis: Acute gastroenteritis with dehydration
+  procedure: Intravenous rehydration
+  treating_doctor: Dr. Latha Menon
+
+claim_form:
+  admission_type: emergency
+  signed_on: 2025-09-28
+  claimed_amount_paise: 1965000
+
+documents:
+  - {id: B1, type: hospital-bill, layout: ledger, number: SYN-IP-900001, date: 2025-09-24, lines_per_page: 8}
+
+files:
+  - {name: hospital-bill.pdf, documents: [B1]}
+
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Twin Sharing}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Consultant Physician Review and Specialist Visiting Charges, wrap_after: 4}
+  - {line: L04, bill: B1, description: CT Scan Abdomen}
+  - {line: L05, bill: B1, description: Tab. Paracetamol Extended Release 650 mg, wrap_after: 4}
+  - {line: L06, bill: B1, description: Inj. Ceftriaxone 1 g}
+  - {line: L07, bill: B1, description: Duty Doctor Round Charges}
+  - {line: L08, bill: B1, description: Nebulisation Charges}

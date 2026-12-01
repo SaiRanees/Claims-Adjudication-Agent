@@ -79,6 +79,9 @@ func kindOf(path string, ints map[string]int64) thresholdKind {
 	if len(seg) < 3 || seg[0] != "metrics" {
 		return notThresholded
 	}
+	if seg[1] == "line_classifier" {
+		return classifierKind(seg, path, ints)
+	}
 	switch seg[1] {
 	case "packets", "classification", "lines", "layouts", "facts", "normalization":
 	default:
@@ -96,6 +99,36 @@ func kindOf(path string, ints map[string]int64) thresholdKind {
 			return floor
 		}
 	case ceilingCounts[last], slices.Contains(seg, "invented"):
+		return ceiling
+	}
+	return notThresholded
+}
+
+// classifierCeilings are the line classifier's counts that must not rise: an
+// answer invalid after its re-ask, a line the truth has no line for, an item
+// on a line the truth doesn't list, and a wrong line at confidence 90 or more.
+// What the run did (re-asks, disagreements, the code rules applied, the
+// right and wrong by confidence) describes it and isn't held.
+var classifierCeilings = map[string]bool{
+	"invalid": true, "unmatched": true, "false_items": true, "wrong_at_90_or_more": true,
+}
+
+// classifierKind holds the line classifier's section, which is
+// metrics/line_classifier/<group>/...: how many claims and lines it scored and
+// every denominator pinned, each score's numerator a floor, and the ceilings
+// above (week 5, session 1; ADR 0020).
+func classifierKind(seg []string, path string, ints map[string]int64) thresholdKind {
+	if len(seg) < 4 || slices.Contains(seg, "disagreements") || slices.Contains(seg, "right_by_confidence") || slices.Contains(seg, "wrong_by_confidence") {
+		return notThresholded
+	}
+	switch last := seg[len(seg)-1]; {
+	case last == "of", last == "claims", last == "lines":
+		return pinned
+	case last == "n":
+		if _, ok := ints[strings.TrimSuffix(path, "n")+"of"]; ok {
+			return floor
+		}
+	case classifierCeilings[last]:
 		return ceiling
 	}
 	return notThresholded
