@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "properties": {
+    "condition": {
+      "type": "object",
+      "properties": {
+        "item_id": {"type": ["string", "null"]},
+        "pre_existing": {"type": "string", "enum": ["yes", "no", "unknown"]},
+        "accident": {"type": "string", "enum": ["yes", "no", "unknown"]},
+        "confidence": {"type": "integer"}
+      },
+      "required": ["item_id", "pre_existing", "accident", "confidence"],
+      "additionalProperties": false
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {"type": "string"},
+          "category": {
+            "type": "string",
+            "enum": [
+              "room-rent",
+              "nursing",
+              "patient-diet",
+              "icu-charges",
+              "professional-fees",
+              "operation-theatre",
+              "other-hospital-charges",
+              "pharmacy-consumables",
+              "implants-devices",
+              "diagnostics",
+              "road-ambulance"
+            ]
+          },
+          "item_id": {"type": ["string", "null"]},
+          "treatment": {"type": "string", "enum": ["none", "cataract", "modern-treatment"]},
+          "eye": {"type": "string", "enum": ["none", "left", "right"]},
+          "clause_ids": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {"type": "string"}
+          },
+          "package_rate": {"type": "boolean"},
+          "review": {"type": "boolean"},
+          "confidence": {"type": "integer"}
+        },
+        "required": [
+          "label",
+          "category",
+          "item_id",
+          "treatment",
+          "eye",
+          "clause_ids",
+          "package_rate",
+          "review",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "instruction_like_text": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {"type": "string"}
+    }
+  },
+  "required": ["condition", "lines", "instruction_like_text"],
+  "additionalProperties": false
+}

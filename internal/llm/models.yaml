@@ -34,6 +34,17 @@ jobs:
     schema_version: v1
     thinking: minimal
     max_output_tokens: 4096
+  # Names what each charge line is, for the engine (week 5, session 1). The
+  # output is one short entry for each line: the dev half's longest claim has
+  # 42, and an entry is about 70 tokens, so 8192 leaves room for the claim's
+  # own answers and a longer claim.
+  line_classifier:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    prompt_version: v1
+    schema_version: v1
+    thinking: minimal
+    max_output_tokens: 8192
 
 # Other models recorded on the first ten dev-half bills beside each job's
 # own, for the eval to compare (ADR 0016's addendum). Never the worker's.
