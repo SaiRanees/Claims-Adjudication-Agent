@@ -204,6 +204,20 @@ func TestLoadWorkerConfig(t *testing.T) {
 			},
 		},
 		{
+			name: "reads the model key and the usage file, both optional",
+			vars: setVar(setVar(full, "GEMINI_API_KEY", "a-test-key"), "LLM_USAGE_FILE", "/var/lib/claims/out/llm-usage.json"),
+			want: platform.WorkerConfig{
+				DatabaseURL:  "postgres://claims_app@db:5432/claims",
+				Temporal:     platform.TemporalConfig{Address: "temporal:7233", Namespace: "claims"},
+				S3:           s3,
+				LogLevel:     slog.LevelWarn,
+				Telemetry:    platform.TelemetryConfig{ServiceName: "worker"},
+				LLMMode:      llm.ModeLive,
+				GeminiAPIKey: "a-test-key",
+				LLMUsageFile: "/var/lib/claims/out/llm-usage.json",
+			},
+		},
+		{
 			name: "needs no public S3 endpoint and defaults the log level and model mode",
 			vars: unsetVar(full, "LOG_LEVEL"),
 			want: platform.WorkerConfig{

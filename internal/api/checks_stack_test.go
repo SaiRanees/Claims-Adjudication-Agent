@@ -48,7 +48,15 @@ type stack struct {
 	deliverer *relay.Temporal
 }
 
+// newStack is a stack whose workflow ends once the checks are done (see noSteps).
 func newStack(t *testing.T) *stack {
+	t.Helper()
+	return newStackWith(t, func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier) { return noSteps{}, nil })
+}
+
+// newStackWith is newStack with the steps after the checks, and the classifier on the model queue,
+// that wire builds. A nil classifier starts no model worker.
+func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier)) *stack {
 	t.Helper()
 	a := newUploadAPI(t, api.NewRateLimiter(1000, time.Millisecond, time.Now))
 	addr := os.Getenv("TEST_TEMPORAL_ADDRESS")
@@ -74,13 +82,23 @@ func newStack(t *testing.T) *stack {
 	t.Cleanup(func() { _ = pdfium.Close() })
 	queue := "test-checks-" + uuid.NewString()
 	w := worker.New(c, queue, worker.Options{})
+	steps, classifier := wire(a, pdfium)
 	workflow.Register(w, &workflow.Activities{
 		Checker: documents.NewChecker(claims.NewStore(a.pool), a.objects, pdfium),
+		Steps:   steps,
 	})
 	if err := w.Start(); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(w.Stop)
+	if classifier != nil {
+		mw := worker.New(c, workflow.ModelTaskQueue(queue), worker.Options{})
+		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier})
+		if err := mw.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(mw.Stop)
+	}
 	return &stack{uploadAPI: a, temporal: c, deliverer: relay.NewTemporal(c, queue)}
 }
 
@@ -399,3 +417,18 @@ func accept(t *testing.T, pool *pgxpool.Pool, documentID uuid.UUID) {
 		t.Fatal(err)
 	}
 }
+
+// noSteps stands in for the steps after the checks, which this test doesn't cover: the claim
+// has no accepted file to read, so the workflow ends once every check has finished. The
+// pipeline's own acceptance test is in pipeline_stack_test.go.
+type noSteps struct{}
+
+func (noSteps) BeginValidation(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) AcceptedFiles(context.Context, uuid.UUID) ([]uuid.UUID, error) { return nil, nil }
+
+func (noSteps) PrepareFile(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+
+func (noSteps) GroupClaim(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) FailClaim(context.Context, uuid.UUID, string) error { return nil }

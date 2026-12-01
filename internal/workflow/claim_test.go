@@ -3,15 +3,19 @@ package workflow_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"go.temporal.io/sdk/activity"
 	"go.temporal.io/sdk/testsuite"
 	"go.temporal.io/sdk/worker"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
 )
 
@@ -62,6 +66,12 @@ func (c *checker) seen() (checks, rejects []string, finished int) {
 
 func newEnv(t *testing.T, c *checker) *testsuite.TestWorkflowEnvironment {
 	t.Helper()
+	return newEnvWith(t, c, &trace{files: []string{docA, docB}})
+}
+
+// newEnvWith is newEnv with the steps after the checks recorded in tr.
+func newEnvWith(t *testing.T, c *checker, tr *trace) *testsuite.TestWorkflowEnvironment {
+	t.Helper()
 	var suite testsuite.WorkflowTestSuite
 	env := suite.NewTestWorkflowEnvironment()
 	// The deadlock detector measures wall time, and its default of 1s fails the workflow
@@ -69,8 +79,77 @@ func newEnv(t *testing.T, c *checker) *testsuite.TestWorkflowEnvironment {
 	// it can under -race or alongside other test binaries. 10s still catches a real
 	// deadlock.
 	env.SetWorkerOptions(worker.Options{DeadlockDetectionTimeout: 10 * time.Second})
-	env.RegisterActivity(&workflow.Activities{Checker: c})
+	env.RegisterActivity(&workflow.Activities{Checker: c, Steps: tr})
+	env.RegisterActivity(&workflow.ModelActivities{Classifier: tr})
 	return env
+}
+
+// trace is a fake for the steps after the checks and the classifier: it records each call
+// in order, with the task queue it ran on, and fails the calls named in failures.
+type trace struct {
+	mu       sync.Mutex
+	log      []string
+	queues   map[string]string
+	files    []string
+	failures map[string]error
+	attempts map[string]int
+}
+
+func (tr *trace) rec(ctx context.Context, what string) error {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	if tr.queues == nil {
+		tr.queues, tr.attempts = map[string]string{}, map[string]int{}
+	}
+	tr.log = append(tr.log, what)
+	tr.queues[what] = activity.GetInfo(ctx).TaskQueue
+	tr.attempts[what]++
+	return tr.failures[what]
+}
+
+func (tr *trace) seen() []string {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return append([]string(nil), tr.log...)
+}
+
+func (tr *trace) tries(what string) int {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return tr.attempts[what]
+}
+
+func (tr *trace) queue(what string) string {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return tr.queues[what]
+}
+
+func (tr *trace) BeginValidation(ctx context.Context, _ uuid.UUID) error { return tr.rec(ctx, "begin") }
+
+func (tr *trace) AcceptedFiles(ctx context.Context, _ uuid.UUID) ([]uuid.UUID, error) {
+	if err := tr.rec(ctx, "files"); err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(tr.files))
+	for i, f := range tr.files {
+		ids[i] = uuid.MustParse(f)
+	}
+	return ids, nil
+}
+
+func (tr *trace) PrepareFile(ctx context.Context, _, doc uuid.UUID) error {
+	return tr.rec(ctx, "prepare "+doc.String())
+}
+
+func (tr *trace) ClassifyFile(ctx context.Context, _, doc uuid.UUID) error {
+	return tr.rec(ctx, "classify "+doc.String())
+}
+
+func (tr *trace) GroupClaim(ctx context.Context, _ uuid.UUID) error { return tr.rec(ctx, "group") }
+
+func (tr *trace) FailClaim(ctx context.Context, _ uuid.UUID, reason string) error {
+	return tr.rec(ctx, "fail "+reason)
 }
 
 func start() workflow.ClaimInput {
@@ -195,5 +274,110 @@ func TestClaimWorkflowIgnoresOtherSignals(t *testing.T) {
 
 	if !waiting {
 		t.Fatalf("a signal other than submitted finished the workflow (error %v)", env.GetWorkflowError())
+	}
+}
+
+// After the submission and every check, the claim moves to validating, the files are
+// prepared one at a time in claim order, classified on the model queue, and grouped, in that
+// order. The submitted signal arrives twice, as the relay can deliver it, and the steps run
+// once.
+func TestClaimWorkflowReadsThePacketInOrderOnce(t *testing.T) {
+	tr := &trace{files: []string{docA, docB}}
+	env := newEnvWith(t, &checker{delay: 100 * time.Millisecond}, tr)
+	env.RegisterDelayedCallback(func() {
+		env.SignalWorkflow(workflow.SignalDocumentUploaded, uploaded("e-a", docA))
+		env.SignalWorkflow(workflow.SignalDocumentUploaded, uploaded("e-b", docB))
+		env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "e-submitted"})
+		env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "e-submitted"}) // redelivered
+	}, time.Hour)
+	env.ExecuteWorkflow(workflow.ClaimWorkflow, start())
+
+	if err := env.GetWorkflowError(); err != nil || !env.IsWorkflowCompleted() {
+		t.Fatalf("completed %v, error %v", env.IsWorkflowCompleted(), err)
+	}
+	got := tr.seen()
+	if len(got) != 7 {
+		t.Fatalf("steps %q, want 7", got)
+	}
+	// The checks come first (they aren't in the trace), then each step in its place; the two
+	// classifications start together, so either may be recorded first.
+	want := []string{"begin", "files", "prepare " + docA, "prepare " + docB}
+	for i, w := range want {
+		if got[i] != w {
+			t.Errorf("step %d is %q, want %q (all: %q)", i, got[i], w, got)
+		}
+	}
+	classified := map[string]bool{got[4]: true, got[5]: true}
+	if !classified["classify "+docA] || !classified["classify "+docB] || got[6] != "group" {
+		t.Errorf("last steps %q, want both classifications and then group", got[4:])
+	}
+	// The model queue is the workflow's own queue and a suffix.
+	if q, m := tr.queue("prepare "+docA), tr.queue("classify "+docA); m != workflow.ModelTaskQueue(q) || m == q {
+		t.Errorf("classify ran on %q and prepare on %q, want the model queue %q", m, q, workflow.ModelTaskQueue(q))
+	}
+	if workflow.ModelTaskQueue(workflow.TaskQueue) != "claims-model" {
+		t.Errorf("the model queue is %q, want claims-model", workflow.ModelTaskQueue(workflow.TaskQueue))
+	}
+}
+
+// A classification that gives up because the day's limit is used fails the claim at once,
+// with that reason, and nothing later runs.
+func TestClaimWorkflowFailsTheClaimWhenClassificationCannotContinue(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		err    error
+		reason string
+		tries  int
+	}{
+		{"the day's limit", fmt.Errorf("classify: %w", llm.ErrDailyLimit), claims.FailedDailyLimit, 1},
+		{"a stall", fmt.Errorf("classify: %w", pipeline.ErrStalled), claims.FailedStalled, 1},
+		{"an error no retry fixes", fmt.Errorf("classify: %w", llm.ErrCassetteMiss), claims.FailedPermanent, 1},
+		{"retries that run out", errors.New("the object store is down"), claims.FailedRetriesExhausted, 20},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tr := &trace{files: []string{docA}, failures: map[string]error{"classify " + docA: tt.err}}
+			env := newEnvWith(t, &checker{}, tr)
+			env.RegisterDelayedCallback(func() {
+				env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "e-submitted"})
+			}, time.Hour)
+			env.ExecuteWorkflow(workflow.ClaimWorkflow, start())
+
+			if !env.IsWorkflowCompleted() || env.GetWorkflowError() == nil {
+				t.Fatalf("completed %v, error %v; want the workflow to end with an error", env.IsWorkflowCompleted(), env.GetWorkflowError())
+			}
+			got := tr.seen()
+			if last := got[len(got)-1]; last != "fail "+tt.reason {
+				t.Errorf("the last step is %q, want %q (all: %q)", last, "fail "+tt.reason, got)
+			}
+			for _, s := range got {
+				if s == "group" {
+					t.Errorf("grouping ran after a failed classification: %q", got)
+				}
+			}
+			if n := tr.tries("classify " + docA); n != tt.tries {
+				t.Errorf("classification ran %d times, want %d", n, tt.tries)
+			}
+		})
+	}
+}
+
+// A step on the claims queue that keeps failing is retried and then fails the claim too.
+func TestClaimWorkflowFailsTheClaimWhenPreparationRunsOutOfRetries(t *testing.T) {
+	tr := &trace{files: []string{docA}, failures: map[string]error{"prepare " + docA: errors.New("PDFium crashed")}}
+	env := newEnvWith(t, &checker{}, tr)
+	env.RegisterDelayedCallback(func() {
+		env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "e-submitted"})
+	}, time.Hour)
+	env.ExecuteWorkflow(workflow.ClaimWorkflow, start())
+
+	if env.GetWorkflowError() == nil {
+		t.Fatal("the workflow ended without an error")
+	}
+	if n := tr.tries("prepare " + docA); n != 20 {
+		t.Errorf("preparation ran %d times, want 20", n)
+	}
+	got := tr.seen()
+	if got[len(got)-1] != "fail "+claims.FailedRetriesExhausted {
+		t.Errorf("steps %q, want the claim failed with retries_exhausted", got)
 	}
 }

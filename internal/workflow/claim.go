@@ -7,16 +7,24 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.temporal.io/sdk/activity"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/worker"
 	sdkworkflow "go.temporal.io/sdk/workflow"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 )
 
 const (
 	// TaskQueue is the queue the claim workflow and its activities run on.
 	TaskQueue = "claims"
+	// ModelQueueSuffix is added to the workflow's own task queue to name the queue its model
+	// calls run on, so "claims" gives "claims-model" and a test's queue gets a queue of its
+	// own (ADR 0017).
+	ModelQueueSuffix = "-model"
 	// ClaimWorkflowName is the workflow type the relay starts for every new claim. It
 	// must equal claims.WorkflowType, which the API writes on the outbox row.
 	ClaimWorkflowName = "ClaimWorkflow"
@@ -25,9 +33,26 @@ const (
 	// SignalDocumentUploaded is sent when a file is uploaded and waits for its check.
 	SignalDocumentUploaded = claims.SignalDocumentUploaded
 
-	activityCheckDocument  = "CheckDocument"
-	activityRejectDocument = "RejectDocument"
+	activityCheckDocument   = "CheckDocument"
+	activityRejectDocument  = "RejectDocument"
+	activityBeginValidation = "BeginValidation"
+	activityAcceptedFiles   = "AcceptedFiles"
+	activityPrepareFile     = "PrepareFile"
+	activityClassifyFile    = "ClassifyFile"
+	activityGroupClaim      = "GroupClaim"
+	activityFailClaim       = "FailClaim"
+
+	// The application error types a step gives up with, which decide a failed claim's reason.
+	errorTypeDailyLimit = "daily_limit"
+	errorTypeStalled    = "stalled"
+	errorTypePermanent  = "permanent"
+
+	classifyHeartbeatEvery   = 15 * time.Second
+	classifyHeartbeatTimeout = 2 * time.Minute
 )
+
+// ModelTaskQueue is the queue a workflow on queue sends its model calls to.
+func ModelTaskQueue(queue string) string { return queue + ModelQueueSuffix }
 
 // How a check retries. Only infrastructure errors reach Temporal (a bad file is a
 // verdict), and they back off to a 5-minute interval for about an hour. Then the file is
@@ -36,6 +61,20 @@ const (
 	checkAttemptTimeout = 2 * time.Minute
 	checkRetryBudget    = time.Hour
 	checkMaxInterval    = 5 * time.Minute
+)
+
+// How the steps after the checks run (docs/plan/week-4.md, session 6). A step that needs no
+// model retries for about an hour (twenty tries, backing off to five minutes). A file's
+// classification waits out a rate limit or an outage inside the activity, for an hour
+// without a page finishing, so a long file that is going well is never cut off by a
+// workflow-wide timeout; Temporal's retries here are for a worker that died, found by its
+// missing heartbeats.
+const (
+	stepAttemptTimeout     = 10 * time.Minute
+	prepareAttemptTimeout  = 30 * time.Minute
+	classifyAttemptTimeout = 3 * time.Hour
+	stepMaxInterval        = 5 * time.Minute
+	stepMaxAttempts        = 20
 )
 
 // ClaimInput starts a claim's workflow: the outbox row's payload plus its event ID.
@@ -63,6 +102,17 @@ type DocumentRef struct {
 	DocumentID string `json:"documentId"`
 }
 
+// ClaimRef names a claim: an activity's input.
+type ClaimRef struct {
+	ClaimID string `json:"claimId"`
+}
+
+// FailInput is FailClaim's input: the claim and a reason code, a small enum.
+type FailInput struct {
+	ClaimID string `json:"claimId"`
+	Reason  string `json:"reason"`
+}
+
 // CheckResult is a check's outcome: the file's status and, if rejected, why. Small enums
 // only (ADR-0004).
 type CheckResult struct {
@@ -72,8 +122,15 @@ type CheckResult struct {
 
 // ClaimWorkflow is a claim's workflow, with ID claim-<claim id>. While the claim is a
 // draft it checks each uploaded file as its documentUploaded signal arrives. Once the
-// claim is submitted and every check it started has finished, it ends, for now; later
-// sessions continue with preparation, extraction and adjudication.
+// claim is submitted and every check it started has finished, it moves the claim to
+// validating and runs the steps that read the packet:
+//
+//  1. PrepareFile for each accepted file, in claim order, on the claim's queue;
+//  2. ClassifyFile for each file, on the model queue;
+//  3. GroupClaim, which splits the pages into parts.
+//
+// A step that runs out of retries moves the claim to failed, with a reason, and the
+// workflow ends with that error. Later sessions continue with extraction and adjudication.
 //
 // Submit needs no file still uploaded, and complete refuses once the claim is submitted,
 // so no upload signal follows the submission.
@@ -144,7 +201,93 @@ func ClaimWorkflow(ctx sdkworkflow.Context, in ClaimInput) error {
 	for !submitted || running > 0 {
 		sel.Select(ctx)
 	}
+	return readPacket(ctx, in.ClaimID)
+}
+
+// readPacket runs the steps after the checks, and fails the claim if one gives up.
+func readPacket(ctx sdkworkflow.Context, claimID string) error {
+	log := sdkworkflow.GetLogger(ctx)
+	retry := &temporal.RetryPolicy{
+		InitialInterval: time.Second, BackoffCoefficient: 2, MaximumInterval: stepMaxInterval,
+		MaximumAttempts: stepMaxAttempts,
+	}
+	stepCtx := sdkworkflow.WithActivityOptions(ctx, sdkworkflow.ActivityOptions{
+		StartToCloseTimeout: stepAttemptTimeout, RetryPolicy: retry,
+	})
+	prepareCtx := sdkworkflow.WithActivityOptions(ctx, sdkworkflow.ActivityOptions{
+		StartToCloseTimeout: prepareAttemptTimeout, RetryPolicy: retry,
+	})
+	// The model queue's name follows the queue this workflow runs on.
+	modelCtx := sdkworkflow.WithActivityOptions(ctx, sdkworkflow.ActivityOptions{
+		TaskQueue:           ModelTaskQueue(sdkworkflow.GetInfo(ctx).TaskQueueName),
+		StartToCloseTimeout: classifyAttemptTimeout,
+		HeartbeatTimeout:    classifyHeartbeatTimeout,
+		RetryPolicy:         retry,
+	})
+	// Recording failed is one database write: it keeps retrying until it lands.
+	failCtx := sdkworkflow.WithActivityOptions(ctx, sdkworkflow.ActivityOptions{
+		StartToCloseTimeout: 30 * time.Second,
+		RetryPolicy:         &temporal.RetryPolicy{MaximumInterval: stepMaxInterval},
+	})
+
+	ref := ClaimRef{ClaimID: claimID}
+	fail := func(step string, err error) error {
+		reason := failureReason(err)
+		log.Error("a step ran out of retries; failing the claim", "claimId", claimID, "step", step, "reason", reason, "error", err)
+		if ferr := sdkworkflow.ExecuteActivity(failCtx, activityFailClaim, FailInput{ClaimID: claimID, Reason: reason}).Get(ctx, nil); ferr != nil {
+			log.Error("recording failed failed", "claimId", claimID, "error", ferr)
+		}
+		return fmt.Errorf("%s: %w", step, err)
+	}
+
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityBeginValidation, ref).Get(ctx, nil); err != nil {
+		return fail(activityBeginValidation, err)
+	}
+	var files []string
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityAcceptedFiles, ref).Get(ctx, &files); err != nil {
+		return fail(activityAcceptedFiles, err)
+	}
+	// One file at a time and in claim order: a page that repeats an earlier one points at a
+	// page already stored.
+	for _, id := range files {
+		doc := DocumentRef{ClaimID: claimID, DocumentID: id}
+		if err := sdkworkflow.ExecuteActivity(prepareCtx, activityPrepareFile, doc).Get(ctx, nil); err != nil {
+			return fail(activityPrepareFile, err)
+		}
+	}
+	// The files go together; the model's limits pace them, not the workflow.
+	classifyCtx, cancel := sdkworkflow.WithCancel(modelCtx)
+	defer cancel()
+	futures := make([]sdkworkflow.Future, len(files))
+	for i, id := range files {
+		futures[i] = sdkworkflow.ExecuteActivity(classifyCtx, activityClassifyFile, DocumentRef{ClaimID: claimID, DocumentID: id})
+	}
+	for _, f := range futures {
+		if err := f.Get(ctx, nil); err != nil {
+			cancel()
+			return fail(activityClassifyFile, err)
+		}
+	}
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityGroupClaim, ref).Get(ctx, nil); err != nil {
+		return fail(activityGroupClaim, err)
+	}
 	return nil
+}
+
+// failureReason is the code a failed claim records for the error that ended its step.
+func failureReason(err error) string {
+	var app *temporal.ApplicationError
+	if errors.As(err, &app) {
+		switch app.Type() {
+		case errorTypeDailyLimit:
+			return claims.FailedDailyLimit
+		case errorTypeStalled:
+			return claims.FailedStalled
+		case errorTypePermanent:
+			return claims.FailedPermanent
+		}
+	}
+	return claims.FailedRetriesExhausted
 }
 
 // Checker checks files; documents.Checker provides it.
@@ -153,9 +296,30 @@ type Checker interface {
 	Reject(ctx context.Context, claimID, documentID uuid.UUID, reason claims.RejectionReason) (claims.Document, error)
 }
 
-// Activities are the claim workflow's activities. Each one is idempotent.
+// Steps are the claims queue's steps after the checks; pipeline.Pipeline provides them.
+type Steps interface {
+	BeginValidation(ctx context.Context, claimID uuid.UUID) error
+	AcceptedFiles(ctx context.Context, claimID uuid.UUID) ([]uuid.UUID, error)
+	PrepareFile(ctx context.Context, claimID, documentID uuid.UUID) error
+	GroupClaim(ctx context.Context, claimID uuid.UUID) error
+	FailClaim(ctx context.Context, claimID uuid.UUID, reason string) error
+}
+
+// Classifier classifies a file's pages with a model; pipeline.Classifier provides it.
+type Classifier interface {
+	ClassifyFile(ctx context.Context, claimID, documentID uuid.UUID) error
+}
+
+// Activities are the claim workflow's activities on the claims queue. Each one is
+// idempotent.
 type Activities struct {
 	Checker Checker
+	Steps   Steps
+}
+
+// ModelActivities are the activities that call a model, run on the model queue.
+type ModelActivities struct {
+	Classifier Classifier
 }
 
 // CheckDocument checks one uploaded file and commits its verdict (documents.Checker). A
@@ -183,11 +347,125 @@ func (a *Activities) RejectDocument(ctx context.Context, ref DocumentRef) error 
 	return permanent(err)
 }
 
+// BeginValidation moves the submitted claim to validating, with its audit event.
+func (a *Activities) BeginValidation(ctx context.Context, ref ClaimRef) error {
+	claimID, err := ref.id()
+	if err != nil {
+		return err
+	}
+	return stepError(a.Steps.BeginValidation(ctx, claimID))
+}
+
+// AcceptedFiles returns the IDs of the claim's accepted files, in claim order.
+func (a *Activities) AcceptedFiles(ctx context.Context, ref ClaimRef) ([]string, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return nil, err
+	}
+	ids, err := a.Steps.AcceptedFiles(ctx, claimID)
+	if err != nil {
+		return nil, stepError(err)
+	}
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = id.String()
+	}
+	return out, nil
+}
+
+// PrepareFile commits an accepted file's pages. A file already prepared returns at once.
+func (a *Activities) PrepareFile(ctx context.Context, ref DocumentRef) error {
+	claimID, documentID, err := ref.ids()
+	if err != nil {
+		return err
+	}
+	return stepError(a.Steps.PrepareFile(ctx, claimID, documentID))
+}
+
+// GroupClaim commits the claim's parts. A claim already grouped writes nothing.
+func (a *Activities) GroupClaim(ctx context.Context, ref ClaimRef) error {
+	claimID, err := ref.id()
+	if err != nil {
+		return err
+	}
+	return stepError(a.Steps.GroupClaim(ctx, claimID))
+}
+
+// FailClaim moves a claim whose step gave up to failed, with a reason code, and logs it
+// for an operator.
+func (a *Activities) FailClaim(ctx context.Context, in FailInput) error {
+	claimID, err := ClaimRef{ClaimID: in.ClaimID}.id()
+	if err != nil {
+		return err
+	}
+	return stepError(a.Steps.FailClaim(ctx, claimID, in.Reason))
+}
+
+// ClassifyFile classifies the pages of one file that have no stored answer. It heartbeats
+// while it works, however long a rate limit holds it, so a worker that died is found in
+// minutes.
+func (a *ModelActivities) ClassifyFile(ctx context.Context, ref DocumentRef) error {
+	claimID, documentID, err := ref.ids()
+	if err != nil {
+		return err
+	}
+	stop := heartbeats(ctx, classifyHeartbeatEvery)
+	defer stop()
+	return stepError(a.Classifier.ClassifyFile(ctx, claimID, documentID))
+}
+
+// heartbeats records a heartbeat now and then until stop is called or ctx ends.
+func heartbeats(ctx context.Context, every time.Duration) (stop func()) {
+	done := make(chan struct{})
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		t := time.NewTicker(every)
+		defer t.Stop()
+		activity.RecordHeartbeat(ctx, "classifying")
+		for {
+			select {
+			case <-t.C:
+				activity.RecordHeartbeat(ctx, "classifying")
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return func() {
+		close(done)
+		<-finished
+	}
+}
+
 // permanent stops retries for errors a retry can't fix: a file that isn't uploaded or
 // doesn't exist.
 func permanent(err error) error {
 	if errors.Is(err, claims.ErrNotUploaded) || errors.Is(err, claims.ErrDocumentNotFound) {
 		return temporal.NewNonRetryableApplicationError(err.Error(), "document", err)
+	}
+	return err
+}
+
+// stepError sorts a step's error for Temporal. The day's limit and a stall are given up on
+// at once, with their own types, as are errors a retry can't fix; anything else is returned
+// as it is and retried. The messages carry IDs, hashes and codes only (ADR-0004).
+func stepError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, llm.ErrDailyLimit):
+		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypeDailyLimit, err)
+	case errors.Is(err, pipeline.ErrStalled):
+		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypeStalled, err)
+	case errors.Is(err, claims.ErrNotAccepted), errors.Is(err, claims.ErrDocumentNotFound),
+		errors.Is(err, claims.ErrNotFound), errors.Is(err, claims.ErrBadTransition),
+		errors.Is(err, pipeline.ErrNotPrepared), errors.Is(err, pipeline.ErrNotClassified),
+		errors.Is(err, pipeline.ErrObjectChanged), errors.Is(err, documents.ErrUnreadable),
+		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported):
+		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
 	}
 	return err
 }
@@ -204,8 +482,22 @@ func (r DocumentRef) ids() (uuid.UUID, uuid.UUID, error) {
 	return claimID, documentID, nil
 }
 
-// Register registers the claim workflow and its activities on a worker.
+func (r ClaimRef) id() (uuid.UUID, error) {
+	claimID, err := uuid.Parse(r.ClaimID)
+	if err != nil {
+		return uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("claim ID %q", r.ClaimID), "input", err)
+	}
+	return claimID, nil
+}
+
+// Register registers the claim workflow and its claims-queue activities on a worker.
 func Register(r worker.Registry, activities *Activities) {
 	r.RegisterWorkflowWithOptions(ClaimWorkflow, sdkworkflow.RegisterOptions{Name: ClaimWorkflowName})
+	r.RegisterActivity(activities)
+}
+
+// RegisterModel registers the model-calling activities on the worker that polls the model
+// queue (ModelTaskQueue).
+func RegisterModel(r worker.Registry, activities *ModelActivities) {
 	r.RegisterActivity(activities)
 }

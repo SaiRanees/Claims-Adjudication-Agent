@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -46,7 +47,7 @@ var recordLinesRun = []string{
 // replay never has it.
 func evalExtraction(ctx context.Context, args []string) error {
 	if callsModel(args) {
-		if err := useModelKey(); err != nil {
+		if err := useModelKey(ctx); err != nil {
 			return err
 		}
 	}
@@ -78,7 +79,7 @@ func callsModel(args []string) bool {
 
 // recordLines runs the line-item record with the key from .env.
 func recordLines(ctx context.Context, _ []string) error {
-	if err := useModelKey(); err != nil {
+	if err := useModelKey(ctx); err != nil {
 		return err
 	}
 	return run(ctx, nil, "go", recordLinesRun...)
@@ -95,7 +96,7 @@ var recordFactsRun = []string{
 
 // recordFacts runs the claim-facts record with the key from .env.
 func recordFacts(ctx context.Context, _ []string) error {
-	if err := useModelKey(); err != nil {
+	if err := useModelKey(ctx); err != nil {
 		return err
 	}
 	return run(ctx, nil, "go", recordFactsRun...)
@@ -103,7 +104,7 @@ func recordFacts(ctx context.Context, _ []string) error {
 
 // recordPages runs the classification record with the key from .env.
 func recordPages(ctx context.Context, _ []string) error {
-	if err := useModelKey(); err != nil {
+	if err := useModelKey(ctx); err != nil {
 		return err
 	}
 	return run(ctx, nil, "go", recordPagesRun...)
@@ -111,16 +112,43 @@ func recordPages(ctx context.Context, _ []string) error {
 
 // smoke runs the live smoke tests with the key from .env.
 func smoke(ctx context.Context, _ []string) error {
-	if err := useModelKey(); err != nil {
+	if err := useModelKey(ctx); err != nil {
 		return err
 	}
 	return run(ctx, nil, "go", smokeRun...)
 }
 
+// workerContainer is the app profile's worker, which keeps the day's request
+// count in out/llm-usage.json and classifies a claim's pages.
+const workerContainer = "claims-agent-worker-1"
+
+// errWorkerRunning is a model task asked to start beside the app's worker.
+var errWorkerRunning = fmt.Errorf("the app profile's worker container (%s) is running. It and this task would each "+
+	"count the day's model requests in out/llm-usage.json and neither sees the other's, so together they can pass the "+
+	"free tier's limit. Stop it first with `docker compose --profile app stop worker`, or `go run ./cmd/dev down`", workerContainer)
+
+// runningServices is how the model tasks learn what runs; tests replace it.
+var runningServices = runningAppServices
+
+// refuseWhileWorkerRuns stops a task that calls a model from starting while the worker
+// container runs (docs/plan/week-4.md, "One quota, one count"). Without Docker nothing is
+// found running, so it never blocks a machine that has none.
+func refuseWhileWorkerRuns(ctx context.Context) error {
+	if slices.Contains(runningServices(ctx), "worker") {
+		return errWorkerRunning
+	}
+	return nil
+}
+
 // useModelKey puts the key from .env into this process's environment, so
 // the go test it starts inherits it. The key is never printed: run prints
 // only the command line. A key already in the environment is used as it is.
-func useModelKey() error {
+// It refuses while the app's worker runs, since a model task shares the
+// worker's one daily count.
+func useModelKey(ctx context.Context) error {
+	if err := refuseWhileWorkerRuns(ctx); err != nil {
+		return err
+	}
 	if os.Getenv(modelKeyVar) != "" {
 		return nil
 	}

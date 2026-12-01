@@ -1,7 +1,9 @@
-// Command worker runs the Temporal worker for the "claims" task queue. It hosts
-// ClaimWorkflow and the file checks, which read uploads from the object store, open them in
-// PDFium's sandbox and record each verdict in Postgres; extraction, the agent and the rules
-// engine join it in later sessions.
+// Command worker runs the Temporal workers for the "claims" task queue and, with a model key,
+// the "claims-model" queue. The first hosts ClaimWorkflow, the file checks (which read
+// uploads from the object store, open them in PDFium's sandbox and record each verdict in
+// Postgres) and the steps that prepare and group a packet's pages. The second runs the model
+// calls, which classify each page, within the free tier's limits. Extraction, the agent and
+// the rules engine join in later sessions.
 //
 // It reads its configuration from the environment (platform.LoadWorkerConfig). On SIGINT
 // or SIGTERM it stops polling and gives running activities stopGrace to finish.
@@ -21,12 +23,24 @@ import (
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm/gemini"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
 )
 
 // stopGrace is how long running activities get to finish after a stop signal.
 const stopGrace = 15 * time.Second
+
+// The model queue's activity limits. Two files classify at once, since the limiter's one
+// 15-a-minute budget is shared and more would only wait. Starts are held under 15 a minute
+// (0.2 a second is 12): a start isn't a model call, but nothing here should start faster
+// than the free tier could answer.
+const (
+	modelConcurrency     = 2
+	modelStartsPerSecond = 0.2
+)
 
 func main() {
 	if err := run(); err != nil {
@@ -79,18 +93,75 @@ func run() error {
 	}
 	defer tc.Close()
 
+	store := claims.NewStore(pool)
 	w := worker.New(tc, workflow.TaskQueue, worker.Options{WorkerStopTimeout: stopGrace})
 	workflow.Register(w, &workflow.Activities{
-		Checker: documents.NewChecker(claims.NewStore(pool), objects, pdfium),
+		Checker: documents.NewChecker(store, objects, pdfium),
+		Steps:   &pipeline.Pipeline{Store: store, Objects: objects, PDFium: pdfium, Log: log},
 	})
 	if err := w.Start(); err != nil {
 		return fmt.Errorf("starting the worker: %w", err)
 	}
 	log.Info("worker running", "temporalNamespace", cfg.Temporal.Namespace, "taskQueue", workflow.TaskQueue)
 
+	// The model queue has a worker of its own: its activities wait on the model's limits, and
+	// a long classification must not hold up the claims queue. Without a key it isn't polled.
+	var mw worker.Worker
+	if cfg.GeminiAPIKey == "" {
+		log.Warn("GEMINI_API_KEY isn't set: the model queue isn't polled, so claims wait at classification",
+			"taskQueue", workflow.ModelTaskQueue(workflow.TaskQueue))
+	} else {
+		classifier, err := newClassifier(ctx, cfg, store, objects)
+		if err != nil {
+			return err
+		}
+		mw = worker.New(tc, workflow.ModelTaskQueue(workflow.TaskQueue), worker.Options{
+			WorkerStopTimeout: stopGrace,
+			// Few at a time, and starts held under the free tier's 15 requests a minute. The
+			// starts are per activity, not per model call, so the limiter is what paces calls.
+			MaxConcurrentActivityExecutionSize: modelConcurrency,
+			TaskQueueActivitiesPerSecond:       modelStartsPerSecond,
+		})
+		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier})
+		if err := mw.Start(); err != nil {
+			w.Stop()
+			return fmt.Errorf("starting the model worker: %w", err)
+		}
+		log.Info("model worker running", "taskQueue", workflow.ModelTaskQueue(workflow.TaskQueue))
+	}
+
 	<-ctx.Done()
 	log.Info("shutting down")
+	if mw != nil {
+		mw.Stop()
+	}
 	w.Stop()
 	log.Info("stopped")
 	return nil
+}
+
+// newClassifier builds the live model client (ADR 0014: the worker never replays or records)
+// and the classifier on it. The limiter keeps the day's count in the usage file the dev tool's
+// record runs also use.
+func newClassifier(ctx context.Context, cfg platform.WorkerConfig, store *claims.Store, objects *documents.Objects) (*pipeline.Classifier, error) {
+	if err := llm.RequireLive(cfg.LLMMode); err != nil {
+		return nil, err
+	}
+	models, err := llm.DefaultConfig()
+	if err != nil {
+		return nil, err
+	}
+	provider, err := gemini.New(ctx, cfg.GeminiAPIKey, gemini.Options{})
+	if err != nil {
+		return nil, err
+	}
+	limiter, err := llm.NewLimiter(models.Limits(), cfg.LLMUsageFile)
+	if err != nil {
+		return nil, err
+	}
+	client, err := llm.NewClient(llm.Options{Mode: llm.ModeLive, Provider: provider, Limiter: limiter, Config: models})
+	if err != nil {
+		return nil, err
+	}
+	return &pipeline.Classifier{Store: store, Objects: objects, Config: models, Model: client}, nil
 }
