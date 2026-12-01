@@ -16,6 +16,7 @@ import (
 	"go.temporal.io/sdk/converter"
 	"go.temporal.io/sdk/worker"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/relay"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
@@ -156,3 +157,19 @@ func (noSteps) PrepareFile(context.Context, uuid.UUID, uuid.UUID) error { return
 func (noSteps) GroupClaim(context.Context, uuid.UUID) error { return nil }
 
 func (noSteps) FailClaim(context.Context, uuid.UUID, string) error { return nil }
+
+func (noSteps) BeginExtraction(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) ExtractionParts(context.Context, uuid.UUID) ([]pipeline.ExtractionPart, error) {
+	return nil, nil
+}
+
+func (noSteps) BeginAdjudication(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) NormalizeClaim(context.Context, uuid.UUID) (pipeline.NormalizeSummary, error) {
+	return pipeline.NormalizeSummary{}, nil
+}
+
+func (noSteps) CheckPacket(context.Context, uuid.UUID) (pipeline.PacketSummary, error) {
+	return pipeline.PacketSummary{}, nil
+}

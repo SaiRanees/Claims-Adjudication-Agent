@@ -115,7 +115,7 @@ func FactsRequest(ctx context.Context, cfg llm.Config, in FactsInput, notes ...s
 // wrapping ErrExtractionFailed. Any other error is the client's (a cassette
 // miss, a rate limit). The result comes back with every attempt, even with
 // an error.
-func ExtractFacts(ctx context.Context, client *llm.Client, cfg llm.Config, in FactsInput) (ExtractedFacts, error) {
+func ExtractFacts(ctx context.Context, client Caller, cfg llm.Config, in FactsInput) (ExtractedFacts, error) {
 	if err := in.check(); err != nil {
 		return ExtractedFacts{}, err
 	}

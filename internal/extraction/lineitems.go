@@ -206,7 +206,7 @@ type RangeAnswer struct {
 
 // extractor carries one bill's extraction and every attempt it makes.
 type extractor struct {
-	client   *llm.Client
+	client   Caller
 	cfg      llm.Config
 	in       BillInput
 	attempts []Attempt
@@ -308,7 +308,7 @@ func (x *extractor) extractAll(ctx context.Context, kind AttemptKind, notes []st
 // The bill comes back with every attempt even with an error. An error
 // wrapping ErrExtractionFailed is the step failing; any other is the
 // client's (a cassette miss, a rate limit) and leaves the bill unfinished.
-func ExtractBill(ctx context.Context, client *llm.Client, cfg llm.Config, in BillInput) (ExtractedBill, error) {
+func ExtractBill(ctx context.Context, client Caller, cfg llm.Config, in BillInput) (ExtractedBill, error) {
 	if err := in.check(); err != nil {
 		return ExtractedBill{}, err
 	}

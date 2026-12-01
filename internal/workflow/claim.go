@@ -42,6 +42,14 @@ const (
 	activityGroupClaim      = "GroupClaim"
 	activityFailClaim       = "FailClaim"
 
+	activityBeginExtraction   = "BeginExtraction"
+	activityExtractionParts   = "ExtractionParts"
+	activityExtractBill       = "ExtractBill"
+	activityExtractFacts      = "ExtractFacts"
+	activityBeginAdjudication = "BeginAdjudication"
+	activityNormalizeClaim    = "NormalizeClaim"
+	activityCheckPacket       = "CheckPacket"
+
 	// The application error types a step gives up with, which decide a failed claim's reason.
 	errorTypeDailyLimit = "daily_limit"
 	errorTypeStalled    = "stalled"
@@ -112,6 +120,15 @@ type DocumentRef struct {
 // ClaimRef names a claim: an activity's input.
 type ClaimRef struct {
 	ClaimID string `json:"claimId"`
+}
+
+// PartRef names one part of a claim that a model step reads: its IDs and whether it is a bill
+// or a discharge summary (pipeline.PartKindBill or PartKindFacts). IDs and a small enum only
+// (ADR-0004).
+type PartRef struct {
+	ClaimID string `json:"claimId"`
+	PartID  string `json:"partId"`
+	Kind    string `json:"kind"`
 }
 
 // FailInput is FailClaim's input: the claim and a reason code, a small enum.
@@ -278,6 +295,52 @@ func readPacket(ctx sdkworkflow.Context, claimID string) error {
 	if err := sdkworkflow.ExecuteActivity(stepCtx, activityGroupClaim, ref).Get(ctx, nil); err != nil {
 		return fail(activityGroupClaim, err)
 	}
+
+	// Extraction: each bill and each discharge summary is read once, on the model queue, and
+	// commits its own rows. A part whose extraction fails after its re-ask isn't an error:
+	// the step records it and succeeds, and the claim goes on without the part, carrying it
+	// to routing (week 5). Only infrastructure that runs out of retries fails the claim.
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityBeginExtraction, ref).Get(ctx, nil); err != nil {
+		return fail(activityBeginExtraction, err)
+	}
+	var parts []PartRef
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityExtractionParts, ref).Get(ctx, &parts); err != nil {
+		return fail(activityExtractionParts, err)
+	}
+	extractCtx, cancelExtract := sdkworkflow.WithCancel(modelCtx)
+	defer cancelExtract()
+	extractions := make([]sdkworkflow.Future, len(parts))
+	names := make([]string, len(parts))
+	for i, p := range parts {
+		names[i] = activityExtractBill
+		if p.Kind == pipeline.PartKindFacts {
+			names[i] = activityExtractFacts
+		}
+		extractions[i] = sdkworkflow.ExecuteActivity(extractCtx, names[i], p)
+	}
+	for i, f := range extractions {
+		if err := f.Get(ctx, nil); err != nil {
+			cancelExtract()
+			return fail(names[i], err)
+		}
+	}
+
+	// Normalisation and the checklist: the claim moves to adjudicating, the draft is read from
+	// the stored rows, and the packet is checked with the context the draft derives. Week 4's
+	// workflow ends here.
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityBeginAdjudication, ref).Get(ctx, nil); err != nil {
+		return fail(activityBeginAdjudication, err)
+	}
+	var normalized pipeline.NormalizeSummary
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityNormalizeClaim, ref).Get(ctx, &normalized); err != nil {
+		return fail(activityNormalizeClaim, err)
+	}
+	log.Info("the claim's facts are normalised", "claimId", claimID, "lines", normalized.Lines, "flags", normalized.Flags)
+	var packet pipeline.PacketSummary
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityCheckPacket, ref).Get(ctx, &packet); err != nil {
+		return fail(activityCheckPacket, err)
+	}
+	log.Info("the packet is checked", "claimId", claimID, "missing", packet.Missing)
 	return nil
 }
 
@@ -310,11 +373,22 @@ type Steps interface {
 	PrepareFile(ctx context.Context, claimID, documentID uuid.UUID) error
 	GroupClaim(ctx context.Context, claimID uuid.UUID) error
 	FailClaim(ctx context.Context, claimID uuid.UUID, reason string) error
+	BeginExtraction(ctx context.Context, claimID uuid.UUID) error
+	ExtractionParts(ctx context.Context, claimID uuid.UUID) ([]pipeline.ExtractionPart, error)
+	BeginAdjudication(ctx context.Context, claimID uuid.UUID) error
+	NormalizeClaim(ctx context.Context, claimID uuid.UUID) (pipeline.NormalizeSummary, error)
+	CheckPacket(ctx context.Context, claimID uuid.UUID) (pipeline.PacketSummary, error)
 }
 
 // Classifier classifies a file's pages with a model; pipeline.Classifier provides it.
 type Classifier interface {
 	ClassifyFile(ctx context.Context, claimID, documentID uuid.UUID) error
+}
+
+// Extractor reads a part with a model; pipeline.Extractor provides it.
+type Extractor interface {
+	ExtractBill(ctx context.Context, claimID, partID uuid.UUID) error
+	ExtractFacts(ctx context.Context, claimID, partID uuid.UUID) error
 }
 
 // Activities are the claim workflow's activities on the claims queue. Each one is
@@ -327,6 +401,7 @@ type Activities struct {
 // ModelActivities are the activities that call a model, run on the model queue.
 type ModelActivities struct {
 	Classifier Classifier
+	Extractor  Extractor
 }
 
 // CheckDocument checks one uploaded file and commits its verdict (documents.Checker). A
@@ -408,6 +483,63 @@ func (a *Activities) FailClaim(ctx context.Context, in FailInput) error {
 	return stepError(a.Steps.FailClaim(ctx, claimID, in.Reason))
 }
 
+// BeginExtraction moves the grouped claim to extracting, with its audit event.
+func (a *Activities) BeginExtraction(ctx context.Context, ref ClaimRef) error {
+	claimID, err := ref.id()
+	if err != nil {
+		return err
+	}
+	return stepError(a.Steps.BeginExtraction(ctx, claimID))
+}
+
+// ExtractionParts lists the parts a model reads, in claim order.
+func (a *Activities) ExtractionParts(ctx context.Context, ref ClaimRef) ([]PartRef, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return nil, err
+	}
+	parts, err := a.Steps.ExtractionParts(ctx, claimID)
+	if err != nil {
+		return nil, stepError(err)
+	}
+	out := make([]PartRef, len(parts))
+	for i, p := range parts {
+		out[i] = PartRef{ClaimID: ref.ClaimID, PartID: p.ID.String(), Kind: p.Kind}
+	}
+	return out, nil
+}
+
+// BeginAdjudication moves the extracted claim to adjudicating, with its audit event.
+func (a *Activities) BeginAdjudication(ctx context.Context, ref ClaimRef) error {
+	claimID, err := ref.id()
+	if err != nil {
+		return err
+	}
+	return stepError(a.Steps.BeginAdjudication(ctx, claimID))
+}
+
+// NormalizeClaim reads the stored extractions into the draft of the engine's facts and
+// returns how many lines it has and the flag codes it carries, nothing else (ADR-0004).
+func (a *Activities) NormalizeClaim(ctx context.Context, ref ClaimRef) (pipeline.NormalizeSummary, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return pipeline.NormalizeSummary{}, err
+	}
+	s, err := a.Steps.NormalizeClaim(ctx, claimID)
+	return s, stepError(err)
+}
+
+// CheckPacket runs the packet checklist and records the missing types in the audit chain,
+// once.
+func (a *Activities) CheckPacket(ctx context.Context, ref ClaimRef) (pipeline.PacketSummary, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return pipeline.PacketSummary{}, err
+	}
+	s, err := a.Steps.CheckPacket(ctx, claimID)
+	return s, stepError(err)
+}
+
 // ClassifyFile classifies the pages of one file that have no stored answer. It heartbeats
 // while it works, however long a rate limit holds it, so a worker that died is found in
 // minutes.
@@ -421,6 +553,29 @@ func (a *ModelActivities) ClassifyFile(ctx context.Context, ref DocumentRef) err
 	return stepError(a.Classifier.ClassifyFile(ctx, claimID, documentID))
 }
 
+// ExtractBill extracts one bill part's line items. It heartbeats as ClassifyFile does, since it
+// waits out the same limits: the model queue's heartbeat timeout covers every model step.
+func (a *ModelActivities) ExtractBill(ctx context.Context, ref PartRef) error {
+	claimID, partID, err := ref.ids()
+	if err != nil {
+		return err
+	}
+	stop := heartbeats(ctx, modelHeartbeatEvery)
+	defer stop()
+	return stepError(a.Extractor.ExtractBill(ctx, claimID, partID))
+}
+
+// ExtractFacts reads one discharge-summary part.
+func (a *ModelActivities) ExtractFacts(ctx context.Context, ref PartRef) error {
+	claimID, partID, err := ref.ids()
+	if err != nil {
+		return err
+	}
+	stop := heartbeats(ctx, modelHeartbeatEvery)
+	defer stop()
+	return stepError(a.Extractor.ExtractFacts(ctx, claimID, partID))
+}
+
 // heartbeats records a heartbeat now and then until stop is called or ctx ends.
 func heartbeats(ctx context.Context, every time.Duration) (stop func()) {
 	done := make(chan struct{})
@@ -429,11 +584,11 @@ func heartbeats(ctx context.Context, every time.Duration) (stop func()) {
 		defer close(finished)
 		t := time.NewTicker(every)
 		defer t.Stop()
-		activity.RecordHeartbeat(ctx, "classifying")
+		activity.RecordHeartbeat(ctx, "model step")
 		for {
 			select {
 			case <-t.C:
-				activity.RecordHeartbeat(ctx, "classifying")
+				activity.RecordHeartbeat(ctx, "model step")
 			case <-done:
 				return
 			case <-ctx.Done():
@@ -471,6 +626,7 @@ func stepError(err error) error {
 		errors.Is(err, claims.ErrNotFound), errors.Is(err, claims.ErrBadTransition),
 		errors.Is(err, pipeline.ErrNotPrepared), errors.Is(err, pipeline.ErrNotClassified),
 		errors.Is(err, pipeline.ErrObjectChanged), errors.Is(err, documents.ErrUnreadable),
+		errors.Is(err, pipeline.ErrNotAPart), errors.Is(err, pipeline.ErrNotStored),
 		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported):
 		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
 	}
@@ -487,6 +643,18 @@ func (r DocumentRef) ids() (uuid.UUID, uuid.UUID, error) {
 		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("document ID %q", r.DocumentID), "input", err)
 	}
 	return claimID, documentID, nil
+}
+
+func (r PartRef) ids() (uuid.UUID, uuid.UUID, error) {
+	claimID, err := uuid.Parse(r.ClaimID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("claim ID %q", r.ClaimID), "input", err)
+	}
+	partID, err := uuid.Parse(r.PartID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("part ID %q", r.PartID), "input", err)
+	}
+	return claimID, partID, nil
 }
 
 func (r ClaimRef) id() (uuid.UUID, error) {

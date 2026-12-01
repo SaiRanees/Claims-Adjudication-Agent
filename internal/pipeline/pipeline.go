@@ -18,6 +18,7 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
 // Objects is the part of the object store the steps use.
@@ -32,6 +33,10 @@ type Pipeline struct {
 	Store   *claims.Store
 	Objects Objects
 	PDFium  *documents.PDFium
+	// Config names each job's model, prompt and schema. The normalisation steps rebuild the
+	// extraction requests from it to find their stored responses; it is zero for a Pipeline
+	// that only prepares and groups.
+	Config llm.Config
 	// Log receives the operator's note when a claim fails. Nil means slog's default.
 	Log *slog.Logger
 }
@@ -154,43 +159,9 @@ func (p *Pipeline) PrepareFile(ctx context.Context, claimID, documentID uuid.UUI
 // commits document_parts. A claim already grouped returns at once. Every page needs its
 // stored classification.
 func (p *Pipeline) GroupClaim(ctx context.Context, claimID uuid.UUID) error {
-	docs, err := p.Store.AcceptedDocuments(ctx, claimID)
+	pages, err := p.classifiedPages(ctx, claimID)
 	if err != nil {
 		return err
-	}
-	var pages []jobs.ClassifiedPage
-	for _, doc := range docs {
-		rows, err := p.Store.Pages(ctx, claimID, doc.ID)
-		if err != nil {
-			return err
-		}
-		if len(rows) == 0 {
-			return fmt.Errorf("file %s: %w", doc.ID, ErrNotPrepared)
-		}
-		answers, err := p.Store.Extractions(ctx, claimID, doc.ID, jobs.JobPageClassification)
-		if err != nil {
-			return err
-		}
-		// The rows come by first page and then oldest first, so a later answer for a page
-		// (a changed prompt or model) is the one that counts.
-		byPage := map[int]claims.ExtractionRow{}
-		for _, a := range answers {
-			byPage[a.FirstPage] = a
-		}
-		for _, row := range rows {
-			a, ok := byPage[row.PageNumber]
-			if !ok {
-				return fmt.Errorf("file %s page %d: %w", doc.ID, row.PageNumber, ErrNotClassified)
-			}
-			c, err := classifiedFromStored(pageInput(doc, row), a)
-			if err != nil {
-				return err
-			}
-			if row.RepeatsDocumentID != nil && row.RepeatsPage != nil {
-				c.RepeatOf = &documents.PageID{File: row.RepeatsDocumentID.String(), Page: *row.RepeatsPage}
-			}
-			pages = append(pages, c)
-		}
 	}
 	parts, err := jobs.Group(pages)
 	if err != nil {
@@ -217,6 +188,51 @@ func (p *Pipeline) GroupClaim(ctx context.Context, claimID uuid.UUID) error {
 	}
 	_, err = p.Store.SaveParts(ctx, claimID, rows)
 	return err
+}
+
+// classifiedPages reads every page of the claim's accepted files, in claim order, as the eval
+// has it after classification: each page's stored answer (a failed one as type other) and the
+// earlier page it repeats. Every page needs its stored classification.
+func (p *Pipeline) classifiedPages(ctx context.Context, claimID uuid.UUID) ([]jobs.ClassifiedPage, error) {
+	docs, err := p.Store.AcceptedDocuments(ctx, claimID)
+	if err != nil {
+		return nil, err
+	}
+	var pages []jobs.ClassifiedPage
+	for _, doc := range docs {
+		rows, err := p.Store.Pages(ctx, claimID, doc.ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(rows) == 0 {
+			return nil, fmt.Errorf("file %s: %w", doc.ID, ErrNotPrepared)
+		}
+		answers, err := p.Store.Extractions(ctx, claimID, doc.ID, jobs.JobPageClassification)
+		if err != nil {
+			return nil, err
+		}
+		// The rows come by first page and then oldest first, so a later answer for a page
+		// (a changed prompt or model) is the one that counts.
+		byPage := map[int]claims.ExtractionRow{}
+		for _, a := range answers {
+			byPage[a.FirstPage] = a
+		}
+		for _, row := range rows {
+			a, ok := byPage[row.PageNumber]
+			if !ok {
+				return nil, fmt.Errorf("file %s page %d: %w", doc.ID, row.PageNumber, ErrNotClassified)
+			}
+			c, err := classifiedFromStored(pageInput(doc, row), a)
+			if err != nil {
+				return nil, err
+			}
+			if row.RepeatsDocumentID != nil && row.RepeatsPage != nil {
+				c.RepeatOf = &documents.PageID{File: row.RepeatsDocumentID.String(), Page: *row.RepeatsPage}
+			}
+			pages = append(pages, c)
+		}
+	}
+	return pages, nil
 }
 
 // maxDocumentNumber is document_parts.document_number's length limit.
