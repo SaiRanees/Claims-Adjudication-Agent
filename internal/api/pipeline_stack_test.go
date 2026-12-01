@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	evalext "github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
@@ -364,6 +366,61 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		t.Errorf("stored attempts\n got %q\nwant %q", gotAttempts, wantExtract.attempts)
 	}
 
+	// Each stored row decodes to what the eval decodes. An answer that decoded is stored as the
+	// job's own type, equal to the committed cassette's output decoded the same way (the
+	// cassette is the eval's raw answer, which nothing here wrote), and a row that built a
+	// result carries the checks the eval computes for it.
+	// The rows are read in full before any is checked, so a failed check can't leave a query
+	// holding a connection and hang the pool's close.
+	stored, err := s.pool.Query(ctx, `
+		SELECT job, encode(request_hash, 'hex'), checks->>'outcome', checks->>'used', output, checks->'assembled'
+		FROM extractions WHERE claim_id = $1 AND job IN ('line_items', 'claim_facts')`, claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type storedRow struct {
+		job, hash, outcome, used string
+		output, assembled        []byte
+	}
+	storedRows, err := pgx.CollectRows(stored, func(row pgx.CollectableRow) (storedRow, error) {
+		var r storedRow
+		err := row.Scan(&r.job, &r.hash, &r.outcome, &r.used, &r.output, &r.assembled)
+		return r, err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decodedRows, usedRows := 0, 0
+	for _, r := range storedRows {
+		if r.outcome == "ok" {
+			raw, err := os.ReadFile(filepath.Join("../../evals/extraction/cassettes", r.job, r.hash+".json"))
+			if err != nil {
+				t.Fatalf("the eval's cassette for %s %s: %v", r.job, r.hash, err)
+			}
+			var cassette struct {
+				Output string `json:"output"`
+			}
+			if err := json.Unmarshal(raw, &cassette); err != nil {
+				t.Fatal(err)
+			}
+			want, got := roundTripAs(t, r.job, []byte(cassette.Output)), roundTripAs(t, r.job, r.output)
+			if got != want || len(got) < 100 {
+				t.Errorf("%s %s: the stored output decodes to\n %s\nwant the cassette's\n %s", r.job, r.hash, got, want)
+			}
+			decodedRows++
+		}
+		if r.used == "true" {
+			if want, got := wantExtract.assembled[r.hash], roundTripAssembled(t, r.job, r.assembled); got != want {
+				t.Errorf("%s %s: the stored checks are\n %s\nwant the eval's\n %s", r.job, r.hash, got, want)
+			}
+			usedRows++
+		}
+	}
+	if decodedRows != wantExtract.ok || decodedRows == 0 || usedRows < 3 {
+		t.Errorf("%d decoded rows (want %d) and %d rows that built a result (want at least 3: two bills and a summary)",
+			decodedRows, wantExtract.ok, usedRows)
+	}
+
 	// The draft recomputed from the stored rows is the eval's, line for line (a file is named
 	// by its ID here and by its name there), and so is the checklist's result.
 	names := map[string]string{}
@@ -401,8 +458,54 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 type evalExtracted struct {
 	hashes   []string // every extraction request's hash
 	attempts []string // "hash kind pages outcome", one for each request
-	draft    evalext.PacketDraft
-	missing  []string
+	// assembled maps each request's hash to the checks of the bill or summary it was made for,
+	// as JSON: what a row that built that result stores.
+	assembled map[string]string
+	ok        int // the requests whose answer decoded
+	draft     evalext.PacketDraft
+	missing   []string
+}
+
+// roundTripAs decodes an extraction's JSON into the job's own type and encodes it again, so two
+// encodings of the same answer compare equal whatever order a store keeps the keys in.
+func roundTripAs(t *testing.T, job string, b []byte) string {
+	t.Helper()
+	var v any = &jobs.ClaimFacts{}
+	if job == jobs.JobLineItems {
+		v = &jobs.LineItems{}
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		t.Fatalf("decoding a %s answer: %v", job, err)
+	}
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}
+
+// assembledChecks is what a bill's rows keep of its checks, and a summary's rows keep of its
+// checks and flags.
+type assembledChecks struct {
+	Checks []jobs.Check `json:"checks"`
+	Flags  []string     `json:"flags,omitempty"`
+}
+
+// roundTripAssembled reads a row's stored checks as the fields the eval's result has.
+func roundTripAssembled(t *testing.T, job string, b []byte) string {
+	t.Helper()
+	if len(b) == 0 || string(b) == "null" {
+		return "(no checks stored)"
+	}
+	var a assembledChecks
+	if err := json.Unmarshal(b, &a); err != nil {
+		t.Fatalf("decoding the stored checks of a %s row: %v", job, err)
+	}
+	out, err := json.Marshal(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
 }
 
 func evalExtraction(t *testing.T, replay *llm.Client, cfg llm.Config, spec datagen.Spec, c evalext.ClassifiedPacket) evalExtracted {
@@ -428,22 +531,30 @@ func evalExtraction(t *testing.T, replay *llm.Client, cfg llm.Config, spec datag
 		t.Fatalf("the eval's own replay of %s's extraction: %d misses or failures, %d bills, %d summaries; record it first",
 			spec.ID, n, len(billRun.Results), len(factsRun.Results))
 	}
-	var out evalExtracted
+	out := evalExtracted{assembled: map[string]string{}}
 	var gotBills []jobs.ExtractedBill
 	var gotFacts []jobs.ExtractedFacts
-	note := func(attempts []jobs.Attempt) {
+	note := func(attempts []jobs.Attempt, checks assembledChecks) {
+		want, err := json.Marshal(checks)
+		if err != nil {
+			t.Fatal(err)
+		}
 		for _, a := range attempts {
 			out.hashes = append(out.hashes, a.Hash)
 			out.attempts = append(out.attempts, fmt.Sprintf("%s %s %d-%d %s", a.Hash, a.Kind, a.First, a.Last, a.Outcome))
+			out.assembled[a.Hash] = string(want)
+			if a.Outcome == "ok" {
+				out.ok++
+			}
 		}
 	}
 	for _, r := range billRun.Results {
 		gotBills = append(gotBills, r.Got)
-		note(r.Got.Attempts)
+		note(r.Got.Attempts, assembledChecks{Checks: r.Got.Checks})
 	}
 	for _, r := range factsRun.Results {
 		gotFacts = append(gotFacts, r.Got)
-		note(r.Got.Attempts)
+		note(r.Got.Attempts, assembledChecks{Checks: r.Got.Checks, Flags: r.Got.Flags})
 	}
 	register, err := evalext.RegisterOf([]datagen.Spec{spec})
 	if err != nil {
