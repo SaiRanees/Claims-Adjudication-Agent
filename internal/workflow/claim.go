@@ -46,9 +46,16 @@ const (
 	errorTypeDailyLimit = "daily_limit"
 	errorTypeStalled    = "stalled"
 	errorTypePermanent  = "permanent"
+)
 
-	classifyHeartbeatEvery   = 15 * time.Second
-	classifyHeartbeatTimeout = 2 * time.Minute
+// How often a model step tells Temporal it is alive, and how long Temporal waits for that before
+// it gives the step to another worker. A step waits out a rate limit or an outage for up to an
+// hour inside its activity, so it heartbeats from a goroutine of its own, whatever it is
+// waiting for. They are variables only so a test can shorten them (export_test.go); nothing
+// else changes them.
+var (
+	modelHeartbeatEvery   = 15 * time.Second
+	modelHeartbeatTimeout = 2 * time.Minute
 )
 
 // ModelTaskQueue is the queue a workflow on queue sends its model calls to.
@@ -221,7 +228,7 @@ func readPacket(ctx sdkworkflow.Context, claimID string) error {
 	modelCtx := sdkworkflow.WithActivityOptions(ctx, sdkworkflow.ActivityOptions{
 		TaskQueue:           ModelTaskQueue(sdkworkflow.GetInfo(ctx).TaskQueueName),
 		StartToCloseTimeout: classifyAttemptTimeout,
-		HeartbeatTimeout:    classifyHeartbeatTimeout,
+		HeartbeatTimeout:    modelHeartbeatTimeout,
 		RetryPolicy:         retry,
 	})
 	// Recording failed is one database write: it keeps retrying until it lands.
@@ -409,7 +416,7 @@ func (a *ModelActivities) ClassifyFile(ctx context.Context, ref DocumentRef) err
 	if err != nil {
 		return err
 	}
-	stop := heartbeats(ctx, classifyHeartbeatEvery)
+	stop := heartbeats(ctx, modelHeartbeatEvery)
 	defer stop()
 	return stepError(a.Classifier.ClassifyFile(ctx, claimID, documentID))
 }
