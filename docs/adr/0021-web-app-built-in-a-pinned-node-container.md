@@ -1,7 +1,7 @@
 # 0021. Build and serve the web app from a pinned Node container through the dev tool, with the stack architecture.md names, kept minimal
 
-- Status: Proposed
-- Date: 2026-11-29
+- Status: Accepted
+- Date: 2026-12-01
 
 ## Context
 
