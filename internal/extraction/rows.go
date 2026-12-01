@@ -77,19 +77,85 @@ func pageRows(spans []documents.TextSpan) []string {
 // onRow reports whether some row holds the description and, outside the
 // description's own text, a number equal to paise. A description's digits (a
 // strength, a size) therefore can't stand in for the amount.
+//
+// A description that is on no row whole may be one printed over two (week 5,
+// session 1: a real bill wraps a long description under its column). It
+// counts as found only by onTwoRows' narrow rule, and a description that is
+// whole on any row never takes that road: if its amount isn't on that row, it
+// isn't on its row, however many rows follow.
 func onRow(rows []string, description string, paise int64) bool {
 	desc := foldSpace(description)
 	if desc == "" {
 		return false
 	}
+	whole := false
 	for _, r := range rows {
 		i := strings.Index(r, desc)
 		if i < 0 {
 			continue
 		}
+		whole = true
 		if PageNumbers(r[:i] + " " + r[i+len(desc):])[paise] {
 			return true
 		}
 	}
+	return !whole && onTwoRows(rows, desc, paise)
+}
+
+// onTwoRows is the rule for a wrapped description, and desc is folded and on
+// no single row. Some word boundary cuts it into a first part and a rest such
+// that row i holds the first part and row i+1 starts with the rest, each on
+// whole words. The amount may then be a number on either of those two rows,
+// outside the description's own text: the first part is cut out of row i, and
+// the rest off the front of row i+1. So the digits of a strength that the
+// description wraps in front of (650 in "Tab. Paracetamol / 650 mg") can't stand
+// in for an amount either.
+//
+// Rows are in the order pageRows gives them, top of the page first, which is
+// how PDFium reports a page whose y axis points up, as the generated bills and
+// ordinary PDFs do. On a page whose axis runs the other way the rows come
+// bottom first, no wrapped description is found, and its lines are flagged for
+// a person, which is the safe way to fail.
+//
+// What the rule doesn't catch: two adjacent lines' descriptions merged into
+// one, when the second line's row starts with its description (the compact
+// layout). Row grounding can't tell that from a continuation, and the bill's
+// gross check, which then finds a line missing, does.
+func onTwoRows(rows []string, desc string, paise int64) bool {
+	words := strings.Fields(desc)
+	for i := 0; i+1 < len(rows); i++ {
+		for k := 1; k < len(words); k++ {
+			first, rest := strings.Join(words[:k], " "), strings.Join(words[k:], " ")
+			at := indexWords(rows[i], first)
+			if at < 0 || !startsWithWords(rows[i+1], rest) {
+				continue
+			}
+			if PageNumbers(rows[i][:at] + " " + rows[i][at+len(first):] + " " + rows[i+1][len(rest):])[paise] {
+				return true
+			}
+		}
+	}
 	return false
+}
+
+// indexWords is strings.Index for text made of whole words: the match must
+// start and end at a space or an end of the row. It returns -1 for none.
+func indexWords(row, words string) int {
+	for from := 0; from <= len(row); {
+		j := strings.Index(row[from:], words)
+		if j < 0 {
+			return -1
+		}
+		at := from + j
+		if (at == 0 || row[at-1] == ' ') && (at+len(words) == len(row) || row[at+len(words)] == ' ') {
+			return at
+		}
+		from = at + 1
+	}
+	return -1
+}
+
+// startsWithWords reports whether row begins with words as whole words.
+func startsWithWords(row, words string) bool {
+	return strings.HasPrefix(row, words) && (len(row) == len(words) || row[len(words)] == ' ')
 }
