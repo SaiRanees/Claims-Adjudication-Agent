@@ -162,6 +162,10 @@ type Metrics struct {
 	// Normalization scores the draft of the engine's facts per group. The
 	// checklist the packet derives is scored in Classification.
 	Normalization map[string]Normalization `json:"normalization"`
+	// LineClassifier scores the line classifier per group (week 5). It is
+	// absent from a report until the classifier is recorded, and the thresholds
+	// hold it only then.
+	LineClassifier map[string]Classifier `json:"line_classifier,omitempty"`
 	// NeverSeen are the page types the half's truth never shows.
 	NeverSeen  []string    `json:"page_types_never_seen"`
 	Usage      []Usage     `json:"usage"`

@@ -102,6 +102,24 @@ func recordFacts(ctx context.Context, _ []string) error {
 	return run(ctx, nil, "go", recordFactsRun...)
 }
 
+// recordClassifierRun records the line classifier on the dev half's 57 claims,
+// calling only for requests without a cassette, so a run stopped by the day's
+// limit continues where it stopped. No timeout, as for record-pages.
+var recordClassifierRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordLineClassifier$",
+	"./evals/extraction/",
+}
+
+// recordClassifier runs the line-classifier record with the key from .env. It
+// refuses while the app's worker runs, like every task that calls a model.
+func recordClassifier(ctx context.Context, _ []string) error {
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", recordClassifierRun...)
+}
+
 // recordPages runs the classification record with the key from .env.
 func recordPages(ctx context.Context, _ []string) error {
 	if err := useModelKey(ctx); err != nil {
