@@ -449,6 +449,7 @@ func ClassifyLines(ctx context.Context, client Caller, cfg llm.Config, job Class
 		}
 		if err := res.Failed(); err != nil {
 			a.Outcome, a.Detail = "stopped", err.Error()
+			//nolint:nilerr // a stopped answer is a stored invalid answer, read as every value wrong, as in the eval; only a failed call is an error
 			return invalid("stopped: " + err.Error()), nil
 		}
 		var answer LineClassification

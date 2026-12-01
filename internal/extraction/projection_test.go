@@ -36,35 +36,41 @@ func forbiddenFields(t reflect.Type) []string {
 	seen := map[reflect.Type]bool{}
 	var walk func(t reflect.Type, path string)
 	walk = func(t reflect.Type, path string) {
-		switch t.Kind() {
-		case reflect.Pointer, reflect.Slice, reflect.Array:
+		kind := t.Kind()
+		if kind == reflect.Pointer || kind == reflect.Slice || kind == reflect.Array {
 			walk(t.Elem(), path)
-		case reflect.Map:
+			return
+		}
+		if kind == reflect.Map {
 			walk(t.Key(), path)
 			walk(t.Elem(), path)
-		case reflect.Float32, reflect.Float64:
+			return
+		}
+		if kind == reflect.Float32 || kind == reflect.Float64 {
 			out = append(out, path+": a floating-point field")
-		case reflect.Struct:
-			if seen[t] {
-				return
+			return
+		}
+		if kind != reflect.Struct {
+			return
+		}
+		if seen[t] {
+			return
+		}
+		seen[t] = true
+		for i := range t.NumField() {
+			f := t.Field(i)
+			names := words(f.Name)
+			if tag, _, _ := strings.Cut(f.Tag.Get("json"), ","); tag != "" {
+				names = append(names, words(tag)...)
 			}
-			seen[t] = true
-			for i := range t.NumField() {
-				f := t.Field(i)
-				names := words(f.Name)
-				if tag, _, _ := strings.Cut(f.Tag.Get("json"), ","); tag != "" {
-					names = append(names, words(tag)...)
+			for _, w := range names {
+				// A plural names the same thing: flags, pages, files, amounts.
+				if slices.Contains(forbiddenWords, w) || slices.Contains(forbiddenWords, strings.TrimSuffix(w, "s")) {
+					out = append(out, path+"."+f.Name+": names "+w)
+					break
 				}
-				for _, w := range names {
-					// A plural names the same thing: flags, pages, files, amounts.
-					if slices.Contains(forbiddenWords, w) || slices.Contains(forbiddenWords, strings.TrimSuffix(w, "s")) {
-						out = append(out, path+"."+f.Name+": names "+w)
-						break
-					}
-				}
-				walk(f.Type, path+"."+f.Name)
 			}
-		default:
+			walk(f.Type, path+"."+f.Name)
 		}
 	}
 	walk(t, t.Name())

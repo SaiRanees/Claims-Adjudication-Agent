@@ -161,10 +161,10 @@ func TestWrappedFixture(t *testing.T) {
 			if c.Line != i {
 				continue
 			}
-			switch c.Name {
-			case jobs.CheckAmountGrounded:
+			if c.Name == jobs.CheckAmountGrounded {
 				grounded = c.Outcome
-			case jobs.CheckAmountOnRow:
+			}
+			if c.Name == jobs.CheckAmountOnRow {
 				onRow = c.Outcome
 			}
 		}

@@ -75,7 +75,9 @@ func ClassifierInputOf(d Draft) ClassifierInput {
 		Lines: make([]ClassifierLine, 0, len(d.Lines)),
 	}
 	for _, s := range d.Segments {
-		in.Stay = append(in.Stay, ClassifierSegment{From: s.From, To: s.To, Kind: s.Kind})
+		// A conversion, not a literal: a field added to DraftSegment stops this
+		// compiling, so it can't reach the model without someone deciding it should.
+		in.Stay = append(in.Stay, ClassifierSegment(s))
 	}
 	for _, l := range d.Lines {
 		line := ClassifierLine{
