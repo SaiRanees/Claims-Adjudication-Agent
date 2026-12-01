@@ -2,7 +2,7 @@
 
 The plan changed on 29 November: instead of architecture.md's weeks 4 to 8 in milestone order, weeks 4 and 5 build a working end-to-end demo, and the rest follows it. By the end of week 4, a submitted claim's workflow prepares, classifies and extracts its packet and normalises the lines, storing every result in Postgres; the discharge-summary facts job is recorded; the dev half shows every page type; and M2's baseline is set in `evals/thresholds.yaml` and gated in CI. Week 5 adds the line classifier, the engine, review routing, one upload-and-status page and the end-to-end eval, and records the demo.
 
-Drafted 29 November and reviewed against the repo (see "Review notes" at the end). Sai accepted the plan as written on 30 November: every "Decide first" item is ticked and ADRs 0017 to 0020 are accepted. ADR 0021 stays proposed until Sai approves its npm packages, before week 5's session 4.
+Drafted 29 November and reviewed against the repo (see "Review notes" at the end). Sai accepted the plan as written on 30 November: every "Decide first" item is ticked and ADRs 0017 to 0020 are accepted. ADR 0021 stayed proposed until 1 December, when it was accepted (PR #40); its package versions are filled in at week 5's session 4.
 
 ## The demo's scope
 
@@ -392,12 +392,12 @@ Session 8 result, 1 December:
 
 Found this week and left open on purpose, each to be settled before the thing it affects.
 
-- **Photo naming.** A request names a page by its file's `pdf_sha256`, which for a PDF upload is the upload's SHA-256. For a photo it is the SHA-256 of the one-page PDF made from it, whose bytes aren't the upload's, so the name depends on how that PDF is built. No photo has a cassette, so nothing depends on it yet. Before the first photo is recorded, either the PDF's derivation must be deterministic and versioned, or the request must name the upload's SHA-256 with a derivation version (ADR 0014). Raised in session 6, left open in session 7.
-- **Recomputing the draft.** `NormalizeClaim` and `CheckPacket` each replay every bill and summary, which reads the file from the object store and splits it again to rebuild each request. Measure it on a packet near the 300-page cap before week 5 stores the draft's lines (migration 000004), which would end the replay.
+- **Photo naming** (carried to [week 5](week-5.md), session 3). A request names a page by its file's `pdf_sha256`, which for a PDF upload is the upload's SHA-256. For a photo it is the SHA-256 of the one-page PDF made from it, whose bytes aren't the upload's, so the name depends on how that PDF is built. No photo has a cassette, so nothing depends on it yet. Before the first photo is recorded, either the PDF's derivation must be deterministic and versioned, or the request must name the upload's SHA-256 with a derivation version (ADR 0014). Raised in session 6, left open in session 7.
+- **Recomputing the draft** (carried to [week 5](week-5.md), sessions 2 and 3). `NormalizeClaim` and `CheckPacket` each replay every bill and summary, which reads the file from the object store and splits it again to rebuild each request. Measure it on a packet near the 300-page cap before week 5 stores the draft's lines (migration 000004), which would end the replay.
 
 ## Not this week
 
-- **Week 5, sketched below:** the line classifier, the engine, routing, migration 000004, `GET /v1/claims/{id}/adjudication`, the page, the end-to-end eval, the loop and the demo.
+- **Week 5, planned in [week-5.md](week-5.md):** the line classifier, the engine, routing, migration 000004, `GET /v1/claims/{id}/adjudication`, the page, the end-to-end eval, the loop and the demo.
 - **After the demo:** the postponed list above, in its order.
 - No real documents, ever ([ADR 0006](../adr/0006-synthetic-data-only.md)), and no model call or metric on the test half without `--release`.
 
@@ -409,25 +409,9 @@ Found this week and left open on purpose, each to be settled before the thing it
 - [x] The wording's lists are transcribed, and Sai checked them (30 November).
 - [x] M2's baseline for clean packets is in `evals/thresholds.yaml`, CI gates on it, and `go run ./cmd/dev check` passes.
 
-## Week 5, sketched: demo, part 2
+## Week 5
 
-1. **The line classifier, recorded.** One call per claim on `gemini-3.5-flash-lite`, the single-call baseline architecture.md requires. It takes the draft facts (descriptions as untrusted, capped data, no amounts or payable) and returns:
-   - each line's category, its Annexure A ID or none, its treatment tie, its clause IDs and its confidence;
-   - the claim's listed condition, its pre-existing judgment and the accident tie.
-
-   Code rejects an unknown clause or item ID, with one re-ask. It records a disagreement with the code-side lookups. About 57 requests. Needs Sai's check of the lists first.
-2. **The engine and routing.** Migration 000004.
-   - `rules.Adjudicate` runs on the classified facts and the member's cover.
-   - Code collects the reasons: proposed denial, engine flags, failed checks, row or page grounding, a lookup disagreement, confidence below a threshold set on the dev half, instruction-like text from the model or the scan, an incomplete packet, a condition judgment, a step limit, and an amount over a set value.
-   - The end-to-end eval in process: payable exact match, silent errors and the share routed, on the dev half.
-   - A fixture page with planted instruction text proves that route.
-3. **The workflow, part 3.** The classify, adjudicate and route activities; `in_review` with a `review_tasks` row; `GET /v1/claims/{id}/adjudication`.
-4. **The page.** First, prove a browser's presigned `PUT` against SeaweedFS (CORS), and the API through the Vite server's proxy. Then: create a claim, upload, submit, and poll for the status and the proposed adjudication with its reasons. It's built and served in a pinned Node container (ADR 0021), with dependencies approved first.
-5. **Tools and turns in `internal/llm`** and the Gemini adapter, with function calling and the hash rule of ADR 0020. A pinned-hash test proves the old cassettes still match.
-6. **The agent loop, recorded.** Tools: `get_claim_facts`, `lookup_item_list`, `check_waiting_period`, `flag_for_review` and `submit_adjudication`. Each turn is an activity and the conversation is in Postgres. About 285 requests on a day of its own, compared with the single call in the end-to-end report.
-7. **The demo.** From a fresh clone: `dev up`, `seed`, `app` and `web`, then a live run on a complete new dev packet, recorded.
-
-If week 5 runs long, cut in this order: the loop (sessions 5 and 6; the demo runs on the single call, which architecture.md keeps as the baseline anyway), then the page's polish (it stays a form and a status line). Never the end-to-end eval, routing or the thresholds.
+Planned in [week-5.md](week-5.md) (1 December): the line classifier, the engine and routing, the workflow's agent step, the page, tools and turns in `internal/llm`, the agent loop, and the end-to-end eval with the demo. The sketch that stood here is replaced by that file's sessions, and the cuts (the loop first, then the page's polish; never the end-to-end eval, routing or the thresholds) are listed there.
 
 ## Review notes, 29 November
 
