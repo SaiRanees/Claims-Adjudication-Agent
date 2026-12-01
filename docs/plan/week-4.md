@@ -236,7 +236,7 @@ Session 4 result, 30 November: all of it holds. `extraction.Normalize` (`interna
 - [x] Migration 000003: `document_pages`, `document_parts`, `extractions` and `hospitals` (see Data), with grants and `scripts/db-check.sh` in the same commit.
 - [x] Submit refuses a packet over 300 pages in all, under the claim's lock, with `409 too_many_pages`. The contract changes first, then `go run ./cmd/dev gen`.
 - [x] `datagen seed` writes `db/seed/scenarios.sql` once: the policy, policy period, member and hospital for each dev-half scenario whose cover the tables can hold. The file lists the skipped ones and why. IDs derive from the scenario's ID, so a second seed changes nothing. `dev seed` loads it after `dev.sql`.
-- [ ] (code written and committed; its acceptance test has not run, see the result below) `datagen upload <scenario>` creates the claim through the API, with an idempotency key derived from the scenario and the dates and amount its claim form prints. It then registers, `PUT`s and completes each file, submits, and prints the claim's ID. It's a client of the public API only.
+- [x] `datagen upload <scenario>` creates the claim through the API, with an idempotency key derived from the scenario and the dates and amount its claim form prints. It then registers, `PUT`s and completes each file, submits, and prints the claim's ID. It's a client of the public API only.
 
 Done when:
 
@@ -255,8 +255,8 @@ Session 5 result, 30 November: most of it holds, and two of the done-when lines 
 
 What does not hold yet:
 
-- **The upload acceptance test has not run.** `datagen upload`, the client in `internal/datagen/upload.go` and `TestUploadClientSubmitsASeededPacket` build and vet, and the test is written to upload `seeded-surgery-implant-03`, expect 8 accepted files and a submitted claim, and a second upload to find the same claim and send nothing. Docker Desktop's VM stopped answering partway through the first run, and a restart didn't bring it back, so CI's Database job is the first place it runs.
-- **`go run ./cmd/dev check` has not passed this session,** for the same reason: its lint runs in Docker. `go build`, `go vet` and `gofmt` are clean, and the tests above passed.
+- **The upload acceptance test passed.** `TestUploadClientSubmitsASeededPacket` uploads `seeded-surgery-implant-03`, expects 8 accepted files and a submitted claim, and a second upload to find the same claim and send nothing. It first ran in CI on PR #37 (Database job, `TEST_S3_REQUIRED` set, so a skip would have failed it), and it passed again locally on 1 December 2026.
+- **`go run ./cmd/dev check` passed locally on 1 December 2026** (Docker Desktop restarted, stack up, so the database, Temporal and S3 tests ran), and every check on PR #37 was green.
 
 Where the plan didn't match the data, or a choice was mine:
 
