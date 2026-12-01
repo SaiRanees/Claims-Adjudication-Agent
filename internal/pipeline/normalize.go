@@ -97,6 +97,16 @@ func (p *Pipeline) Draft(ctx context.Context, claimID uuid.UUID) (PacketDraft, e
 	if err != nil {
 		return PacketDraft{}, err
 	}
+	// The files in claim order, named as the parts name them, so a bill's label doesn't depend
+	// on how its file's ID compares with another's.
+	docs, err := p.Store.AcceptedDocuments(ctx, claimID)
+	if err != nil {
+		return PacketDraft{}, err
+	}
+	files := make([]string, len(docs))
+	for i, d := range docs {
+		files[i] = d.ID.String()
+	}
 	rows, err := p.Store.Parts(ctx, claimID)
 	if err != nil {
 		return PacketDraft{}, err
@@ -160,7 +170,7 @@ func (p *Pipeline) Draft(ctx context.Context, claimID uuid.UUID) (PacketDraft, e
 	}
 	pd.Input = jobs.NormalizeInput{
 		Claim: jobs.ClaimInput{Admission: adm, Discharge: dis, ClaimedPaise: claim.ClaimedAmountPaise},
-		Parts: pd.Parts, Pages: pages, Bills: bills, Facts: facts, Register: register, Index: idx,
+		Files: files, Parts: pd.Parts, Pages: pages, Bills: bills, Facts: facts, Register: register, Index: idx,
 	}
 	pd.Draft = jobs.Normalize(pd.Input)
 	pd.Context = pd.Draft.ClaimContext(claim.ClaimedAmountPaise, pd.Parts)

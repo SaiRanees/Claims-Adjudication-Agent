@@ -40,6 +40,18 @@ type Packet struct {
 	Pages []jobs.PageInput
 }
 
+// FileNames are the packet's files in claim order: the order the generator
+// wrote them and their pages are in, whatever they are called.
+func (pk Packet) FileNames() []string {
+	var out []string
+	for _, pg := range pk.Pages {
+		if len(out) == 0 || out[len(out)-1] != pg.ID.File {
+			out = append(out, pg.ID.File)
+		}
+	}
+	return out
+}
+
 // groupOf is a scenario's group, from its ID.
 func groupOf(id string) (string, error) {
 	switch {

@@ -29,7 +29,16 @@
 // test-half request ever has a cassette. Reports go to
 // evals/reports/extraction as JSON and Markdown, named by date and commit.
 // --check writes nothing, and fails when the replayed setup, metrics or
-// misses differ from the latest committed report: CI's gate.
+// misses differ from the latest committed report, or fall below
+// evals/thresholds.yaml: CI's gate.
+//
+//	go run ./cmd/evalrunner thresholds           write evals/thresholds.yaml from the latest report
+//	go run ./cmd/evalrunner thresholds --check   fail unless the file is what the latest report makes
+//
+// thresholds pins every denominator on the dev half, floors every score at
+// its numerator and caps silent errors and the like, from a report that ran on
+// a clean tree. It refuses to write thresholds that would lower a floor or
+// change a pinned denominator (CLAUDE.md, rule 9).
 package main
 
 import (
@@ -63,6 +72,8 @@ const usage = `Usage:
       --release                    allow the test half
       --check                      replay, compare with the latest report, write nothing
       --max-usd N                  the cost cap for record and live, default 10
+  evalrunner thresholds [--check]  Write evals/thresholds.yaml from the latest dev report (a clean-tree run),
+                                   or with --check fail unless the file is what that report makes
 `
 
 func main() {
@@ -86,6 +97,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case cmd == "extraction":
 		var ok bool
 		ok, err = extractionCommand(context.Background(), args[1:], stdout, stderr)
+		if errors.Is(err, errUsage) {
+			fmt.Fprintln(stderr, "evalrunner:", err)
+			fmt.Fprint(stderr, usage)
+			return exitUsage
+		}
+		if err == nil && !ok {
+			return exitFail
+		}
+	case cmd == "thresholds":
+		var ok bool
+		ok, err = thresholdsCommand(args[1:], stdout, stderr)
 		if errors.Is(err, errUsage) {
 			fmt.Fprintln(stderr, "evalrunner:", err)
 			fmt.Fprint(stderr, usage)
