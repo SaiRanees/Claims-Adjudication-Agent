@@ -47,7 +47,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | psql with the services' privileges | `go run ./cmd/dev psql` |
 | Add oapi-codegen as a Go tool (once) | `go run ./cmd/dev tools` |
 | Regenerate `internal/api/apigen` | `go run ./cmd/dev gen` |
-| Vet, lint and tests | `go run ./cmd/dev check` |
+| Vet, lint and tests (tests run `-p 2` unless `DEV_TEST_PARALLEL` is set; `dev test -p N` also overrides; CI runs `go test` itself) | `go run ./cmd/dev check` |
 | The golden cases as pass, fail or unchecked (M1's gate) / lay out one case | `go run ./cmd/dev golden` / `go run ./cmd/evalrunner explain <case.yaml>` |
 | Include the database, Temporal and SeaweedFS tests | automatic in `check` and `test` when the stack is up and `dev app`'s relay and worker aren't running (README, "First run") |
 | Render the synthetic packets and self-check them | `go run ./cmd/datagen render -check` |

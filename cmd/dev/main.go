@@ -24,6 +24,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 )
 
@@ -259,10 +260,49 @@ func test(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		args = []string{"./..."}
 	}
+	args, err := withDefaultParallelism(args, os.Getenv(testParallelVar))
+	if err != nil {
+		return err
+	}
 	if err := useLocalStack(ctx); err != nil {
 		return err
 	}
 	return run(ctx, nil, "go", append(goArgs, args...)...)
+}
+
+// testParallelVar names the environment variable that sets how many packages
+// `dev test` and `dev check` run at once. `dev check` takes no arguments, so
+// the variable is the way to change it there; `dev test -p N` also works.
+const testParallelVar = "DEV_TEST_PARALLEL"
+
+// defaultTestParallel is how many test binaries `go test` links and runs at
+// once. At the default (one per CPU) the full suite runs this 8 GB machine out
+// of memory while linking, and the load makes timing-sensitive tests flake. CI
+// runs `go test` directly and keeps its own setting.
+const defaultTestParallel = "2"
+
+// withDefaultParallelism adds `-p N` to go test's arguments unless they already
+// carry one, taking N from fromEnv (the value of DEV_TEST_PARALLEL) or, when
+// that's empty, from defaultTestParallel. Arguments after -args belong to the
+// test binary and aren't read.
+func withDefaultParallelism(args []string, fromEnv string) ([]string, error) {
+	for _, a := range args {
+		if a == "-args" || a == "--args" {
+			break
+		}
+		if a == "-p" || a == "--p" || strings.HasPrefix(a, "-p=") || strings.HasPrefix(a, "--p=") {
+			return args, nil
+		}
+	}
+	n := defaultTestParallel
+	if fromEnv != "" {
+		v, err := strconv.Atoi(fromEnv)
+		if err != nil || v < 1 {
+			return nil, fmt.Errorf("%s must be a positive whole number, not %q", testParallelVar, fromEnv)
+		}
+		n = strconv.Itoa(v)
+	}
+	return append([]string{"-p", n}, args...), nil
 }
 
 // raceSupported reports whether `go test -race` can work here: it needs cgo,
