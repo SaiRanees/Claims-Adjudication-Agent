@@ -58,6 +58,19 @@ func TestEvalReplay(t *testing.T) {
 	for _, d := range diffs {
 		t.Errorf("differs from %s: %s", filepath.Base(path), d)
 	}
+	// Reproducing a report isn't enough: the replay must also hold the thresholds, which a
+	// fresh report can't lower. Never lower a threshold to make this pass (CLAUDE.md, rule 9).
+	th, err := LoadThresholds(filepath.Join("..", "thresholds.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	short, err := th.Check(Report{Setup: setup, Metrics: m})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range short {
+		t.Errorf("falls short of the thresholds: %s", s)
+	}
 	if n := m.Classification[GroupAll].CodeInstructionLike; n != 0 {
 		t.Errorf("the scan matched %d phrases in synthetic pages, which carry no instruction-like text", n)
 	}

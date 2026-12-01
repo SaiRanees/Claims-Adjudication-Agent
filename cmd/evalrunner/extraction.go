@@ -35,6 +35,8 @@ type extractionOptions struct {
 	maxMicros int64
 	cassettes string
 	out       string
+	// thresholds is the file --check holds the replay to.
+	thresholds string
 }
 
 func parseExtraction(args []string, stderr io.Writer) (extractionOptions, error) {
@@ -47,10 +49,11 @@ func parseExtraction(args []string, stderr io.Writer) (extractionOptions, error)
 	maxUSD := fs.String("max-usd", "10", "refuse, or stop, a record or live run at this many US dollars")
 	cassettes := fs.String("cassettes", filepath.Join("evals", "extraction", "cassettes"), "the cassette directory")
 	out := fs.String("out", extraction.ReportDir, "where reports are written and the latest is read")
+	thresholds := fs.String("thresholds", extraction.ThresholdsPath, "the thresholds --check holds the replay to")
 	if err := fs.Parse(args); err != nil {
 		return extractionOptions{}, errUsage
 	}
-	o := extractionOptions{half: *half, release: *release, check: *check, cassettes: *cassettes, out: *out}
+	o := extractionOptions{half: *half, release: *release, check: *check, cassettes: *cassettes, out: *out, thresholds: *thresholds}
 	var err error
 	if fs.NArg() > 0 {
 		return o, fmt.Errorf("%w: unexpected %q", errUsage, fs.Arg(0))
@@ -218,7 +221,33 @@ func extractionCommand(ctx context.Context, args []string, stdout, stderr io.Wri
 			return false, nil
 		}
 		fmt.Fprintf(stdout, "the replay reproduces %s\n", filepath.ToSlash(path))
-		return true, nil
+		// A replay that reproduces a poor report still has to hold the thresholds, which
+		// a fresh report can't lower, and the thresholds have to be what the latest
+		// report makes, so neither can drift from the other.
+		held, err := holdsThresholds(stdout, o.thresholds, rep)
+		if err != nil {
+			return false, err
+		}
+		next, err := extraction.GenerateThresholds(want)
+		if err != nil {
+			return false, fmt.Errorf("%s: %w", filepath.ToSlash(path), err)
+		}
+		th, err := extraction.LoadThresholds(o.thresholds)
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil // holdsThresholds said so
+		}
+		if err != nil {
+			return false, err
+		}
+		if diffs := extraction.SameThresholds(next, th); len(diffs) > 0 {
+			fmt.Fprintf(stdout, "%s isn't what %s makes:\n", filepath.ToSlash(o.thresholds), filepath.Base(path))
+			for _, d := range diffs {
+				fmt.Fprintln(stdout, "  "+d)
+			}
+			fmt.Fprintln(stdout, "run go run ./cmd/evalrunner thresholds, and report anything it refuses to write")
+			return false, nil
+		}
+		return held, nil
 	}
 	return true, writeReport(stdout, o.out, rep)
 }
