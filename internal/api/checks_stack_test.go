@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	pdfcpuapi "github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
@@ -27,6 +28,7 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents/fixtures"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/relay"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
@@ -51,12 +53,14 @@ type stack struct {
 // newStack is a stack whose workflow ends once the checks are done (see noSteps).
 func newStack(t *testing.T) *stack {
 	t.Helper()
-	return newStackWith(t, func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier) { return noSteps{}, nil })
+	return newStackWith(t, func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier, workflow.Extractor) {
+		return noSteps{}, nil, nil
+	})
 }
 
-// newStackWith is newStack with the steps after the checks, and the classifier on the model queue,
-// that wire builds. A nil classifier starts no model worker.
-func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier)) *stack {
+// newStackWith is newStack with the steps after the checks, and the classifier and extractor on
+// the model queue, that wire builds. A nil classifier starts no model worker.
+func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier, workflow.Extractor)) *stack {
 	t.Helper()
 	a := newUploadAPI(t, api.NewRateLimiter(1000, time.Millisecond, time.Now))
 	addr := os.Getenv("TEST_TEMPORAL_ADDRESS")
@@ -82,7 +86,7 @@ func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workfl
 	t.Cleanup(func() { _ = pdfium.Close() })
 	queue := "test-checks-" + uuid.NewString()
 	w := worker.New(c, queue, worker.Options{})
-	steps, classifier := wire(a, pdfium)
+	steps, classifier, extractor := wire(a, pdfium)
 	workflow.Register(w, &workflow.Activities{
 		Checker: documents.NewChecker(claims.NewStore(a.pool), a.objects, pdfium),
 		Steps:   steps,
@@ -93,7 +97,7 @@ func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workfl
 	t.Cleanup(w.Stop)
 	if classifier != nil {
 		mw := worker.New(c, workflow.ModelTaskQueue(queue), worker.Options{})
-		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier})
+		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor})
 		if err := mw.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -338,73 +342,137 @@ func assertUpright(t *testing.T, objects *documents.Objects, claimID, documentID
 	}
 }
 
-// Complete and submit, run against each other a hundred times, never both commit: the
-// claim's row lock makes one wait for the other, and the second sees the first's result.
+// Complete and submit, run against each other, never both commit: the claim's row lock makes one
+// wait for the other, and the second sees the first's result.
+//
+// Which of them takes the lock first is forced, not hoped for. Complete reads the object store
+// before it locks, so with nothing in the way submit usually wins, and how often complete does
+// depends on how busy the machine is. So each run holds the claim's row in a transaction of the
+// test's own, queues one request behind it, waits until Postgres reports that request blocked,
+// queues the other behind that one, and only then lets go. Postgres wakes row-lock waiters in
+// the order they queued, so every run has the order it was set up for, and both requests are in
+// flight when the first commits.
 func TestCompleteAndSubmitNeverBothCommit(t *testing.T) {
 	a := newUploadAPI(t, api.NewRateLimiter(1000, time.Millisecond, time.Now))
 	alice := a.token(t, platform.RoleSubmitter, "test-"+uuid.NewString())
-	outcomes := map[string]int{}
-	for run := range 100 {
-		claimID := a.newClaim(t, alice)
-		// One accepted file, set as the worker would, so the claim can be submitted.
-		first := synthetic(fmt.Sprintf("race %03d accepted", run))
-		up := a.registerNew(t, alice, claimID, pdf(t, "a.pdf", first))
-		if code := putFile(t, up.Upload, first); code != http.StatusOK {
-			t.Fatalf("uploading: %d", code)
-		}
-		a.completeAs(t, alice, claimID, up.Document.ID, apigen.DocumentStatusUploaded, "")
-		accept(t, a.pool, up.Document.ID)
-		// A second file, in the store and waiting for complete.
-		second := synthetic(fmt.Sprintf("race %03d pending ", run))
-		up2 := a.registerNew(t, alice, claimID, pdf(t, "b.pdf", second))
-		if code := putFile(t, up2.Upload, second); code != http.StatusOK {
-			t.Fatalf("uploading: %d", code)
-		}
+	holder, observer := a.connect(t), a.connect(t)
 
-		var wg sync.WaitGroup
-		var completed, submitted int
-		release := make(chan struct{})
-		wg.Add(2)
-		go func() {
-			defer wg.Done()
-			<-release
-			completed = a.complete(alice, claimID, up2.Document.ID).Code
-		}()
-		go func() {
-			defer wg.Done()
-			<-release
-			// Complete reads the object store before it takes the claim's lock, so
-			// submit, started at the same moment, would always lock first. Staggering
-			// it by 0 to 19 ms lets complete win some runs too.
-			time.Sleep(time.Duration(run%20) * time.Millisecond)
-			submitted = submitClaim(a.h, alice, claimID).Code
-		}()
-		close(release)
-		wg.Wait()
+	for _, order := range []struct {
+		name          string
+		completeFirst bool
+		// What each request answers when its side takes the lock first.
+		wantComplete, wantSubmit int
+	}{
+		{"complete first", true, http.StatusOK, http.StatusConflict},
+		{"submit first", false, http.StatusConflict, http.StatusAccepted},
+	} {
+		t.Run(order.name, func(t *testing.T) {
+			for run := range 20 {
+				claimID := a.newClaim(t, alice)
+				// One accepted file, set as the worker would, so the claim can be submitted.
+				first := synthetic(fmt.Sprintf("race %s %03d accepted", order.name, run))
+				up := a.registerNew(t, alice, claimID, pdf(t, "a.pdf", first))
+				if code := putFile(t, up.Upload, first); code != http.StatusOK {
+					t.Fatalf("uploading: %d", code)
+				}
+				a.completeAs(t, alice, claimID, up.Document.ID, apigen.DocumentStatusUploaded, "")
+				accept(t, a.pool, up.Document.ID)
+				// A second file, in the store and waiting for complete.
+				second := synthetic(fmt.Sprintf("race %s %03d pending ", order.name, run))
+				up2 := a.registerNew(t, alice, claimID, pdf(t, "b.pdf", second))
+				if code := putFile(t, up2.Upload, second); code != http.StatusOK {
+					t.Fatalf("uploading: %d", code)
+				}
 
-		switch {
-		case completed == http.StatusOK && submitted == http.StatusConflict:
-			outcomes["complete first"]++
-		case completed == http.StatusConflict && submitted == http.StatusAccepted:
-			outcomes["submit first"]++
-		default:
-			t.Fatalf("run %d: complete %d, submit %d", run, completed, submitted)
-		}
-		// The database agrees: a submitted claim has no uploaded file.
-		var status string
-		var uploaded int
-		if err := a.pool.QueryRow(context.Background(), `
-			SELECT c.status, (SELECT count(*) FROM documents WHERE claim_id = c.id AND status = 'uploaded')
-			FROM claims c WHERE c.id = $1`, claimID).Scan(&status, &uploaded); err != nil {
+				var completed, submitted int
+				doComplete := func() { completed = a.complete(alice, claimID, up2.Document.ID).Code }
+				doSubmit := func() { submitted = submitClaim(a.h, alice, claimID).Code }
+				queued, then := doComplete, doSubmit
+				if !order.completeFirst {
+					queued, then = doSubmit, doComplete
+				}
+
+				ctx := context.Background()
+				tx, err := holder.Begin(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var holderPID int32
+				var claimRow uuid.UUID
+				if err := tx.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&holderPID); err != nil {
+					t.Fatal(err)
+				}
+				if err := tx.QueryRow(ctx, `SELECT id FROM claims WHERE id = $1 FOR UPDATE`, claimID).Scan(&claimRow); err != nil {
+					t.Fatal(err)
+				}
+
+				var wg sync.WaitGroup
+				wg.Add(2)
+				go func() { defer wg.Done(); queued() }()
+				queuedPID := waitForOneBlockedBy(t, observer, holderPID)
+				go func() { defer wg.Done(); then() }()
+				waitForOneBlockedBy(t, observer, queuedPID)
+				if err := tx.Rollback(ctx); err != nil {
+					t.Fatal(err)
+				}
+				wg.Wait()
+
+				if completed != order.wantComplete || submitted != order.wantSubmit {
+					t.Fatalf("run %d: complete %d, submit %d; want %d and %d (the %s side was queued first)",
+						run, completed, submitted, order.wantComplete, order.wantSubmit, order.name)
+				}
+				// The database agrees: a submitted claim has no uploaded file.
+				var status string
+				var uploaded int
+				if err := a.pool.QueryRow(ctx, `
+					SELECT c.status, (SELECT count(*) FROM documents WHERE claim_id = c.id AND status = 'uploaded')
+					FROM claims c WHERE c.id = $1`, claimID).Scan(&status, &uploaded); err != nil {
+					t.Fatal(err)
+				}
+				if status == "submitted" && uploaded != 0 {
+					t.Fatalf("run %d: the claim is submitted with %d file(s) uploaded", run, uploaded)
+				}
+			}
+		})
+	}
+}
+
+// connect opens a connection of the test's own, outside the API's pool, so the test can hold a
+// transaction and watch the database without taking a connection a request needs.
+func (a *uploadAPI) connect(t *testing.T) *pgx.Conn {
+	t.Helper()
+	conn, err := pgx.ConnectConfig(context.Background(), a.pool.Config().ConnConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close(context.Background()) })
+	return conn
+}
+
+// waitForOneBlockedBy waits until exactly one backend is blocked by the backend pid, and returns
+// that backend's pid. It is how a test knows a request has reached the lock it queues on.
+func waitForOneBlockedBy(t *testing.T, conn *pgx.Conn, pid int32) int32 {
+	t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		rows, err := conn.Query(context.Background(),
+			`SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`, pid)
+		if err != nil {
 			t.Fatal(err)
 		}
-		if status == "submitted" && uploaded != 0 {
-			t.Fatalf("run %d: the claim is submitted with %d file(s) uploaded", run, uploaded)
+		blocked, err := pgx.CollectRows(rows, pgx.RowTo[int32])
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	t.Logf("outcomes over 100 runs: %v", outcomes)
-	if outcomes["complete first"] == 0 || outcomes["submit first"] == 0 {
-		t.Errorf("only one order happened (%v), so the race wasn't exercised", outcomes)
+		switch {
+		case len(blocked) == 1:
+			return blocked[0]
+		case len(blocked) > 1:
+			t.Fatalf("%d backends are blocked by backend %d, want one", len(blocked), pid)
+		case time.Now().After(deadline):
+			t.Fatalf("no request reached the claim's lock within 30 seconds (backend %d holds it)", pid)
+		}
+		time.Sleep(2 * time.Millisecond)
 	}
 }
 
@@ -432,3 +500,19 @@ func (noSteps) PrepareFile(context.Context, uuid.UUID, uuid.UUID) error { return
 func (noSteps) GroupClaim(context.Context, uuid.UUID) error { return nil }
 
 func (noSteps) FailClaim(context.Context, uuid.UUID, string) error { return nil }
+
+func (noSteps) BeginExtraction(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) ExtractionParts(context.Context, uuid.UUID) ([]pipeline.ExtractionPart, error) {
+	return nil, nil
+}
+
+func (noSteps) BeginAdjudication(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) NormalizeClaim(context.Context, uuid.UUID) (pipeline.NormalizeSummary, error) {
+	return pipeline.NormalizeSummary{}, nil
+}
+
+func (noSteps) CheckPacket(context.Context, uuid.UUID) (pipeline.PacketSummary, error) {
+	return pipeline.PacketSummary{}, nil
+}

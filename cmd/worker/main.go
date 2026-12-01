@@ -93,11 +93,17 @@ func run() error {
 	}
 	defer tc.Close()
 
+	// The extraction requests are rebuilt from the config wherever a stored response is read,
+	// which needs no key.
+	models, err := llm.DefaultConfig()
+	if err != nil {
+		return err
+	}
 	store := claims.NewStore(pool)
 	w := worker.New(tc, workflow.TaskQueue, worker.Options{WorkerStopTimeout: stopGrace})
 	workflow.Register(w, &workflow.Activities{
 		Checker: documents.NewChecker(store, objects, pdfium),
-		Steps:   &pipeline.Pipeline{Store: store, Objects: objects, PDFium: pdfium, Log: log},
+		Steps:   &pipeline.Pipeline{Store: store, Objects: objects, PDFium: pdfium, Config: models, Log: log},
 	})
 	if err := w.Start(); err != nil {
 		return fmt.Errorf("starting the worker: %w", err)
@@ -111,7 +117,7 @@ func run() error {
 		log.Warn("GEMINI_API_KEY isn't set: the model queue isn't polled, so claims wait at classification",
 			"taskQueue", workflow.ModelTaskQueue(workflow.TaskQueue))
 	} else {
-		classifier, err := newClassifier(ctx, cfg, store, objects)
+		classifier, extractor, err := newModelSteps(ctx, cfg, models, store, objects)
 		if err != nil {
 			return err
 		}
@@ -122,7 +128,7 @@ func run() error {
 			MaxConcurrentActivityExecutionSize: modelConcurrency,
 			TaskQueueActivitiesPerSecond:       modelStartsPerSecond,
 		})
-		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier})
+		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor})
 		if err := mw.Start(); err != nil {
 			w.Stop()
 			return fmt.Errorf("starting the model worker: %w", err)
@@ -140,28 +146,27 @@ func run() error {
 	return nil
 }
 
-// newClassifier builds the live model client (ADR 0014: the worker never replays or records)
-// and the classifier on it. The limiter keeps the day's count in the usage file the dev tool's
-// record runs also use.
-func newClassifier(ctx context.Context, cfg platform.WorkerConfig, store *claims.Store, objects *documents.Objects) (*pipeline.Classifier, error) {
+// newModelSteps builds the live model client (ADR 0014: the worker never replays or records)
+// and the classifier and the extractor on it. They share the one client and so the one limiter,
+// which keeps the day's count in the usage file the dev tool's record runs also use: two
+// limiters in one process would each allow the free tier's 15 requests a minute.
+func newModelSteps(ctx context.Context, cfg platform.WorkerConfig, models llm.Config, store *claims.Store,
+	objects *documents.Objects) (*pipeline.Classifier, *pipeline.Extractor, error) {
 	if err := llm.RequireLive(cfg.LLMMode); err != nil {
-		return nil, err
-	}
-	models, err := llm.DefaultConfig()
-	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	provider, err := gemini.New(ctx, cfg.GeminiAPIKey, gemini.Options{})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	limiter, err := llm.NewLimiter(models.Limits(), cfg.LLMUsageFile)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	client, err := llm.NewClient(llm.Options{Mode: llm.ModeLive, Provider: provider, Limiter: limiter, Config: models})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return &pipeline.Classifier{Store: store, Objects: objects, Config: models, Model: client}, nil
+	return &pipeline.Classifier{Store: store, Objects: objects, Config: models, Model: client},
+		&pipeline.Extractor{Store: store, Objects: objects, Config: models, Model: client}, nil
 }

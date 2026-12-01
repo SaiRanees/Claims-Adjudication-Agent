@@ -32,7 +32,9 @@ const (
 
 // moves lists, for each status the workflow moves a claim to, the statuses it may leave.
 var moves = map[Status][]Status{
-	StatusValidating: {StatusSubmitted},
+	StatusValidating:   {StatusSubmitted},
+	StatusExtracting:   {StatusValidating},
+	StatusAdjudicating: {StatusExtracting},
 	StatusFailed: {StatusSubmitted, StatusValidating, StatusAwaitingDocuments, StatusExtracting,
 		StatusAdjudicating},
 }

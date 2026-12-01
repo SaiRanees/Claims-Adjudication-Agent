@@ -313,9 +313,9 @@ Where the plan didn't match the code, or a choice was mine:
 
 ## Session 7: the workflow, part 2: extract and normalise
 
-- [ ] The workflow moves the claim to `extracting` and runs `ExtractBill` for each hospital or pharmacy bill part and `ExtractFacts` for each discharge-summary part, on `claims-model`. Each commits `extractions` rows with every check's result, through the same functions the eval calls.
-- [ ] Then the claim moves to `adjudicating`. `NormalizeClaim` reads the stored rows and the register and returns only a count and the flag codes; the draft itself is recomputed from stored rows wherever it's needed. Then `CheckPacket` runs the checklist with the derived context (session 4) and records the missing types as codes in an audit event (`packet.checked`). Week 4's workflow ends here.
-- [ ] Failure paths are recorded, never hidden:
+- [x] The workflow moves the claim to `extracting` and runs `ExtractBill` for each hospital or pharmacy bill part and `ExtractFacts` for each discharge-summary part, on `claims-model`. Each commits `extractions` rows with every check's result, through the same functions the eval calls.
+- [x] Then the claim moves to `adjudicating`. `NormalizeClaim` reads the stored rows and the register and returns only a count and the flag codes; the draft itself is recomputed from stored rows wherever it's needed. Then `CheckPacket` runs the checklist with the derived context (session 4) and records the missing types as codes in an audit event (`packet.checked`). Week 4's workflow ends here.
+- [x] Failure paths are recorded, never hidden:
   - a bill whose totals fail twice is flagged `totals_mismatch`;
   - a part with no text layer is flagged `ungrounded`;
   - a schema failure after its re-ask marks that part's step failed with the reason, and the claim goes on, carrying it to week 5's routing (architecture.md: a second failure goes to review). Only infrastructure retries that run out make a claim `failed`.
@@ -328,6 +328,36 @@ Done when an acceptance test on `seeded-surgery-implant-03`, which holds every w
 - sees the claim end `adjudicating` with an audit event for each status;
 
 and `go run ./cmd/dev check` passes.
+
+Session 7 result, 1 December: the acceptance test holds, and so do the three follow-ups from session 6. No live model call was made: everything ran on the committed cassettes. What was checked:
+
+- **The workflow.** After `GroupClaim`, `ClaimWorkflow` runs `BeginExtraction`, `ExtractionParts`, then `ExtractBill` or `ExtractFacts` for every part together on the model queue, `BeginAdjudication`, `NormalizeClaim` and `CheckPacket`, and ends. A step that gives up fails the claim with a reason code, as in session 6, and nothing after it runs. The workflow's unit tests cover the whole order, the queue each step runs on, and four ways extraction fails.
+- **The acceptance test,** `TestThePipelineReadsAPacketAsTheEvalDoes`, now takes `seeded-surgery-implant-03` (8 files, 11 pages, 2 bills and 1 discharge summary) to `adjudicating` through the public API, Postgres, SeaweedFS and Temporal. It kills `ClassifyFile` once and `ExtractBill` or `ExtractFacts` once, each after a stored response and before its commit. It sees:
+  - every request hash the activities made equal the eval's (11 classifications, 2 line-item requests and 1 facts request), asked once each, with no call taken over (`attempts` 1 on all 14 `model_calls`);
+  - every stored extraction row equal to the eval's attempt: its hash, kind, pages and outcome, its answer decoded into the job's own type (equal to the committed cassette's output decoded the same way, for all 3 requests that decoded), and, on the rows that built a result, its stored checks (equal to the eval's checks for that bill or summary). With the stored output blanked and the stored checks dropped, the test fails on all three parts and doesn't hang;
+  - the draft recomputed from the stored rows (not the activity's result) equal, byte for byte as JSON, to `NormalizePacket`'s for the same cassettes, with files mapped from IDs to names, the checklist's context equal, and the one `packet.checked` event saying `kyc` is missing (the claim is over ₹1 lakh), as the eval's checklist does;
+  - three `claim.status_changed` events, `submitted>validating`, `validating>extracting` and `extracting>adjudicating`.
+- **The steps' own tests** (`internal/pipeline/extract_test.go`, 6, on Postgres with PDFium, an in-memory object store and a fake model) cover a request asked once however often the step runs, a crash after a response, a part that fails its schema after the re-ask (two rows, one `extraction.failed` event, the claim goes on, the draft flags `part_not_extracted`), a draft that never asks for a part nothing stored, the checklist event written once, and the status moves.
+- **The eval is unchanged.** `ExtractBill` and `ExtractFacts` take a `Caller` interface instead of `*llm.Client`; `dev eval-extraction --check` still reproduces `2026-11-30-620787802d5b`.
+- **The race detector** is clean on `internal/workflow` (which now has package variables the heartbeat test writes), `internal/claims` and `internal/extraction`, run on Linux in the lint image, since this machine has no C compiler. The pipeline's own tests need the database and run without `-race` here; CI runs them with it.
+- **`go run ./cmd/dev check` passes** (vet, lint with no issues, the API lint and every test, 1 December). A first full run, with the machine saturated, failed two tests that depend on timing or on another package's writes, and this change touches neither: `TestPDFiumDeadline` (a PDF it expects to parse in about a second took 13.8) and the relay's `TestDeliveryContinuesTheTraceThatQueuedTheMessage` (a serialisation failure, SQLSTATE 40001, because its helper hides the shared outbox's whole backlog in a repeatable-read transaction while another package updated a row). Both passed in `dev test -p 2 ./...` and in the next full `dev check`. They are not fixed here.
+
+Follow-ups from session 6:
+
+- **Heartbeats during a stall.** `ClassifyFile` already heartbeated: its wrapper sends them from a goroutine of its own, apart from the wait, and the SDK sends at most one in 60 seconds against the 2-minute timeout. Nothing needed fixing, but nothing proved it either. The test environment measures a heartbeat timeout in wall time, not its mock clock, so a test can't skip the 2 minutes. The interval and timeout are now variables a test shortens, and two tests stall a classification for four times the timeout: with heartbeats it runs once and succeeds; with the interval too long to fire (the negative control) it fails with a heartbeat timeout. `ExtractBill` and `ExtractFacts` run in the same wrapper.
+- **The worker without a key** already logs one warning that the model queue isn't polled and claims wait at classification (`cmd/worker/main.go`), so nothing changed.
+- **`TestCompleteAndSubmitNeverBothCommit`** no longer hopes for both orders. Each run holds the claim's row in a transaction of its own, queues one request behind it, waits until Postgres reports it blocked (`pg_blocking_pids`), queues the other, and lets go; Postgres wakes row-lock waiters in queue order. 20 runs for each order assert the status codes that order gives and the database invariant, and a run that gets the other order fails. It no longer depends on load.
+
+Where the plan didn't match the code, or a choice was mine:
+
+- **`ungrounded` is the facts check's flag.** A discharge summary's copied string that isn't in its page's text is flagged `ungrounded` (`FlagUngrounded`). A bill page with no text layer is flagged `page_without_text_layer` on the draft and its lines' groundedness checks come out not checked, so I left the names as they are; renaming would move the normalisation golden and the eval report.
+- **One row per request, committed when the part finishes.** `extractions` has a model call for each row, so a part is a row for each attempt (the first request, a re-ask, a split range, a re-extraction), each with its outcome and, on the rows that built the result, the whole extraction's checks (`used` and `assembled`). They are committed together at the end of the part, with the failure's audit event, under the claim's lock. A crash before that leaves the responses stored and no rows, and the retry replays them for free.
+- **The draft is a replay, not a deserialisation.** `ExtractedBill` and `ExtractedFacts` carry dates tagged `json:"-"`, so a stored copy would lose them. `Pipeline.Draft` runs `jobs.ExtractBill` and `jobs.ExtractFacts` again over a caller that serves only responses already stored and never asks a provider (a miss is `ErrNotStored`). It gives the eval's draft because the function is the same. `NormalizeClaim` and `CheckPacket` each recompute it, which reads each file's PDF and splits it again to rebuild the requests; that is fine for 8 files and is listed in the open items.
+- **A part that fails is left out, not an error.** A part that fails its schema after the re-ask, or whose single page runs out of output, is recorded (rows and an `extraction.failed` event with a reason code: `schema`, `stopped`, `max_tokens` or `unsupported`) and its step succeeds. The draft leaves it out and flags `part_not_extracted`, as the eval does with a failed bill. A bill whose totals fail twice keeps its lines, flagged `totals_mismatch`. Only an infrastructure error that runs out of retries fails the claim.
+- **Inputs the plan left to me.** The claim's dates and amount come from its row (equal to the truth's for this packet, which the draft's equality shows); the register is the whole `hospitals` table, since `Normalize` matches registrations without regard to case or spacing; the wording's lookups come from the claim's policy UIN.
+- **One client, one limiter.** The worker builds one live client and gives it to both the classifier and the extractor, so the free tier's 15 requests a minute are counted once.
+- **Audit.** Two new actions, `extraction.failed` (file, pages, job, reason code) and `packet.checked` (the missing types as codes and their count). Both are written once: under the claim's lock, after a look for an event already there, since the chain is append-only. No migration; `db-check` is unchanged.
+- **No test-half packet, no `--release`.** Nothing here touches the test half.
 
 ## Session 8: row grounding and M2's baseline
 
@@ -349,6 +379,14 @@ Done when:
 - the baseline report is committed with `thresholds.yaml`, and CI reproduces it;
 - and `go run ./cmd/dev check` passes from a fresh clone.
 
+## Open items
+
+Found this week and left open on purpose, each to be settled before the thing it affects.
+
+- **Photo naming.** A request names a page by its file's `pdf_sha256`, which for a PDF upload is the upload's SHA-256. For a photo it is the SHA-256 of the one-page PDF made from it, whose bytes aren't the upload's, so the name depends on how that PDF is built. No photo has a cassette, so nothing depends on it yet. Before the first photo is recorded, either the PDF's derivation must be deterministic and versioned, or the request must name the upload's SHA-256 with a derivation version (ADR 0014). Raised in session 6, left open in session 7.
+- **Which bill is `B1`.** `Normalize` orders bills and discharge summaries by `Part.File`, a string: the file's name in the eval and its UUIDv7 in the workflow. The two agree for `seeded-surgery-implant-03` (hospital bill before pharmacy bill either way) but aren't guaranteed to agree in general, and the line labels (`B1-L007`) reach week 5's classifier requests. Settle before week 5's session 1 whether the workflow passes claim order explicitly, without moving the normalisation golden.
+- **Recomputing the draft.** `NormalizeClaim` and `CheckPacket` each replay every bill and summary, which reads the file from the object store and splits it again to rebuild each request. Measure it on a packet near the 300-page cap before week 5 stores the draft's lines (migration 000004), which would end the replay.
+
 ## Not this week
 
 - **Week 5, sketched below:** the line classifier, the engine, routing, migration 000004, `GET /v1/claims/{id}/adjudication`, the page, the end-to-end eval, the loop and the demo.
@@ -357,7 +395,7 @@ Done when:
 
 ## Done by the end of week 4
 
-- [ ] A packet uploaded with `datagen upload` is prepared, classified, grouped, extracted and normalised by its claim's workflow. Every result is in Postgres and every status change is in its audit chain, and the claim ends `adjudicating`.
+- [x] A packet uploaded with `datagen upload` is prepared, classified, grouped, extracted and normalised by its claim's workflow. Every result is in Postgres and every status change is in its audit chain, and the claim ends `adjudicating`.
 - [ ] The facts job is recorded on the dev half and scored field by field against what each packet prints.
 - [ ] 112 packets render, and the dev half shows every page type.
 - [ ] The wording's lists are transcribed and waiting for Sai's check.

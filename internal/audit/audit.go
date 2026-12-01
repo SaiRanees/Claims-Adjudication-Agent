@@ -40,6 +40,13 @@ const (
 	// submission: its details hold the status it left ("from") and the one it
 	// reached ("to"), and for failed a reason code.
 	ActionClaimStatusChanged = "claim.status_changed"
+	// ActionExtractionFailed is a bill or a discharge summary the extraction step gave up on
+	// after its re-ask: its details hold the file ("document_id"), the part's pages
+	// ("first_page", "last_page"), the job and a reason code. The claim goes on without it.
+	ActionExtractionFailed = "extraction.failed"
+	// ActionPacketChecked is the packet checklist run once the facts are extracted: its details
+	// hold the document types still missing, as comma-separated codes, and their count.
+	ActionPacketChecked = "packet.checked"
 )
 
 // Actor is who caused an event: a user's subject, a service's name or a model call's ID.

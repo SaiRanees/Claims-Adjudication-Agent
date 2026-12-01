@@ -20,9 +20,11 @@ import (
 )
 
 const (
-	claimID = "01931111-2222-7333-8444-555566667777"
-	docA    = "01931111-2222-7333-8444-0000000000a1"
-	docB    = "01931111-2222-7333-8444-0000000000b1"
+	claimID   = "01931111-2222-7333-8444-555566667777"
+	docA      = "01931111-2222-7333-8444-0000000000a1"
+	docB      = "01931111-2222-7333-8444-0000000000b1"
+	partBill  = "01931111-2222-7333-8444-0000000000c1"
+	partFacts = "01931111-2222-7333-8444-0000000000d1"
 )
 
 // checker is a fake documents.Checker: it records each call, takes delay to answer, and
@@ -80,7 +82,7 @@ func newEnvWith(t *testing.T, c *checker, tr *trace) *testsuite.TestWorkflowEnvi
 	// deadlock.
 	env.SetWorkerOptions(worker.Options{DeadlockDetectionTimeout: 10 * time.Second})
 	env.RegisterActivity(&workflow.Activities{Checker: c, Steps: tr})
-	env.RegisterActivity(&workflow.ModelActivities{Classifier: tr})
+	env.RegisterActivity(&workflow.ModelActivities{Classifier: tr, Extractor: tr})
 	return env
 }
 
@@ -91,6 +93,7 @@ type trace struct {
 	log      []string
 	queues   map[string]string
 	files    []string
+	parts    []pipeline.ExtractionPart
 	failures map[string]error
 	attempts map[string]int
 }
@@ -150,6 +153,34 @@ func (tr *trace) GroupClaim(ctx context.Context, _ uuid.UUID) error { return tr.
 
 func (tr *trace) FailClaim(ctx context.Context, _ uuid.UUID, reason string) error {
 	return tr.rec(ctx, "fail "+reason)
+}
+
+func (tr *trace) BeginExtraction(ctx context.Context, _ uuid.UUID) error {
+	return tr.rec(ctx, "extracting")
+}
+
+func (tr *trace) ExtractionParts(ctx context.Context, _ uuid.UUID) ([]pipeline.ExtractionPart, error) {
+	return tr.parts, tr.rec(ctx, "parts")
+}
+
+func (tr *trace) ExtractBill(ctx context.Context, _, part uuid.UUID) error {
+	return tr.rec(ctx, "bill "+part.String())
+}
+
+func (tr *trace) ExtractFacts(ctx context.Context, _, part uuid.UUID) error {
+	return tr.rec(ctx, "facts "+part.String())
+}
+
+func (tr *trace) BeginAdjudication(ctx context.Context, _ uuid.UUID) error {
+	return tr.rec(ctx, "adjudicating")
+}
+
+func (tr *trace) NormalizeClaim(ctx context.Context, _ uuid.UUID) (pipeline.NormalizeSummary, error) {
+	return pipeline.NormalizeSummary{Lines: 3, Flags: []string{"stay_inferred"}}, tr.rec(ctx, "normalize")
+}
+
+func (tr *trace) CheckPacket(ctx context.Context, _ uuid.UUID) (pipeline.PacketSummary, error) {
+	return pipeline.PacketSummary{Missing: []string{"kyc"}}, tr.rec(ctx, "check")
 }
 
 func start() workflow.ClaimInput {
@@ -282,7 +313,10 @@ func TestClaimWorkflowIgnoresOtherSignals(t *testing.T) {
 // order. The submitted signal arrives twice, as the relay can deliver it, and the steps run
 // once.
 func TestClaimWorkflowReadsThePacketInOrderOnce(t *testing.T) {
-	tr := &trace{files: []string{docA, docB}}
+	tr := &trace{files: []string{docA, docB}, parts: []pipeline.ExtractionPart{
+		{ID: uuid.MustParse(partBill), Kind: pipeline.PartKindBill},
+		{ID: uuid.MustParse(partFacts), Kind: pipeline.PartKindFacts},
+	}}
 	env := newEnvWith(t, &checker{delay: 100 * time.Millisecond}, tr)
 	env.RegisterDelayedCallback(func() {
 		env.SignalWorkflow(workflow.SignalDocumentUploaded, uploaded("e-a", docA))
@@ -296,11 +330,12 @@ func TestClaimWorkflowReadsThePacketInOrderOnce(t *testing.T) {
 		t.Fatalf("completed %v, error %v", env.IsWorkflowCompleted(), err)
 	}
 	got := tr.seen()
-	if len(got) != 7 {
-		t.Fatalf("steps %q, want 7", got)
+	if len(got) != 14 {
+		t.Fatalf("steps %q, want 14", got)
 	}
 	// The checks come first (they aren't in the trace), then each step in its place; the two
-	// classifications start together, so either may be recorded first.
+	// classifications start together, and so do the two extractions, so either may be recorded
+	// first.
 	want := []string{"begin", "files", "prepare " + docA, "prepare " + docB}
 	for i, w := range want {
 		if got[i] != w {
@@ -309,11 +344,30 @@ func TestClaimWorkflowReadsThePacketInOrderOnce(t *testing.T) {
 	}
 	classified := map[string]bool{got[4]: true, got[5]: true}
 	if !classified["classify "+docA] || !classified["classify "+docB] || got[6] != "group" {
-		t.Errorf("last steps %q, want both classifications and then group", got[4:])
+		t.Errorf("steps 4 to 6 are %q, want both classifications and then group", got[4:7])
 	}
-	// The model queue is the workflow's own queue and a suffix.
-	if q, m := tr.queue("prepare "+docA), tr.queue("classify "+docA); m != workflow.ModelTaskQueue(q) || m == q {
-		t.Errorf("classify ran on %q and prepare on %q, want the model queue %q", m, q, workflow.ModelTaskQueue(q))
+	if got[7] != "extracting" || got[8] != "parts" {
+		t.Errorf("steps 7 and 8 are %q, want extracting and then the parts", got[7:9])
+	}
+	extracted := map[string]bool{got[9]: true, got[10]: true}
+	if !extracted["bill "+partBill] || !extracted["facts "+partFacts] {
+		t.Errorf("steps 9 and 10 are %q, want the bill's and the summary's extraction", got[9:11])
+	}
+	if got[11] != "adjudicating" || got[12] != "normalize" || got[13] != "check" {
+		t.Errorf("last steps %q, want adjudicating, normalize and check", got[11:])
+	}
+	// The model queue is the workflow's own queue and a suffix, for every step that calls a model.
+	q := tr.queue("prepare " + docA)
+	for _, step := range []string{"classify " + docA, "bill " + partBill, "facts " + partFacts} {
+		if m := tr.queue(step); m != workflow.ModelTaskQueue(q) || m == q {
+			t.Errorf("%s ran on %q and prepare on %q, want the model queue %q", step, m, q, workflow.ModelTaskQueue(q))
+		}
+	}
+	// The steps that read stored rows run on the claims queue.
+	for _, step := range []string{"extracting", "parts", "adjudicating", "normalize", "check"} {
+		if got := tr.queue(step); got != q {
+			t.Errorf("%s ran on %q, want the claims queue %q", step, got, q)
+		}
 	}
 	if workflow.ModelTaskQueue(workflow.TaskQueue) != "claims-model" {
 		t.Errorf("the model queue is %q, want claims-model", workflow.ModelTaskQueue(workflow.TaskQueue))
@@ -356,6 +410,52 @@ func TestClaimWorkflowFailsTheClaimWhenClassificationCannotContinue(t *testing.T
 			}
 			if n := tr.tries("classify " + docA); n != tt.tries {
 				t.Errorf("classification ran %d times, want %d", n, tt.tries)
+			}
+		})
+	}
+}
+
+// An extraction that gives up fails the claim, with its reason, and nothing after it runs: the
+// claim doesn't move to adjudicating on a packet it couldn't read. (A part whose answer fails
+// its schema after the re-ask isn't this: that step succeeds and records it.)
+func TestClaimWorkflowFailsTheClaimWhenExtractionCannotContinue(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		step   string
+		err    error
+		reason string
+		tries  int
+	}{
+		{"a stalled bill", "bill " + partBill, fmt.Errorf("extract: %w", pipeline.ErrStalled), claims.FailedStalled, 1},
+		{"the day's limit on a summary", "facts " + partFacts, fmt.Errorf("extract: %w", llm.ErrDailyLimit), claims.FailedDailyLimit, 1},
+		{"a response nothing stored", "bill " + partBill, fmt.Errorf("extract: %w", pipeline.ErrNotStored), claims.FailedPermanent, 1},
+		{"retries that run out", "bill " + partBill, errors.New("the object store is down"), claims.FailedRetriesExhausted, 20},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tr := &trace{files: []string{docA}, failures: map[string]error{tt.step: tt.err}, parts: []pipeline.ExtractionPart{
+				{ID: uuid.MustParse(partBill), Kind: pipeline.PartKindBill},
+				{ID: uuid.MustParse(partFacts), Kind: pipeline.PartKindFacts},
+			}}
+			env := newEnvWith(t, &checker{}, tr)
+			env.RegisterDelayedCallback(func() {
+				env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "e-submitted"})
+			}, time.Hour)
+			env.ExecuteWorkflow(workflow.ClaimWorkflow, start())
+
+			if !env.IsWorkflowCompleted() || env.GetWorkflowError() == nil {
+				t.Fatalf("completed %v, error %v; want the workflow to end with an error", env.IsWorkflowCompleted(), env.GetWorkflowError())
+			}
+			got := tr.seen()
+			if last := got[len(got)-1]; last != "fail "+tt.reason {
+				t.Errorf("the last step is %q, want %q (all: %q)", last, "fail "+tt.reason, got)
+			}
+			for _, s := range got {
+				if s == "adjudicating" || s == "normalize" || s == "check" {
+					t.Errorf("%q ran after a failed extraction: %q", s, got)
+				}
+			}
+			if n := tr.tries(tt.step); n != tt.tries {
+				t.Errorf("%s ran %d times, want %d", tt.step, n, tt.tries)
 			}
 		})
 	}

@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -15,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	evalext "github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
@@ -24,10 +27,11 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
 )
 
-// The session 6 acceptance test (docs/plan/week-4.md): one dev packet goes through the public API
+// The session 6 and 7 acceptance test (docs/plan/week-4.md): one dev packet goes through the public API
 // into SeaweedFS, and its claim's workflow, on a real Temporal, moves it to validating, prepares
 // every file, classifies every page and groups the pages into parts. The activities are the
 // worker's own, with a replay client over the eval's committed cassettes in place of the live one.
@@ -101,11 +105,19 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		killed    int
 	)
 	errKilled := errors.New("the worker was killed")
+	// The same kill for the extraction: ExtractBill or ExtractFacts is killed once, after the
+	// second response it stores and before its rows are committed.
+	var (
+		extracted    int
+		extractKills int
+	)
 	var evalPDFium *documents.PDFium
-	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, workflow.Classifier) {
+	var steps *pipeline.Pipeline
+	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, workflow.Classifier, workflow.Extractor) {
 		evalPDFium = pdfium
 		store := claims.NewStore(a.pool)
-		return &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium},
+		steps = &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg}
+		return steps,
 			&pipeline.Classifier{
 				Store: store, Objects: a.objects, Config: cfg, Model: model,
 				AfterResponse: func(context.Context, string) error {
@@ -114,6 +126,19 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 					responses++
 					if responses == 2 {
 						killed++
+						return errKilled
+					}
+					return nil
+				},
+			},
+			&pipeline.Extractor{
+				Store: store, Objects: a.objects, Config: cfg, Model: model,
+				AfterResponse: func(context.Context, string) error {
+					mu.Lock()
+					defer mu.Unlock()
+					extracted++
+					if extracted == 2 {
+						extractKills++
 						return errKilled
 					}
 					return nil
@@ -159,6 +184,8 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	if !want.Complete() || len(want.Hashes) == 0 {
 		t.Fatalf("the eval's own replay of %s has %d misses; record it first", spec.ID, len(want.Misses))
 	}
+	// And what the eval makes of its bills and discharge summary, the draft and the checklist.
+	wantExtract := evalExtraction(t, replay, cfg, spec, want)
 
 	srv := httptest.NewServer(s.h)
 	defer srv.Close()
@@ -214,18 +241,18 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		t.Fatalf("the claim's workflow: %v", err)
 	}
 
-	// The claim is validating, with one audit event for the move.
+	// The claim is adjudicating, with one audit event for each status it passed through.
 	var status string
 	if err := s.pool.QueryRow(ctx, `SELECT status FROM claims WHERE id = $1`, claimID).Scan(&status); err != nil {
 		t.Fatal(err)
 	}
-	if status != string(claims.StatusValidating) {
-		t.Errorf("the claim is %s, want validating", status)
+	if status != string(claims.StatusAdjudicating) {
+		t.Errorf("the claim is %s, want adjudicating", status)
 	}
 	if got := queryStrings(t, s, `
 		SELECT (details->>'from') || '>' || (details->>'to') FROM audit_events
-		WHERE claim_id = $1 AND action = 'claim.status_changed' ORDER BY seq`, claimID); fmt.Sprint(got) != "[submitted>validating]" {
-		t.Errorf("status events %v, want [submitted>validating]", got)
+		WHERE claim_id = $1 AND action = 'claim.status_changed' ORDER BY seq`, claimID); fmt.Sprint(got) != "[submitted>validating validating>extracting extracting>adjudicating]" {
+		t.Errorf("status events %v, want [submitted>validating validating>extracting extracting>adjudicating]", got)
 	}
 
 	// Every page was stored, with the eval's fingerprint, text layer and repeat.
@@ -298,22 +325,254 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		t.Errorf("parts\n got %q\nwant %q", gotParts, wantParts)
 	}
 
-	// The model was asked once per page, though a worker was killed after storing a response
-	// and before committing it, and no call was taken over or repeated.
+	// The model was asked once per request, for every page and every extraction request, though
+	// a worker was killed after storing a response and before committing it (once in the
+	// classification and once in the extraction), and no call was taken over or repeated.
+	wantAll := append(slices.Clone(wantHashes), wantExtract.hashes...)
+	slices.Sort(wantAll)
 	calls := model.calls()
 	slices.Sort(calls)
-	if len(calls) != len(wantHashes) || fmt.Sprint(slices.Compact(slices.Clone(calls))) != fmt.Sprint(wantHashes) {
-		t.Errorf("%d model calls for %d pages (%d distinct): a page was asked twice or missed",
-			len(calls), len(wantHashes), len(slices.Compact(slices.Clone(calls))))
+	if fmt.Sprint(calls) != fmt.Sprint(wantAll) {
+		t.Errorf("%d model calls (%d distinct) for %d requests: a request was asked twice or missed",
+			len(calls), len(slices.Compact(slices.Clone(calls))), len(wantAll))
 	}
 	mu.Lock()
 	if killed != 1 || responses < len(wantHashes) {
 		t.Errorf("killed %d times over %d stored responses; want once, and a response for every page", killed, responses)
 	}
-	mu.Unlock()
-	if got := queryStrings(t, s, `SELECT count(*) || ' ' || max(attempts) FROM model_calls WHERE claim_id = $1 AND status = 'succeeded'`, claimID); fmt.Sprint(got) != fmt.Sprintf("[%d 1]", len(wantHashes)) {
-		t.Errorf("model calls (count, most attempts) %v, want [%d 1]", got, len(wantHashes))
+	if extractKills != 1 || extracted < len(wantExtract.hashes) {
+		t.Errorf("killed the extraction %d times over %d responses; want once, and a response for every request", extractKills, extracted)
 	}
+	mu.Unlock()
+	if got := queryStrings(t, s, `SELECT count(*) || ' ' || max(attempts) FROM model_calls WHERE claim_id = $1 AND status = 'succeeded'`, claimID); fmt.Sprint(got) != fmt.Sprintf("[%d 1]", len(wantAll)) {
+		t.Errorf("model calls (count, most attempts) %v, want [%d 1]", got, len(wantAll))
+	}
+
+	// Session 7: every extraction request's hash is the eval's, and each stored extraction is
+	// the request the eval made: its kind, its pages and its outcome.
+	gotExtractHashes := queryStrings(t, s, `SELECT encode(request_hash, 'hex') FROM extractions WHERE claim_id = $1 AND job IN ('line_items', 'claim_facts')`, claimID)
+	wantExtractHashes := slices.Clone(wantExtract.hashes)
+	slices.Sort(gotExtractHashes)
+	slices.Sort(wantExtractHashes)
+	if fmt.Sprint(gotExtractHashes) != fmt.Sprint(wantExtractHashes) {
+		t.Errorf("the stored extraction hashes (%d) differ from the eval's (%d)", len(gotExtractHashes), len(wantExtractHashes))
+	}
+	gotAttempts := queryStrings(t, s, `
+		SELECT encode(request_hash, 'hex') || ' ' || (checks->>'kind') || ' ' || first_page || '-' || last_page || ' ' || (checks->>'outcome')
+		FROM extractions WHERE claim_id = $1 AND job IN ('line_items', 'claim_facts')`, claimID)
+	slices.Sort(gotAttempts)
+	slices.Sort(wantExtract.attempts)
+	if fmt.Sprint(gotAttempts) != fmt.Sprint(wantExtract.attempts) {
+		t.Errorf("stored attempts\n got %q\nwant %q", gotAttempts, wantExtract.attempts)
+	}
+
+	// Each stored row decodes to what the eval decodes. An answer that decoded is stored as the
+	// job's own type, equal to the committed cassette's output decoded the same way (the
+	// cassette is the eval's raw answer, which nothing here wrote), and a row that built a
+	// result carries the checks the eval computes for it.
+	// The rows are read in full before any is checked, so a failed check can't leave a query
+	// holding a connection and hang the pool's close.
+	stored, err := s.pool.Query(ctx, `
+		SELECT job, encode(request_hash, 'hex'), checks->>'outcome', checks->>'used', output, checks->'assembled'
+		FROM extractions WHERE claim_id = $1 AND job IN ('line_items', 'claim_facts')`, claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type storedRow struct {
+		job, hash, outcome, used string
+		output, assembled        []byte
+	}
+	storedRows, err := pgx.CollectRows(stored, func(row pgx.CollectableRow) (storedRow, error) {
+		var r storedRow
+		err := row.Scan(&r.job, &r.hash, &r.outcome, &r.used, &r.output, &r.assembled)
+		return r, err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decodedRows, usedRows := 0, 0
+	for _, r := range storedRows {
+		if r.outcome == "ok" {
+			raw, err := os.ReadFile(filepath.Join("../../evals/extraction/cassettes", r.job, r.hash+".json"))
+			if err != nil {
+				t.Fatalf("the eval's cassette for %s %s: %v", r.job, r.hash, err)
+			}
+			var cassette struct {
+				Output string `json:"output"`
+			}
+			if err := json.Unmarshal(raw, &cassette); err != nil {
+				t.Fatal(err)
+			}
+			want, got := roundTripAs(t, r.job, []byte(cassette.Output)), roundTripAs(t, r.job, r.output)
+			if got != want || len(got) < 100 {
+				t.Errorf("%s %s: the stored output decodes to\n %s\nwant the cassette's\n %s", r.job, r.hash, got, want)
+			}
+			decodedRows++
+		}
+		if r.used == "true" {
+			if want, got := wantExtract.assembled[r.hash], roundTripAssembled(t, r.job, r.assembled); got != want {
+				t.Errorf("%s %s: the stored checks are\n %s\nwant the eval's\n %s", r.job, r.hash, got, want)
+			}
+			usedRows++
+		}
+	}
+	if decodedRows != wantExtract.ok || decodedRows == 0 || usedRows < 3 {
+		t.Errorf("%d decoded rows (want %d) and %d rows that built a result (want at least 3: two bills and a summary)",
+			decodedRows, wantExtract.ok, usedRows)
+	}
+
+	// The draft recomputed from the stored rows is the eval's, line for line (a file is named
+	// by its ID here and by its name there), and so is the checklist's result.
+	names := map[string]string{}
+	for _, d := range queryStrings(t, s, `SELECT id || '|' || file_name FROM documents WHERE claim_id = $1`, claimID) {
+		id, name, _ := strings.Cut(d, "|")
+		names[id] = name
+	}
+	got, err := steps.Draft(ctx, claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range got.Draft.Lines {
+		got.Draft.Lines[i].File = names[got.Draft.Lines[i].File]
+	}
+	gotDraft, _ := json.Marshal(got.Draft)
+	wantDraft, _ := json.Marshal(wantExtract.draft.Draft)
+	if string(gotDraft) != string(wantDraft) {
+		t.Errorf("the recomputed draft differs from the eval's\n got %s\nwant %s", gotDraft, wantDraft)
+	}
+	if len(got.Draft.Lines) == 0 || got.Failed != 0 {
+		t.Errorf("the draft has %d lines and %d failed parts", len(got.Draft.Lines), got.Failed)
+	}
+	if got.Context != wantExtract.draft.Context {
+		t.Errorf("the checklist's context is %+v, the eval's %+v", got.Context, wantExtract.draft.Context)
+	}
+	if got := queryStrings(t, s, `
+		SELECT (details->>'missing') || '|' || (details->>'missing_count') FROM audit_events
+		WHERE claim_id = $1 AND action = 'packet.checked'`, claimID); fmt.Sprint(got) != fmt.Sprintf("[%s|%d]", strings.Join(wantExtract.missing, ","), len(wantExtract.missing)) {
+		t.Errorf("packet.checked events %v, want exactly one with missing %v", got, wantExtract.missing)
+	}
+}
+
+// evalExtracted is what the eval makes of a classified packet's bills, discharge summary and
+// checklist, from the same cassettes.
+type evalExtracted struct {
+	hashes   []string // every extraction request's hash
+	attempts []string // "hash kind pages outcome", one for each request
+	// assembled maps each request's hash to the checks of the bill or summary it was made for,
+	// as JSON: what a row that built that result stores.
+	assembled map[string]string
+	ok        int // the requests whose answer decoded
+	draft     evalext.PacketDraft
+	missing   []string
+}
+
+// roundTripAs decodes an extraction's JSON into the job's own type and encodes it again, so two
+// encodings of the same answer compare equal whatever order a store keeps the keys in.
+func roundTripAs(t *testing.T, job string, b []byte) string {
+	t.Helper()
+	var v any = &jobs.ClaimFacts{}
+	if job == jobs.JobLineItems {
+		v = &jobs.LineItems{}
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		t.Fatalf("decoding a %s answer: %v", job, err)
+	}
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}
+
+// assembledChecks is what a bill's rows keep of its checks, and a summary's rows keep of its
+// checks and flags.
+type assembledChecks struct {
+	Checks []jobs.Check `json:"checks"`
+	Flags  []string     `json:"flags,omitempty"`
+}
+
+// roundTripAssembled reads a row's stored checks as the fields the eval's result has.
+func roundTripAssembled(t *testing.T, job string, b []byte) string {
+	t.Helper()
+	if len(b) == 0 || string(b) == "null" {
+		return "(no checks stored)"
+	}
+	var a assembledChecks
+	if err := json.Unmarshal(b, &a); err != nil {
+		t.Fatalf("decoding the stored checks of a %s row: %v", job, err)
+	}
+	out, err := json.Marshal(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}
+
+func evalExtraction(t *testing.T, replay *llm.Client, cfg llm.Config, spec datagen.Spec, c evalext.ClassifiedPacket) evalExtracted {
+	t.Helper()
+	ctx := context.Background()
+	bills, err := evalext.Bills(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	billRun, err := evalext.ExtractBills(ctx, replay, cfg, bills)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := evalext.FactsItems(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	factsRun, err := evalext.ExtractAllFacts(ctx, replay, cfg, items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(billRun.Misses) + len(factsRun.Misses) + billRun.Failed + factsRun.Failed; n != 0 || len(billRun.Results) == 0 || len(factsRun.Results) == 0 {
+		t.Fatalf("the eval's own replay of %s's extraction: %d misses or failures, %d bills, %d summaries; record it first",
+			spec.ID, n, len(billRun.Results), len(factsRun.Results))
+	}
+	out := evalExtracted{assembled: map[string]string{}}
+	var gotBills []jobs.ExtractedBill
+	var gotFacts []jobs.ExtractedFacts
+	note := func(attempts []jobs.Attempt, checks assembledChecks) {
+		want, err := json.Marshal(checks)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, a := range attempts {
+			out.hashes = append(out.hashes, a.Hash)
+			out.attempts = append(out.attempts, fmt.Sprintf("%s %s %d-%d %s", a.Hash, a.Kind, a.First, a.Last, a.Outcome))
+			out.assembled[a.Hash] = string(want)
+			if a.Outcome == "ok" {
+				out.ok++
+			}
+		}
+	}
+	for _, r := range billRun.Results {
+		gotBills = append(gotBills, r.Got)
+		note(r.Got.Attempts, assembledChecks{Checks: r.Got.Checks})
+	}
+	for _, r := range factsRun.Results {
+		gotFacts = append(gotFacts, r.Got)
+		note(r.Got.Attempts, assembledChecks{Checks: r.Got.Checks, Flags: r.Got.Flags})
+	}
+	register, err := evalext.RegisterOf([]datagen.Spec{spec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx, err := policy.ForWording("GODHLIP24179V022324")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out.draft, err = evalext.NormalizePacket(c.Packet, c.Pages, c.Parts, gotBills, gotFacts, register, idx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out.missing = []string{}
+	for _, m := range jobs.Missing(jobs.Checklist(jobs.PartTypes(c.Parts), out.draft.Context)) {
+		out.missing = append(out.missing, string(m))
+	}
+	return out
 }
 
 func queryStrings(t *testing.T, s *stack, sql string, args ...any) []string {
