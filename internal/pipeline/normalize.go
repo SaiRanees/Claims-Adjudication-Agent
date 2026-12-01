@@ -54,10 +54,9 @@ func (p *Pipeline) ExtractionParts(ctx context.Context, claimID uuid.UUID) ([]Ex
 	}
 	var out []ExtractionPart
 	for _, r := range rows {
-		switch t := jobs.PageType(r.Type); {
-		case t == jobs.PageHospitalBill || t == jobs.PagePharmacyBill:
+		if t := jobs.PageType(r.Type); t == jobs.PageHospitalBill || t == jobs.PagePharmacyBill {
 			out = append(out, ExtractionPart{ID: r.ID, Kind: PartKindBill})
-		case t == jobs.PageDischargeSummary:
+		} else if t == jobs.PageDischargeSummary {
 			out = append(out, ExtractionPart{ID: r.ID, Kind: PartKindFacts})
 		}
 	}
@@ -110,9 +109,7 @@ func (p *Pipeline) Draft(ctx context.Context, claimID uuid.UUID) (PacketDraft, e
 	var facts []jobs.ExtractedFacts
 	for _, r := range rows {
 		pd.Parts = append(pd.Parts, jobsPart(r))
-		t := jobs.PageType(r.Type)
-		switch {
-		case t == jobs.PageHospitalBill || t == jobs.PagePharmacyBill:
+		if t := jobs.PageType(r.Type); t == jobs.PageHospitalBill || t == jobs.PagePharmacyBill {
 			in, err := ld.billInput(ctx, r)
 			if err != nil {
 				return PacketDraft{}, err
@@ -127,7 +124,7 @@ func (p *Pipeline) Draft(ctx context.Context, claimID uuid.UUID) (PacketDraft, e
 				continue
 			}
 			bills = append(bills, b)
-		case t == jobs.PageDischargeSummary:
+		} else if t == jobs.PageDischargeSummary {
 			in, err := ld.factsInput(ctx, r)
 			if err != nil {
 				return PacketDraft{}, err
