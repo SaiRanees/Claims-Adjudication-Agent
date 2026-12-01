@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -156,22 +157,22 @@ func TestClassifierOnTruth(t *testing.T) {
 		if s.FalseItems != 0 || s.Unmatched != 0 || s.WrongSure != 0 {
 			t.Errorf("%s: %+v", it, s)
 		}
+		// A perfect answer disagrees with no code-side candidate. The name
+		// lookup proposes List I item 67, AMBULANCE, for a road-ambulance line,
+		// and the engine models that same rule as the road-ambulance category:
+		// the table in modeled.go says so, so it isn't a disagreement.
 		for _, d := range got.Disagreements {
-			// The one disagreement a perfect answer has: the name lookup
-			// proposes List I item 67, "AMBULANCE", for a road-ambulance line,
-			// which the engine models as its own category (and the truth leaves
-			// no item list on). It is a finding for ADR 0022: left as a routing
-			// reason, it sends every claim with an ambulance line to a person.
-			if d.Kind == jobs.DisagreeItemMissed && d.Code == "list-i/67" {
-				ambulance[it.Packet]++
-				continue
-			}
 			t.Errorf("%s: the truth's own answer disagrees with a code-side candidate: %+v", it, d)
+		}
+		for _, l := range it.Job.Input.Lines {
+			if slices.ContainsFunc(l.Items, func(c jobs.ItemCandidate) bool { return c.ID == "list-i/67" }) {
+				ambulance[it.Packet]++
+			}
 		}
 		total.plus(s)
 	}
 	if len(ambulance) != 6 {
-		t.Errorf("%d packets where a perfect answer differs from the lookup on list-i/67, want the 6 road-ambulance ones: %v", len(ambulance), ambulance)
+		t.Errorf("%d packets have the AMBULANCE candidate, want the 6 road-ambulance ones: %v", len(ambulance), ambulance)
 	}
 	if total.Lines != 753 || total.Category.Of != 753 || total.Listed.Of != 20 {
 		t.Errorf("lines %d, category %d, listed %d; want 753, 753, 20", total.Lines, total.Category.Of, total.Listed.Of)

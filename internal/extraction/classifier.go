@@ -358,10 +358,14 @@ func AssembleClassification(job ClassifierJob, a LineClassification) Classificat
 		for _, c := range in.Items {
 			found = append(found, c.ID)
 		}
+		// The lookup's candidates are all rules the engine models as the line's
+		// own category (List I's AMBULANCE for a road-ambulance line): the same
+		// rule, so the model leaving the item out isn't a miss.
+		explained := !slices.ContainsFunc(found, func(id string) bool { return !modeledAs(id, line.Category) })
 		switch {
 		case line.ItemID != "" && !slices.Contains(found, line.ItemID):
 			out.Disagreements = append(out.Disagreements, Disagreement{Label: in.Label, Kind: DisagreeItemNotFound, Code: strings.Join(found, ","), Model: line.ItemID, Rule: itemRule(in)})
-		case line.ItemID == "" && len(found) > 0:
+		case line.ItemID == "" && len(found) > 0 && !explained:
 			out.Disagreements = append(out.Disagreements, Disagreement{Label: in.Label, Kind: DisagreeItemMissed, Code: strings.Join(found, ","), Rule: itemRule(in)})
 		}
 		if t := in.Treatment; t != nil && (t.Kind != line.Treatment || t.Eye != line.Eye) {
