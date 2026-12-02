@@ -24,6 +24,9 @@ type Claims interface {
 	Get(ctx context.Context, id uuid.UUID) (claims.Claim, error)
 	Documents(ctx context.Context, claimID uuid.UUID) ([]claims.Document, error)
 	Submit(ctx context.Context, principal string, claimID uuid.UUID) (claims.Claim, error)
+	// LatestAdjudication is claims.ErrNoAdjudication for a claim that has none.
+	LatestAdjudication(ctx context.Context, claimID uuid.UUID) (claims.Adjudication, error)
+	ReviewOf(ctx context.Context, claimID uuid.UUID) (claims.Review, error)
 }
 
 // Documents is what the handlers need for uploads: documents.Service.
@@ -173,7 +176,13 @@ func (s *Server) GetClaim(ctx context.Context, req apigen.GetClaimRequestObject)
 	if err != nil {
 		return nil, fmt.Errorf("listing claim %s's documents: %w", c.ID, err)
 	}
-	return apigen.GetClaim200JSONResponse(claimView(c, docs)), nil
+	rv, err := s.claims.ReviewOf(ctx, c.ID)
+	if err != nil {
+		return nil, fmt.Errorf("reading claim %s's review: %w", c.ID, err)
+	}
+	view := claimView(c, docs)
+	reviewView(&view, rv)
+	return apigen.GetClaim200JSONResponse(view), nil
 }
 
 // CreateDocumentUpload registers a file and returns a signed URL to upload it to: 201 for a
@@ -277,9 +286,40 @@ func (s *Server) CompleteDocumentUpload(ctx context.Context, req apigen.Complete
 
 // The operations below arrive in later sessions; until then they answer 501.
 
-// GetAdjudication is not built yet.
-func (s *Server) GetAdjudication(context.Context, apigen.GetAdjudicationRequestObject) (apigen.GetAdjudicationResponseObject, error) {
-	return nil, ErrNotImplemented
+// GetAdjudication returns the claim's latest adjudication. Roles: the submitter who created
+// the claim, reviewer, admin. A claim with no adjudication, because it hasn't reached one or
+// because the engine couldn't run it, is a 404; its reasons are on the claim (ADR 0022).
+func (s *Server) GetAdjudication(ctx context.Context, req apigen.GetAdjudicationRequestObject) (apigen.GetAdjudicationResponseObject, error) {
+	caller, ok := principalFrom(ctx)
+	if !ok {
+		return nil, errors.New("no caller on an authenticated operation")
+	}
+	notFound := apigen.GetAdjudication404ApplicationProblemPlusJSONResponse{
+		NotFoundApplicationProblemPlusJSONResponse: apigen.NotFoundApplicationProblemPlusJSONResponse(notFoundProblem(ctx)),
+	}
+	c, err := s.claims.Get(ctx, req.ClaimID)
+	if errors.Is(err, claims.ErrNotFound) {
+		return notFound, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading claim %s: %w", req.ClaimID, err)
+	}
+	// A submitter sees only their own claims, and can't tell someone else's from a missing one.
+	if caller.Role == platform.RoleSubmitter && c.CreatedBy != caller.Subject {
+		return notFound, nil
+	}
+	a, err := s.claims.LatestAdjudication(ctx, c.ID)
+	if errors.Is(err, claims.ErrNoAdjudication) {
+		return notFound, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading claim %s's adjudication: %w", c.ID, err)
+	}
+	view, err := adjudicationView(a)
+	if err != nil {
+		return nil, fmt.Errorf("claim %s's adjudication: %w", c.ID, err)
+	}
+	return apigen.GetAdjudication200JSONResponse(view), nil
 }
 
 // ListAuditEvents is not built yet.

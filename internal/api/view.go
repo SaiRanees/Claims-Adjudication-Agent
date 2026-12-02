@@ -59,6 +59,77 @@ func claimView(c claims.Claim, docs []claims.Document) apigen.Claim {
 	return view
 }
 
+// reviewView adds the review's reasons, once the claim has a task, and its totals, once it
+// has an adjudication.
+func reviewView(view *apigen.Claim, rv claims.Review) {
+	if rv.HasTask {
+		reasons := make([]apigen.ReasonCode, 0, len(rv.Reasons))
+		for _, r := range rv.Reasons {
+			reasons = append(reasons, apigen.ReasonCode(r))
+		}
+		view.ReviewReasonCodes = &reasons
+	}
+	if rv.HasTotals {
+		view.Totals = &apigen.ClaimTotals{ClaimedPaise: rv.ClaimedPaise, PayablePaise: rv.PayablePaise, DeductedPaise: rv.DeductedPaise}
+	}
+}
+
+// adjudicationView is a stored adjudication as the contract shows it. The engine's flags are
+// stored as rules.Flag encodes them, and a line flag's lineId is the line's label.
+func adjudicationView(a claims.Adjudication) (apigen.Adjudication, error) {
+	var flags []struct {
+		Code        string `json:"code"`
+		LineID      string `json:"lineId"`
+		FigurePaise *int64 `json:"figurePaise"`
+	}
+	if err := json.Unmarshal(a.Flags, &flags); err != nil {
+		return apigen.Adjudication{}, fmt.Errorf("decoding the engine's flags: %w", err)
+	}
+	view := apigen.Adjudication{
+		ClaimID: a.ClaimID, Version: a.Version, RulePack: a.RulePack, ClaimedPaise: a.ClaimedPaise,
+		PayablePaise: a.PayablePaise, CreatedAt: a.CreatedAt.UTC(),
+		LineItems: make([]apigen.LineItem, 0, len(a.Lines)), Adjustments: make([]apigen.Adjustment, 0, len(a.Adjustments)),
+		ReasonCodes: make([]apigen.ReasonCode, 0, len(a.Reasons)), Flags: make([]apigen.EngineFlag, 0, len(flags)),
+	}
+	for _, r := range a.Reasons {
+		view.ReasonCodes = append(view.ReasonCodes, apigen.ReasonCode(r))
+	}
+	for _, f := range flags {
+		ef := apigen.EngineFlag{Code: apigen.ReasonCode(f.Code), FigurePaise: f.FigurePaise}
+		if f.LineID != "" {
+			label := f.LineID
+			ef.LineLabel = &label
+		}
+		view.Flags = append(view.Flags, ef)
+	}
+	for _, l := range a.Lines {
+		li := apigen.LineItem{
+			ID: l.LineItemID, Label: l.Label, Description: l.Description, Category: l.Category,
+			AmountPaise: l.BilledPaise, PayablePaise: l.PayablePaise, Confidence: l.Confidence,
+			ClauseIds: nonNil(l.ClauseIDs), Flags: nonNil(l.Flags),
+			Source: apigen.SourceRef{DocumentID: l.DocumentID, Page: l.Page},
+		}
+		if l.ServiceDate != nil {
+			li.ServiceDate = &openapi_types.Date{Time: *l.ServiceDate}
+		}
+		view.LineItems = append(view.LineItems, li)
+	}
+	for _, adj := range a.Adjustments {
+		view.Adjustments = append(view.Adjustments, apigen.Adjustment{
+			ID: adj.ID, LineItemID: adj.LineItemID, RuleID: adj.RuleID, ClauseID: adj.ClauseID,
+			DeductedPaise: adj.DeductedPaise, Explanation: adj.Explanation,
+		})
+	}
+	return view, nil
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
 // timeline shows when the claim was created and, once it has moved on, its current status.
 // The status changes in between will come from the audit log, which records every one.
 func timeline(c claims.Claim) []apigen.ClaimStatusEvent {
