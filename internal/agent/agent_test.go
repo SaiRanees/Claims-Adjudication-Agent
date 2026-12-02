@@ -252,6 +252,30 @@ func routing() review.Config {
 	return review.Config{Single: review.Floor{ConfidenceFloor: 90, Source: "test"}, HighValue: review.Amount{Paise: 100000000, Source: "test"}}
 }
 
+// TestRouteUncovered: a claim admitted outside every policy year is routed with
+// outside_policy_period beside not_computable and the draft's and the packet's
+// own reasons, with no result. It never gets classification_invalid: the
+// classifier wasn't asked, and a classification passed in is ignored.
+func TestRouteUncovered(t *testing.T) {
+	d := draft()
+	d.Flags = append(d.Flags, extraction.FlagStayInferred)
+	c := classification()
+	c.Valid = false
+	o, err := RouteUncovered(routing(), Claim{
+		ClaimedPaise: 1100000, Draft: d, Classification: &c, Source: review.SourceSingle, MissingDocuments: []string{"kyc"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{review.ReasonIncompletePacket, review.ReasonNotComputable, review.ReasonOutsidePolicyPeriod, review.ReasonStayInferred}
+	if o.Result != nil || o.Facts != nil || !slices.Equal(o.Reasons, want) {
+		t.Errorf("outcome %v, want no result and reasons %v", o, want)
+	}
+	if !slices.Equal(o.NotComputable, []string{review.ReasonOutsidePolicyPeriod}) {
+		t.Errorf("not computable %v, want [%s]", o.NotComputable, review.ReasonOutsidePolicyPeriod)
+	}
+}
+
 func TestAdjudicate(t *testing.T) {
 	reg, err := rulepacks.Registry()
 	if err != nil {

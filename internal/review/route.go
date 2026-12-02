@@ -52,6 +52,9 @@ const (
 	ReasonNotComputable = "not_computable"
 	ReasonHighValue     = "high_value"
 	ReasonStepLimit     = "step_limit"
+	// ReasonOutsidePolicyPeriod: no policy year of the member covers the
+	// admission, so there is no rule pack to run (ADR 0022, amended 2 December).
+	ReasonOutsidePolicyPeriod = "outside_policy_period"
 )
 
 // Reasons lists every reason code, sorted: the closed set ADR 0022 fixes.
@@ -63,7 +66,7 @@ func Reasons() []string {
 		ReasonLookupDisagreement, ReasonLowConfidence, ReasonLineFlagged, ReasonConditionJudgment,
 		ReasonInstructionText, ReasonClassificationInvalid,
 		ReasonIncompletePacket, ReasonClaimedAmountMismatch,
-		ReasonNotComputable, ReasonHighValue, ReasonStepLimit,
+		ReasonNotComputable, ReasonHighValue, ReasonStepLimit, ReasonOutsidePolicyPeriod,
 	}
 	for _, f := range rules.FlagCodes() {
 		out = append(out, string(f))
@@ -220,6 +223,11 @@ type Input struct {
 	// Classification is the line classifier's answer, valid or not, or nil
 	// when there is none.
 	Classification *extraction.Classification
+	// ClassifierNotAsked says the classifier was never asked, because the
+	// claim has no policy period and so no rule pack to give it a vocabulary.
+	// Routing then reads no classification and adds no classification reason:
+	// there is no answer to be invalid.
+	ClassifierNotAsked bool
 	// PrintedAccident is the accident answer the discharge summary printed,
 	// or nil.
 	PrintedAccident *bool
@@ -269,6 +277,7 @@ func Route(cfg Config, in Input) ([]string, error) {
 	c := in.Classification
 	proposed := ""
 	switch {
+	case in.ClassifierNotAsked:
 	case c == nil || !c.Valid:
 		add(ReasonClassificationInvalid)
 	default:

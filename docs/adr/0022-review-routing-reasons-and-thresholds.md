@@ -1,6 +1,7 @@
 # 0022. Route every claim to a person with a closed set of reason codes, decided in code from the draft, the classification and the engine, with the thresholds in one embedded file
 
 - Status: Accepted, 2026-12-02. Sai accepted the closed reason set and the thresholds file in week 5's "Decide first" item 5, and the three condition rules as written after the session 2 pull request: an `unknown` pre-existing answer runs as not pre-existing and routes; the Excl02 backstop adds a reason and never an amount; a printed accident answer beats the classifier's. Sai added the rule for an item the lookup doesn't find (under "Which side wins on a line").
+- Amended 2026-12-02, after session 3, at Sai's request: `outside_policy_period` joins the closed set. A claim admitted outside every policy year of its member is routed to a person with it, beside `not_computable`, and no adjudication, where it used to fail its step. "Failed" stays for infrastructure errors only.
 - Date: 2026-12-02
 
 ## Context
@@ -60,7 +61,7 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment` |
 | The classifier | `lookup_disagreement`, `low_confidence`, `line_flagged` (the model's own review flag), `condition_judgment`, `instruction_text` (the code's scan or a model-reported snippet), `classification_invalid` |
 | The packet | `incomplete_packet` (the checklist's missing items), `claimed_amount_mismatch` (the amount claimed isn't the bills' net total) |
-| The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6) |
+| The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6), `outside_policy_period` (no policy year of the member covers the admission; amended 2 December) |
 
 ### Every draft flag has an entry
 
@@ -83,6 +84,8 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | `accident_unrecognised` | `condition_judgment` | Yes |
 
 **A claim the engine can't run is routed, not failed.** It gets `not_computable` and the reasons that say why, and no adjudication. That covers the rows above marked "No", segments that don't tile, a classification invalid after its re-ask, and any input the engine itself refuses.
+
+**A claim outside every policy year is routed too** (amended 2 December). Creating a claim already refuses an admission no policy year covers (`422 no_policy_year`), so a claim reaches this only when the member's policy years change after it was made. With no period there is no rule pack, so no vocabulary for the line classifier and no engine run. The classifier isn't asked (no call, no row), and the claim moves to `in_review` with `outside_policy_period` and `not_computable`, the draft's and the packet's own reasons, and no adjudication. It never gets `classification_invalid`: there is no answer to be invalid. The Excl02 backstop doesn't run, since the wording's lookups come from the period too.
 
 ### `claimed_amount_mismatch`
 

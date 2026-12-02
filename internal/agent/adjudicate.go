@@ -50,19 +50,7 @@ func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg revie
 		return Outcome{}, errors.New("agent: Adjudicate needs a pack and the wording's lookups")
 	}
 	var out Outcome
-	in := review.Input{
-		Source: c.Source, ClaimedPaise: c.ClaimedPaise, Classification: c.Classification,
-		PrintedAccident: c.Draft.Claim.Accident, MissingDocuments: c.MissingDocuments,
-		InstructionText: c.PagesInstructionText,
-	}
-	in.DraftFlags = append(in.DraftFlags, c.Draft.Flags...)
-	for _, l := range c.Draft.Lines {
-		in.DraftFlags = append(in.DraftFlags, l.Flags...)
-		if len(extraction.ScanInstructionLike(l.Description.Text)) > 0 {
-			in.InstructionText = true
-		}
-	}
-	in.BillsNetPaise = billsNet(c.Draft)
+	in := routeInput(c)
 	out.LookupGroups = LookupGroups(ix, c.Draft.Claim)
 	in.LookupGroups = out.LookupGroups
 
@@ -104,6 +92,45 @@ func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg revie
 		out.Reasons = []string{}
 	}
 	return out, nil
+}
+
+// RouteUncovered routes a claim admitted outside every policy year of its
+// member. With no period there is no rule pack, so no engine run, no wording
+// lookups and no vocabulary for the classifier, which was never asked. The
+// claim goes to a person with outside_policy_period beside not_computable and
+// whatever the draft and the packet say, and no result (ADR 0022, amended 2
+// December). It is pure, like Adjudicate.
+func RouteUncovered(cfg review.Config, c Claim) (Outcome, error) {
+	in := routeInput(c)
+	in.Classification, in.ClassifierNotAsked = nil, true
+	out := Outcome{NotComputable: []string{review.ReasonOutsidePolicyPeriod}}
+	in.NotComputable = out.NotComputable
+	reasons, err := review.Route(cfg, in)
+	if err != nil {
+		return Outcome{}, err
+	}
+	out.Reasons = reasons
+	return out, nil
+}
+
+// routeInput is what routing reads about a claim before the engine runs: the
+// draft's flags and every line's, the packet's missing documents, whether any
+// page or description carries instruction-like text, and the amounts.
+func routeInput(c Claim) review.Input {
+	in := review.Input{
+		Source: c.Source, ClaimedPaise: c.ClaimedPaise, Classification: c.Classification,
+		PrintedAccident: c.Draft.Claim.Accident, MissingDocuments: c.MissingDocuments,
+		InstructionText: c.PagesInstructionText,
+	}
+	in.DraftFlags = append(in.DraftFlags, c.Draft.Flags...)
+	for _, l := range c.Draft.Lines {
+		in.DraftFlags = append(in.DraftFlags, l.Flags...)
+		if len(extraction.ScanInstructionLike(l.Description.Text)) > 0 {
+			in.InstructionText = true
+		}
+	}
+	in.BillsNetPaise = billsNet(c.Draft)
+	return in
 }
 
 // billsNet is the draft's line amounts less the bill discount, or nil when a
