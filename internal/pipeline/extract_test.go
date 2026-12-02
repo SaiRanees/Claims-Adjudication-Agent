@@ -2,6 +2,7 @@ package pipeline_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -200,6 +201,12 @@ func TestTheChecklistEventIsWrittenOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := c.withConfig()
+	if _, err := p.CheckPacket(ctx, c.id); !errors.Is(err, claims.ErrNoDraft) {
+		t.Fatalf("the checklist ran with no stored draft: %v", err)
+	}
+	if _, err := p.NormalizeClaim(ctx, c.id); err != nil {
+		t.Fatal(err)
+	}
 	var first pipeline.PacketSummary
 	for run := range 2 {
 		s, err := p.CheckPacket(ctx, c.id)
@@ -219,6 +226,50 @@ func TestTheChecklistEventIsWrittenOnce(t *testing.T) {
 		FROM audit_events WHERE claim_id = $1 AND action = 'packet.checked'`)
 	if fmt.Sprint(events) != "[claim_form,discharge_summary,payment_receipt,kyc|4]" {
 		t.Errorf("packet.checked events %v, want exactly one", events)
+	}
+}
+
+// TestNormalizeStoresTheDraftOnce: NormalizeClaim writes the draft and its lines once, a second
+// run writes nothing, and the stored draft reads back as the one recomputed from the responses,
+// with no call to the model.
+func TestNormalizeStoresTheDraftOnce(t *testing.T) {
+	c, part := grouped(t)
+	ctx := context.Background()
+	model := &fakeModel{answer: oneLine}
+	if err := c.extractor(model).ExtractBill(ctx, c.id, part); err != nil {
+		t.Fatal(err)
+	}
+	p := c.withConfig()
+	for run := range 2 {
+		s, err := p.NormalizeClaim(ctx, c.id)
+		if err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+		if s.Lines != 1 {
+			t.Errorf("run %d: %d lines, want 1", run, s.Lines)
+		}
+	}
+	if got := c.count(`SELECT count(*) FROM claim_drafts WHERE claim_id = $1`); got != 1 {
+		t.Errorf("%d drafts, want one", got)
+	}
+	if got := c.count(`SELECT count(*) FROM line_items WHERE claim_id = $1`); got != 1 {
+		t.Errorf("%d lines, want one", got)
+	}
+	stored, err := p.StoredDraft(ctx, c.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := p.Draft(ctx, c.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sj, _ := json.Marshal(jobs.ClassifierInputOf(stored.Draft))
+	fj, _ := json.Marshal(jobs.ClassifierInputOf(fresh.Draft))
+	if string(sj) != string(fj) || stored.Context != fresh.Context || len(stored.Parts) != len(fresh.Parts) {
+		t.Errorf("the stored draft differs from the recomputed one:\n %s\n %s", sj, fj)
+	}
+	if n := model.calls(); n != 1 {
+		t.Errorf("%d model calls, want the extraction's one", n)
 	}
 }
 

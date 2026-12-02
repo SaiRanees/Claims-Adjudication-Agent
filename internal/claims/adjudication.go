@@ -112,6 +112,38 @@ func (s *Store) SaveDraft(ctx context.Context, claimID uuid.UUID, d DraftRow) (m
 	return ids, true, nil
 }
 
+// Draft reads the claim's stored draft: its header, its lines' hash and its
+// lines, in no particular order. A claim with none is ErrNoDraft.
+func (s *Store) Draft(ctx context.Context, claimID uuid.UUID) (DraftRow, error) {
+	var d DraftRow
+	var sum []byte
+	err := s.db.QueryRow(ctx, `SELECT header, lines_sha256 FROM claim_drafts WHERE claim_id = $1`, claimID).Scan(&d.Header, &sum)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return DraftRow{}, fmt.Errorf("%w: claim %s", ErrNoDraft, claimID)
+	}
+	if err != nil {
+		return DraftRow{}, fmt.Errorf("reading claim %s's draft: %w", claimID, err)
+	}
+	copy(d.LinesSHA256[:], sum)
+	rows, err := s.db.Query(ctx, `
+		SELECT label, document_id, page_number, bill_type, service_date, description, quantity, unit_price_paise,
+		       amount_paise, candidates, flags
+		FROM line_items WHERE claim_id = $1`, claimID)
+	if err != nil {
+		return DraftRow{}, fmt.Errorf("reading claim %s's lines: %w", claimID, err)
+	}
+	d.Lines, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (LineItemRow, error) {
+		var l LineItemRow
+		err := row.Scan(&l.Label, &l.DocumentID, &l.Page, &l.BillType, &l.ServiceDate, &l.Description, &l.Quantity,
+			&l.UnitPricePaise, &l.AmountPaise, &l.Candidates, &l.Flags)
+		return l, err
+	})
+	if err != nil {
+		return DraftRow{}, fmt.Errorf("reading claim %s's lines: %w", claimID, err)
+	}
+	return d, nil
+}
+
 func lineIDs(ctx context.Context, tx pgx.Tx, claimID uuid.UUID) (map[string]uuid.UUID, error) {
 	rows, err := tx.Query(ctx, `SELECT label, id FROM line_items WHERE claim_id = $1`, claimID)
 	if err != nil {
