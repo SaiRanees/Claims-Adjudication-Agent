@@ -76,6 +76,8 @@ const usage = `Usage:
       Write the dev half's policies, members and hospitals once; never overwrites
   datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
       Put a seeded scenario's packet through the API as a submitter and print the claim's ID
+  datagen claim [-specs dir] [-json] <scenario>
+      Print the values the web page's form takes for a scenario's claim, and its files in order
 `
 
 // The default places, relative to the repository's root.
@@ -109,6 +111,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = seedScenarios(args[1:], stdout, stderr)
 	case "upload":
 		err = uploadScenario(ctx, args[1:], stdout, stderr)
+	case "claim":
+		err = claimScenario(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK
