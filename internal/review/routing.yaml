@@ -1,0 +1,15 @@
+# Routing thresholds (ADR 0022). Each value names the run that set it. Both are
+# tuned on the dev half only, so the dev half's routed share and silent errors
+# are its best case; the honest figures wait for a --release run on the test half.
+single:
+  confidence_floor: 90
+  source: >-
+    Dev half, report 2026-12-02-38dd46b00d56 (week 5, session 2): lines the
+    classifier answered at 80 to 89 were wrong 10 times in 37, at 90 to 100
+    8 times in 712. A confidence at or above the floor clears nothing (ADR 0022).
+high_value:
+  paise: 15000000
+  source: >-
+    Dev half, week 5 session 2's run (TestDevAdjudication): the 90th percentile
+    of the 57 claims' payables on the truth's facts is 13288229 paise, rounded up
+    to the next 5000000 (Rs 50,000).

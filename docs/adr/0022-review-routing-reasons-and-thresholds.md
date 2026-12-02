@@ -31,7 +31,7 @@ Week 5 runs the rules engine from the workflow ([week-5.md](../plan/week-5.md), 
 1. the classifier proposes a listed condition (an Excl02 entry);
 2. its pre-existing answer is `yes`;
 3. **its pre-existing answer is `unknown`**: the engine can't tell, so a person must;
-4. its accident reading disagrees with the accident answer the discharge summary printed, or is `unknown` where one was printed;
+4. its accident reading disagrees with the accident answer the discharge summary printed (`unknown` included), or is `yes` where none was printed, since an accident lifts waiting periods;
 5. **the code-side backstop:** the Excl02 lookup over the printed diagnosis and procedure finds a listed group the classifier didn't propose.
 
 The engine runs on these values, and only on these:
