@@ -51,8 +51,10 @@ const MaxFactsPages = 6
 // discharge summary, with its pages from Prepare.
 type FactsInput struct {
 	Part Part
-	// FileSHA256 names the uploaded file in the request (ADR 0014).
+	// FileSHA256 names the uploaded file in the request (ADR 0014), and Photo says it is a
+	// photo, as PageInput's does.
 	FileSHA256 string
+	Photo      bool
 	// Pages are the part's pages, FirstPage to LastPage, in order.
 	Pages []documents.Page
 	// Admission is the claim's own admission date, which anchors a two-digit
@@ -100,7 +102,7 @@ func FactsRequest(ctx context.Context, cfg llm.Config, in FactsInput, notes ...s
 	parts := []llm.Part{{
 		MIMEType: llm.MIMEPDF,
 		Data:     merged,
-		Origin:   &llm.Origin{FileSHA256: in.FileSHA256, Pages: pages, Derivation: documents.RangeDerivation},
+		Origin:   &llm.Origin{FileSHA256: in.FileSHA256, Pages: pages, Derivation: derivation(documents.RangeDerivation, in.Photo)},
 	}}
 	for _, n := range notes {
 		parts = append(parts, llm.TextPart(n))

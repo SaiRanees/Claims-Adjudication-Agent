@@ -184,12 +184,20 @@ type NormalizeSummary struct {
 	Flags []string `json:"flags"`
 }
 
-// NormalizeClaim reads the stored extractions and the register into the draft and says what it
-// found. Nothing is written: the draft is recomputed wherever it is needed, and week 5 stores
-// its lines.
+// NormalizeClaim reads the stored extractions and the register into the draft, stores it once
+// (claim_drafts and line_items, under the claim's lock) and says what it found. A retry that
+// makes the same draft writes nothing; a different draft for a claim that has one is
+// claims.ErrDraftDiffers, never an overwrite. Every later step reads the stored draft.
 func (p *Pipeline) NormalizeClaim(ctx context.Context, claimID uuid.UUID) (NormalizeSummary, error) {
 	pd, err := p.Draft(ctx, claimID)
 	if err != nil {
+		return NormalizeSummary{}, err
+	}
+	row, err := encodeDraft(pd.Draft)
+	if err != nil {
+		return NormalizeSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
+	}
+	if _, _, err := p.Store.SaveDraft(ctx, claimID, row); err != nil {
 		return NormalizeSummary{}, err
 	}
 	return NormalizeSummary{Lines: len(pd.Draft.Lines), Flags: pd.Draft.Flags}, nil
@@ -200,19 +208,25 @@ type PacketSummary struct {
 	Missing []string `json:"missing"`
 }
 
-// CheckPacket runs the packet checklist with the context the draft derives, and records the
-// missing types in the claim's audit chain as packet.checked, once.
+// CheckPacket runs the packet checklist with the context the stored draft derives, and records
+// the missing types in the claim's audit chain as packet.checked, once.
 func (p *Pipeline) CheckPacket(ctx context.Context, claimID uuid.UUID) (PacketSummary, error) {
-	pd, err := p.Draft(ctx, claimID)
+	sd, err := p.StoredDraft(ctx, claimID)
 	if err != nil {
 		return PacketSummary{}, err
 	}
-	missing := []string{}
-	for _, t := range jobs.Missing(jobs.Checklist(jobs.PartTypes(pd.Parts), pd.Context)) {
-		missing = append(missing, string(t))
-	}
+	missing := sd.missing()
 	if _, err := p.Store.RecordPacketChecked(ctx, claimID, missing); err != nil {
 		return PacketSummary{}, err
 	}
 	return PacketSummary{Missing: missing}, nil
+}
+
+// missing is the checklist's missing document types, as codes.
+func (sd StoredDraft) missing() []string {
+	out := []string{}
+	for _, t := range jobs.Missing(jobs.Checklist(jobs.PartTypes(sd.Parts), sd.Context)) {
+		out = append(out, string(t))
+	}
+	return out
 }

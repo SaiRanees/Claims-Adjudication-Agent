@@ -128,7 +128,7 @@ func run() error {
 			MaxConcurrentActivityExecutionSize: modelConcurrency,
 			TaskQueueActivitiesPerSecond:       modelStartsPerSecond,
 		})
-		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor})
+		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor, Lines: extractor})
 		if err := mw.Start(); err != nil {
 			w.Stop()
 			return fmt.Errorf("starting the model worker: %w", err)

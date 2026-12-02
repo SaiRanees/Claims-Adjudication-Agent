@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
 // syntheticReport is a small report with every kind of metric the thresholds
@@ -213,5 +216,39 @@ func TestNotLowered(t *testing.T) {
 				t.Errorf("%d reasons %q, want %d", len(got), got, tc.wants)
 			}
 		})
+	}
+}
+
+// TestALineClassifierMissFailsTheThresholds: the worker runs the line
+// classifier from session 3, so the jobs the thresholds count misses for, the
+// setup's jobs, include it, and one classifier request without a cassette
+// fails the gate (week 5, session 3).
+func TestALineClassifierMissFailsTheThresholds(t *testing.T) {
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewSetup(cfg, HalfDev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(s.Jobs, func(j JobSetup) bool { return j.Job == jobs.JobLineClassifier })
+	if i < 0 {
+		t.Fatalf("the setup's jobs %v leave out %s", s.Jobs, jobs.JobLineClassifier)
+	}
+	r := syntheticReport()
+	r.Setup.Jobs = s.Jobs
+	th, err := GenerateThresholds(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := s.Jobs[i]
+	r.Metrics.Misses = append(slices.Clone(r.Metrics.Misses), Miss{Job: c.Job, Model: c.Model, Packet: "p", What: "the claim's lines"})
+	issues, err := th.Check(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(issues, "1 cassette misses for the worker's jobs, 0 allowed") {
+		t.Errorf("a line classifier miss passed the thresholds: %q", issues)
 	}
 }

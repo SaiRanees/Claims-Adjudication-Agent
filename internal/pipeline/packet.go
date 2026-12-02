@@ -58,7 +58,18 @@ func calendarDate(t time.Time) (rules.Date, error) {
 
 // fileSHA is the SHA-256 that names a file in a request: the PDF's, which for a PDF upload is
 // the upload's (ADR 0014).
-func fileSHA(doc claims.Document) string { return hex.EncodeToString(doc.PDFSHA256) }
+// fileSHA is the SHA-256 a request names a file by (ADR 0014; week 5, session 3): a PDF upload's
+// own, which is its pdf_sha256, and a photo's own, the upload's, never the SHA-256 of the PDF made
+// from it, whose bytes depend on how that PDF is built. isPhoto says which, so the request counts
+// the photo's conversion in its derivation.
+func fileSHA(doc claims.Document) string {
+	if isPhoto(doc) {
+		return hex.EncodeToString(doc.SHA256)
+	}
+	return hex.EncodeToString(doc.PDFSHA256)
+}
+
+func isPhoto(doc claims.Document) bool { return doc.ContentType != "application/pdf" }
 
 // document reads an accepted file of the claim.
 func (l *loader) document(ctx context.Context, id uuid.UUID) (claims.Document, error) {
@@ -189,7 +200,7 @@ func (l *loader) billInput(ctx context.Context, r claims.PartRow) (jobs.BillInpu
 	if err != nil {
 		return jobs.BillInput{}, err
 	}
-	return jobs.BillInput{Part: jobsPart(r), FileSHA256: fileSHA(doc), Pages: pages, Admission: adm}, nil
+	return jobs.BillInput{Part: jobsPart(r), FileSHA256: fileSHA(doc), Photo: isPhoto(doc), Pages: pages, Admission: adm}, nil
 }
 
 // factsInput builds the discharge summary to read from a stored part.
@@ -206,5 +217,5 @@ func (l *loader) factsInput(ctx context.Context, r claims.PartRow) (jobs.FactsIn
 	if err != nil {
 		return jobs.FactsInput{}, err
 	}
-	return jobs.FactsInput{Part: jobsPart(r), FileSHA256: fileSHA(doc), Pages: pages, Admission: adm}, nil
+	return jobs.FactsInput{Part: jobsPart(r), FileSHA256: fileSHA(doc), Photo: isPhoto(doc), Pages: pages, Admission: adm}, nil
 }

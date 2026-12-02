@@ -319,7 +319,8 @@ func ClassifierVocabulary() (*jobs.Vocabulary, *rulepacks.Lists, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	vocab, err := jobs.NewVocabulary(pack, ix.Lists())
+	// The worker's own constructor, so the eval's requests are the workflow's.
+	vocab, err := jobs.VocabularyFor(pack)
 	if err != nil {
 		return nil, nil, err
 	}

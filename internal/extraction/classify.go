@@ -52,7 +52,19 @@ type PageInput struct {
 	// FileSHA256 is the uploaded file's SHA-256, which names the page in the
 	// request with its number (ADR 0014).
 	FileSHA256 string
-	Page       documents.Page
+	// Photo says the upload is a photo: FileSHA256 is then the photo's own, and the request
+	// counts its conversion to a PDF in the derivation (documents.PhotoDerived).
+	Photo bool
+	Page  documents.Page
+}
+
+// derivation is the derivation a request names a page or range by: d for a PDF upload, and
+// documents.PhotoDerived(d) for a photo.
+func derivation(d int, photo bool) int {
+	if photo {
+		return documents.PhotoDerived(d)
+	}
+	return d
 }
 
 // ClassifiedPage is a page's classification: the model's type and printed
@@ -87,7 +99,7 @@ func ClassificationRequest(cfg llm.Config, in PageInput, sample int) (llm.Reques
 		Origin: &llm.Origin{
 			FileSHA256: in.FileSHA256,
 			Pages:      []int{in.Page.Number},
-			Derivation: documents.PageDerivation,
+			Derivation: derivation(documents.PageDerivation, in.Photo),
 		},
 	}
 	return NewRequest(cfg, JobPageClassification, []llm.Part{part}, sample)

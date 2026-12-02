@@ -53,14 +53,14 @@ type stack struct {
 // newStack is a stack whose workflow ends once the checks are done (see noSteps).
 func newStack(t *testing.T) *stack {
 	t.Helper()
-	return newStackWith(t, func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier, workflow.Extractor) {
-		return noSteps{}, nil, nil
+	return newStackWith(t, func(*uploadAPI, *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
+		return noSteps{}, &workflow.ModelActivities{Lines: noSteps{}}
 	})
 }
 
-// newStackWith is newStack with the steps after the checks, and the classifier and extractor on
-// the model queue, that wire builds. A nil classifier starts no model worker.
-func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workflow.Steps, workflow.Classifier, workflow.Extractor)) *stack {
+// newStackWith is newStack with the steps after the checks, and the activities on the model
+// queue, that wire builds. Nil model activities start no model worker.
+func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workflow.Steps, *workflow.ModelActivities)) *stack {
 	t.Helper()
 	a := newUploadAPI(t, api.NewRateLimiter(1000, time.Millisecond, time.Now))
 	addr := os.Getenv("TEST_TEMPORAL_ADDRESS")
@@ -86,7 +86,7 @@ func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workfl
 	t.Cleanup(func() { _ = pdfium.Close() })
 	queue := "test-checks-" + uuid.NewString()
 	w := worker.New(c, queue, worker.Options{})
-	steps, classifier, extractor := wire(a, pdfium)
+	steps, model := wire(a, pdfium)
 	workflow.Register(w, &workflow.Activities{
 		Checker: documents.NewChecker(claims.NewStore(a.pool), a.objects, pdfium),
 		Steps:   steps,
@@ -95,9 +95,9 @@ func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workfl
 		t.Fatal(err)
 	}
 	t.Cleanup(w.Stop)
-	if classifier != nil {
+	if model != nil {
 		mw := worker.New(c, workflow.ModelTaskQueue(queue), worker.Options{})
-		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor})
+		workflow.RegisterModel(mw, model)
 		if err := mw.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -515,4 +515,10 @@ func (noSteps) NormalizeClaim(context.Context, uuid.UUID) (pipeline.NormalizeSum
 
 func (noSteps) CheckPacket(context.Context, uuid.UUID) (pipeline.PacketSummary, error) {
 	return pipeline.PacketSummary{}, nil
+}
+
+func (noSteps) ClassifyLines(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) AdjudicateClaim(context.Context, uuid.UUID) (pipeline.AdjudicationSummary, error) {
+	return pipeline.AdjudicationSummary{}, nil
 }

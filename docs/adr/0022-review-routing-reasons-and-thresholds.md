@@ -1,6 +1,6 @@
 # 0022. Route every claim to a person with a closed set of reason codes, decided in code from the draft, the classification and the engine, with the thresholds in one embedded file
 
-- Status: Proposed (Sai accepted the closed reason set and the thresholds file in week 5's "Decide first" item 5; the condition rules below are new and wait for Sai's review in the session 2 pull request)
+- Status: Accepted, 2026-12-02. Sai accepted the closed reason set and the thresholds file in week 5's "Decide first" item 5, and the three condition rules as written after the session 2 pull request: an `unknown` pre-existing answer runs as not pre-existing and routes; the Excl02 backstop adds a reason and never an amount; a printed accident answer beats the classifier's. Sai added the rule for an item the lookup doesn't find (under "Which side wins on a line").
 - Date: 2026-12-02
 
 ## Context
@@ -46,6 +46,7 @@ The engine runs on these values, and only on these:
 As week 5's "Decide first" item 4 says:
 
 - The engine runs on the **code-side value** where the code rule is a definition or a not-payable listing. Definition 24 (`icu-charges`) and the road-ambulance tie are applied in `AssembleClassification` already. A line the model left unlisted, where the Annexure A lookup found an item whose note says "Not Payable", runs as that item's list.
+- **An Annexure A item the model proposes that the lookup doesn't find for that line runs as unlisted.** The lists are hand-checked and code-side ([ADR 0018](0018-hand-checked-wording-lists.md)), so the model can't make a line not payable on its own say-so. If the lookup found a different item for the line whose note says "Not Payable", that item's list wins, by the rule above: dropping the model's item never makes payable what the lookup marks not payable. The classification keeps the model's answer, and the line still routes with `lookup_disagreement`.
 - On every other line, the engine runs on the classifier's value.
 - Every disagreement, whichever side won, adds `lookup_disagreement`.
 

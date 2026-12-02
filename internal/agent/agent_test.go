@@ -177,6 +177,49 @@ func TestFactsNotPayableListing(t *testing.T) {
 	}
 }
 
+// TestFactsItemNotInLookup: an Annexure A item the model proposes that the
+// lookup doesn't find for the line runs as unlisted, so the model can't make a
+// line not payable on its own say-so; a not-payable item the lookup did find
+// still wins; and an item the lookup agrees with runs as the model said (ADR
+// 0022).
+func TestFactsItemNotInLookup(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		model     string // the model's item, on list-ii
+		found     []extraction.ItemCandidate
+		disagrees bool
+		want      string
+	}{
+		{"the lookup finds nothing: unlisted", "list-ii/1", []extraction.ItemCandidate{}, true, ""},
+		{"the lookup finds a not-payable item of its own: that list", "list-ii/1",
+			[]extraction.ItemCandidate{{ID: "list-i/1", List: "list-i", Rule: "name"}}, true, "list-i"},
+		{"the lookup finds a payable-in-cases item of its own: unlisted", "list-ii/1",
+			[]extraction.ItemCandidate{{ID: "list-i/4", List: "list-i", Rule: "name"}}, true, ""},
+		{"the lookup agrees: the model's list", "list-ii/1",
+			[]extraction.ItemCandidate{{ID: "list-ii/1", List: "list-ii", Rule: "name"}}, false, "list-ii"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d, c := draft(), classification()
+			d.Lines[1].Items = tc.found
+			c.Lines[1].ItemID, c.Lines[1].ItemList = tc.model, "list-ii"
+			c.Lines[1].Category = rules.CategoryOtherHospitalCharges
+			if tc.disagrees {
+				c.Disagreements = []extraction.Disagreement{{Label: "B1-L002", Kind: extraction.DisagreeItemNotFound, Model: tc.model}}
+			}
+			f, err := Facts(d, c, lists(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Lines[1].ItemList != tc.want {
+				t.Errorf("ran as %q, want %q", f.Lines[1].ItemList, tc.want)
+			}
+			if c.Lines[1].ItemList != "list-ii" {
+				t.Errorf("the classification changed: %q", c.Lines[1].ItemList)
+			}
+		})
+	}
+}
+
 func TestRupees(t *testing.T) {
 	for in, want := range map[int64]string{
 		0: "₹0.00", 99: "₹0.99", 100000: "₹1,000.00", 12345678: "₹1,23,456.78",

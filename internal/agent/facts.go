@@ -42,7 +42,11 @@ var blockingFlags = []string{extraction.FlagNoStay, extraction.FlagNoDates, extr
 // or a not-payable listing (ADR 0022): Definition 24 and the ambulance tie are
 // applied in extraction.AssembleClassification, and here a line the model left
 // unlisted, whose Annexure A candidate's note says "Not Payable", runs as that
-// list. lists is the wording's transcription, which holds the notes.
+// list. An Annexure A item the model proposes that the lookup doesn't find for
+// the line runs as unlisted, unless the lookup found a not-payable item of its
+// own, which wins as above; either way the disagreement still routes. The
+// classification keeps the model's answer. lists is the wording's
+// transcription, which holds the notes.
 func Facts(d extraction.Draft, c extraction.Classification, lists *rulepacks.Lists) (rules.Facts, error) {
 	var why []string
 	add := func(r string) {
@@ -89,10 +93,13 @@ func Facts(d extraction.Draft, c extraction.Classification, lists *rulepacks.Lis
 	for _, l := range c.Lines {
 		byLabel[l.Label] = l
 	}
-	missed := map[string]bool{}
+	missed, notFound := map[string]bool{}, map[string]bool{}
 	for _, dis := range c.Disagreements {
-		if dis.Kind == extraction.DisagreeItemMissed {
+		switch dis.Kind {
+		case extraction.DisagreeItemMissed:
 			missed[dis.Label] = true
+		case extraction.DisagreeItemNotFound:
+			notFound[dis.Label] = true
 		}
 	}
 	for _, l := range d.Lines {
@@ -116,7 +123,12 @@ func Facts(d extraction.Draft, c extraction.Classification, lists *rulepacks.Lis
 		if l.ServiceDate != nil {
 			line.ServiceDate = date(*l.ServiceDate, review.ReasonExtractionCheckFailed)
 		}
-		if missed[l.Label] && cl.ItemList == "" {
+		// The model can't make a line not payable on its own say-so: an item
+		// the lookup doesn't find for the line runs as unlisted (ADR 0022).
+		if notFound[l.Label] {
+			line.ItemList = ""
+		}
+		if (missed[l.Label] || notFound[l.Label]) && line.ItemList == "" {
 			if list, ok := notPayableCandidate(l, lists); ok {
 				line.ItemList = list
 			}
