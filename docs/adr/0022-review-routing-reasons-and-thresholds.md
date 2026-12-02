@@ -7,7 +7,7 @@
 
 Week 5 runs the rules engine from the workflow ([week-5.md](../plan/week-5.md), session 2). Every claim still stops at a person in the demo, but the task must say **why** a person should look, and the end-to-end eval needs a "routed" figure that means something. Four things are true before this ADR:
 
-- The draft carries 24 flag names from extraction and normalisation (`internal/extraction`), the engine 13 (`rules.FlagCodes()`), and the line classifier's answer records disagreements with the code-side lookups. Nothing maps them to a reason a reviewer reads.
+- A draft can carry 35 flag names from extraction and normalisation (`internal/extraction`: 22 named flags and a `check_` flag for each of 13 checks), the engine 13 (`rules.FlagCodes()`), and the line classifier's answer records disagreements with the code-side lookups. Nothing maps them to a reason a reviewer reads.
 - The contract's `ReasonCode` is a free pattern (`^[a-z][a-z0-9_]*$`, at most 64 characters). Nothing closes the set.
 - The classifier gives each line and the claim's condition an integer confidence from 0 to 100. Session 1 recorded it on the dev half: **16 claims had a wrong condition field at confidence 90 or more**, 14 of them a pre-existing answer of `unknown` where the truth is "no", and 8 lines were wrong at 90 or more. A confidence floor alone would have let them all through.
 - One dev claim, `seeded-surgery-implant-05` (avascular necrosis of the hip, a total hip replacement), is a listed 36-month condition in the truth. The classifier proposed no listed condition, at confidence 90. The wording's Excl02 lookup ([ADR 0018](0018-hand-checked-wording-lists.md)) does find it (`listed-36-months/1`, by the word "replacement").

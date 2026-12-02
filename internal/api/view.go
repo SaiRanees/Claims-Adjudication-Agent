@@ -63,10 +63,7 @@ func claimView(c claims.Claim, docs []claims.Document) apigen.Claim {
 // has an adjudication.
 func reviewView(view *apigen.Claim, rv claims.Review) {
 	if rv.HasTask {
-		reasons := make([]apigen.ReasonCode, 0, len(rv.Reasons))
-		for _, r := range rv.Reasons {
-			reasons = append(reasons, apigen.ReasonCode(r))
-		}
+		reasons := append(make([]apigen.ReasonCode, 0, len(rv.Reasons)), rv.Reasons...)
 		view.ReviewReasonCodes = &reasons
 	}
 	if rv.HasTotals {
@@ -91,11 +88,9 @@ func adjudicationView(a claims.Adjudication) (apigen.Adjudication, error) {
 		LineItems: make([]apigen.LineItem, 0, len(a.Lines)), Adjustments: make([]apigen.Adjustment, 0, len(a.Adjustments)),
 		ReasonCodes: make([]apigen.ReasonCode, 0, len(a.Reasons)), Flags: make([]apigen.EngineFlag, 0, len(flags)),
 	}
-	for _, r := range a.Reasons {
-		view.ReasonCodes = append(view.ReasonCodes, apigen.ReasonCode(r))
-	}
+	view.ReasonCodes = append(view.ReasonCodes, a.Reasons...)
 	for _, f := range flags {
-		ef := apigen.EngineFlag{Code: apigen.ReasonCode(f.Code), FigurePaise: f.FigurePaise}
+		ef := apigen.EngineFlag{Code: f.Code, FigurePaise: f.FigurePaise}
 		if f.LineID != "" {
 			label := f.LineID
 			ef.LineLabel = &label

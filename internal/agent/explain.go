@@ -80,12 +80,12 @@ func inputPhrase(in rules.Input) string {
 // Rupees writes paise as rupees with the Indian digit grouping, such as
 // ₹1,23,456.78. Integer arithmetic only.
 func Rupees(paise int64) string {
+	// Divide before negating: |math.MinInt64 / 100| fits in an int64.
 	sign := ""
-	u := uint64(paise)
+	whole, frac := paise/100, paise%100
 	if paise < 0 {
-		sign, u = "-", uint64(-(paise+1))+1
+		sign, whole, frac = "-", -whole, -frac
 	}
-	whole, frac := u/100, u%100
 	s := fmt.Sprintf("%d", whole)
 	if len(s) > 3 {
 		head, tail := s[:len(s)-3], s[len(s)-3:]
