@@ -31,6 +31,27 @@ type RequestSummary struct {
 	Effort          string        `json:"effort"`
 	Parts           []PartSummary `json:"parts"`
 	Sample          int           `json:"sample"`
+	// Tools, ToolChoice and Turns are left out when empty, so a request with
+	// none of them encodes exactly as before they existed and HashVersion
+	// stays 1 (ADR 0020). A field added later must do the same, or bump
+	// HashVersion on purpose.
+	Tools      []ToolSummary `json:"tools,omitempty"`
+	ToolChoice ToolChoice    `json:"tool_choice,omitempty"`
+	Turns      []TurnSummary `json:"turns,omitempty"`
+}
+
+// ToolSummary identifies a tool by name and the SHA-256 of its declaration
+// in canonical JSON (tools.go).
+type ToolSummary struct {
+	Name   string `json:"name"`
+	SHA256 string `json:"sha256"`
+}
+
+// TurnSummary identifies an earlier turn by role and the SHA-256 of its
+// content in canonical JSON, arguments re-encoded with sorted keys.
+type TurnSummary struct {
+	Role   string `json:"role"`
+	SHA256 string `json:"sha256"`
 }
 
 // ItemSummary identifies a prompt or a schema by ID, version and SHA-256.
@@ -53,9 +74,13 @@ func Summarize(r Request) (RequestSummary, error) {
 	if err := r.Validate(); err != nil {
 		return RequestSummary{}, err
 	}
-	var schema bytes.Buffer
-	if err := json.Compact(&schema, r.Schema.JSON); err != nil {
-		return RequestSummary{}, fmt.Errorf("llm: schema %s isn't JSON: %w", r.Schema.ID, err)
+	var schemaItem ItemSummary
+	if r.hasSchema() {
+		var schema bytes.Buffer
+		if err := json.Compact(&schema, r.Schema.JSON); err != nil {
+			return RequestSummary{}, fmt.Errorf("llm: schema %s isn't JSON: %w", r.Schema.ID, err)
+		}
+		schemaItem = ItemSummary{ID: r.Schema.ID, Version: r.Schema.Version, SHA256: sha(schema.Bytes())}
 	}
 	s := RequestSummary{
 		HashVersion:     HashVersion,
@@ -63,7 +88,8 @@ func Summarize(r Request) (RequestSummary, error) {
 		Model:           r.Model,
 		Job:             r.Job,
 		Prompt:          ItemSummary{ID: r.Prompt.ID, Version: r.Prompt.Version, SHA256: sha(r.Prompt.Text)},
-		Schema:          ItemSummary{ID: r.Schema.ID, Version: r.Schema.Version, SHA256: sha(schema.Bytes())},
+		Schema:          schemaItem,
+		ToolChoice:      r.ToolChoice,
 		MaxOutputTokens: r.MaxOutputTokens,
 		Thinking:        r.Thinking,
 		Effort:          r.Effort,
@@ -82,6 +108,20 @@ func Summarize(r Request) (RequestSummary, error) {
 			ps.Origin = &o
 		}
 		s.Parts = append(s.Parts, ps)
+	}
+	for _, t := range r.Tools {
+		h, err := toolSHA(t)
+		if err != nil {
+			return RequestSummary{}, err
+		}
+		s.Tools = append(s.Tools, ToolSummary{Name: t.Name, SHA256: h})
+	}
+	for _, t := range r.Turns {
+		h, err := turnSHA(t)
+		if err != nil {
+			return RequestSummary{}, err
+		}
+		s.Turns = append(s.Turns, TurnSummary{Role: t.Role, SHA256: h})
 	}
 	return s, nil
 }

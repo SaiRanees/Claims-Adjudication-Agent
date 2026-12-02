@@ -152,7 +152,7 @@ func (c *Client) Call(ctx context.Context, req Request) (Result, error) {
 			Format: CassetteFormat, Hash: hash, Request: sum,
 			Output: resp.Output, Stop: resp.Stop, StopDetail: resp.StopDetail,
 			Usage: resp.Usage, ModelVersion: resp.ModelVersion, CostMicros: cost,
-			RecordedAt: recordedAt(c.o.Now()),
+			RecordedAt: recordedAt(c.o.Now()), Calls: resp.Calls,
 		})
 		if err != nil {
 			return Result{}, err
