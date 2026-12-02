@@ -682,7 +682,7 @@ func stepError(err error) error {
 		errors.Is(err, pipeline.ErrObjectChanged), errors.Is(err, documents.ErrUnreadable),
 		errors.Is(err, pipeline.ErrNotAPart), errors.Is(err, pipeline.ErrNotStored),
 		errors.Is(err, claims.ErrDraftDiffers), errors.Is(err, claims.ErrNoDraft),
-		errors.Is(err, pipeline.ErrStoredDraftDiffers), errors.Is(err, claims.ErrNoCover),
+		errors.Is(err, pipeline.ErrStoredDraftDiffers),
 		errors.Is(err, claims.ErrNoClassification), errors.Is(err, pipeline.ErrNoReviewConfig),
 		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported):
 		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)

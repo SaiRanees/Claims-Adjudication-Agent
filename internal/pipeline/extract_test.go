@@ -41,7 +41,13 @@ func notJSON(_ int, _ llm.Request) (llm.Response, error) {
 // and grouped, and the ID of its one part.
 func grouped(t *testing.T) (*claim, uuid.UUID) {
 	t.Helper()
-	c := newClaim(t, fixtures.TextPDF(1)).prepared()
+	return groupedFrom(t, newClaim(t, fixtures.TextPDF(1)))
+}
+
+// groupedFrom prepares, classifies and groups a claim made with one one-page file.
+func groupedFrom(t *testing.T, c *claim) (*claim, uuid.UUID) {
+	t.Helper()
+	c = c.prepared()
 	ctx := context.Background()
 	if err := c.classifier(&fakeModel{answer: bill}).ClassifyFile(ctx, c.id, c.docs[0]); err != nil {
 		t.Fatal(err)
@@ -348,6 +354,72 @@ func TestAClaimTheEngineCannotRunIsRoutedNotFailed(t *testing.T) {
 	if got := queryAll(t, c, `SELECT action FROM audit_events WHERE claim_id = $1
 		AND action IN ('adjudication.created', 'review_task.opened') ORDER BY seq`); fmt.Sprint(got) != "[review_task.opened]" {
 		t.Errorf("events %v, want one review_task.opened and no adjudication.created", got)
+	}
+}
+
+// TestAClaimOutsideEveryPolicyYearIsRoutedNotFailed: a claim admitted before the seeded member's
+// only policy year has no rule pack. The line classifier isn't asked (no vocabulary, no call, no
+// row), and AdjudicateClaim moves the claim to in_review with outside_policy_period beside
+// not_computable, one task and no adjudication; nothing says the classification was invalid,
+// since there is none (ADR 0022, amended 2 December). A second run of either step writes nothing.
+func TestAClaimOutsideEveryPolicyYearIsRoutedNotFailed(t *testing.T) {
+	c, part := groupedFrom(t, newUncoveredClaim(t, fixtures.TextPDF(1)))
+	ctx := context.Background()
+	if err := c.extractor(&fakeModel{answer: oneLine}).ExtractBill(ctx, c.id, part); err != nil {
+		t.Fatal(err)
+	}
+	p := c.withConfig()
+	for _, step := range []func(context.Context, uuid.UUID) error{p.BeginValidation, p.BeginExtraction, p.BeginAdjudication} {
+		if err := step(ctx, c.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := p.NormalizeClaim(ctx, c.id); err != nil {
+		t.Fatal(err)
+	}
+	model := &fakeModel{answer: noLines}
+	x := c.extractor(model)
+	var summaries []pipeline.AdjudicationSummary
+	for run := range 2 {
+		if err := x.ClassifyLines(ctx, c.id); err != nil {
+			t.Fatalf("run %d: classifying: %v", run, err)
+		}
+		s, err := p.AdjudicateClaim(ctx, c.id)
+		if err != nil {
+			t.Fatalf("run %d: adjudicating: %v", run, err)
+		}
+		summaries = append(summaries, s)
+	}
+	if n := model.calls(); n != 0 {
+		t.Errorf("the classifier was asked %d times about a claim no policy year covers, want never", n)
+	}
+	if got := c.count(`SELECT count(*) FROM line_classifications WHERE claim_id = $1`); got != 0 {
+		t.Errorf("%d classifier rows, want none", got)
+	}
+	first := summaries[0]
+	if first.Computed || !slices.Contains(first.Reasons, "not_computable") || !slices.Contains(first.Reasons, "outside_policy_period") ||
+		slices.Contains(first.Reasons, "classification_invalid") {
+		t.Errorf("summary %+v, want not computed, routed with not_computable and outside_policy_period, and no classification_invalid", first)
+	}
+	if !slices.Equal(summaries[1].Reasons, first.Reasons) || summaries[1].Computed {
+		t.Errorf("the second run's summary %+v differs from the first's %+v", summaries[1], first)
+	}
+	var status string
+	if err := c.pool.QueryRow(ctx, `SELECT status FROM claims WHERE id = $1`, c.id).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != string(claims.StatusInReview) {
+		t.Errorf("the claim is %s, want in_review", status)
+	}
+	if got := c.count(`SELECT count(*) FROM adjudications WHERE claim_id = $1`); got != 0 {
+		t.Errorf("%d adjudications for a claim no policy year covers, want none", got)
+	}
+	if got := queryAll(t, c, `SELECT array_to_string(reason_codes, ',') || '|' || (adjudication_id IS NULL) FROM review_tasks
+		WHERE claim_id = $1`); fmt.Sprint(got) != fmt.Sprintf("[%s|true]", strings.Join(first.Reasons, ",")) {
+		t.Errorf("review tasks %v, want one with the summary's reasons and no adjudication", got)
+	}
+	if got := c.count(`SELECT count(*) FROM audit_events WHERE claim_id = $1 AND action = 'review_task.opened'`); got != 1 {
+		t.Errorf("%d review_task.opened events, want one", got)
 	}
 }
 

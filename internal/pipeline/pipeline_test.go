@@ -157,8 +157,36 @@ func newClaim(t testing.TB, pdfs ...[]byte) *claim {
 		t.Fatal(err)
 	}
 	c.id = res.ClaimID
-	if _, err := pool.Exec(ctx, `UPDATE claims SET status = 'submitted', submitted_at = now() WHERE id = $1`, c.id); err != nil {
+	return c.submitted(pdfs...)
+}
+
+// newUncoveredClaim is newClaim for a claim admitted on 1 October 2025, before the seeded
+// member's only policy year (1 April 2026 to 31 March 2027). Create refuses such a claim
+// (no_policy_year), so the row is inserted as it would stand had the policy's years been
+// corrected after the claim was made: directly, as claims_app may.
+func newUncoveredClaim(t testing.TB, pdfs ...[]byte) *claim {
+	t.Helper()
+	pool := connect(t)
+	c := &claim{t: t, pool: pool, store: claims.NewStore(pool), objects: &memObjects{m: map[string][]byte{}}, pdfium: sharedPDFium(t)}
+	id, err := uuid.NewV7()
+	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO claims (id, member_id, admitted_on, discharged_on, hospital_name, claimed_amount_paise, workflow_id, created_by)
+		VALUES ($1, $2, DATE '2025-10-01', DATE '2025-10-05', 'Synthetic Test Hospital', 12500000, $3, $4)`,
+		id, seededMember, "claim-"+id.String(), "test-"+uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	c.id = id
+	return c.submitted(pdfs...)
+}
+
+// submitted moves the new claim to submitted and adds its accepted PDFs.
+func (c *claim) submitted(pdfs ...[]byte) *claim {
+	c.t.Helper()
+	if _, err := c.pool.Exec(context.Background(), `UPDATE claims SET status = 'submitted', submitted_at = now() WHERE id = $1`, c.id); err != nil {
+		c.t.Fatal(err)
 	}
 	for _, pdf := range pdfs {
 		c.accept(pdf)

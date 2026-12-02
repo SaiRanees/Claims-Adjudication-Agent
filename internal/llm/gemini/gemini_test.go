@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -84,7 +85,7 @@ func TestGenerate(t *testing.T) {
 	}
 	want := llm.Response{Output: `{"kind":"bill"}`, Stop: llm.StopEnd, StopDetail: "STOP", ModelVersion: "gemini-4-hydrogen-001",
 		Usage: llm.Usage{InputTokens: 1200, OutputTokens: 9, ThinkingTokens: 30}}
-	if resp != want {
+	if !reflect.DeepEqual(resp, want) {
 		t.Errorf("response %+v, want %+v", resp, want)
 	}
 	if len(*got) != 1 {
@@ -122,7 +123,9 @@ func TestGenerateStops(t *testing.T) {
 		{"recitation", `{"candidates":[{"finishReason":"RECITATION"}]}`, llm.StopRecitation},
 		{"blocked prompt", `{"promptFeedback":{"blockReason":"SAFETY"}}`, llm.StopBlocked},
 		{"no candidates", `{}`, llm.StopOther},
-		{"other", `{"candidates":[{"finishReason":"MALFORMED_FUNCTION_CALL"}]}`, llm.StopOther},
+		{"malformed call", `{"candidates":[{"finishReason":"MALFORMED_FUNCTION_CALL"}]}`, llm.StopMalformedCall},
+		{"unexpected call", `{"candidates":[{"finishReason":"UNEXPECTED_TOOL_CALL"}]}`, llm.StopMalformedCall},
+		{"other", `{"candidates":[{"finishReason":"TOO_MANY_TOOL_CALLS"}]}`, llm.StopOther},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -176,6 +179,131 @@ func TestNewNeedsKey(t *testing.T) {
 	if _, err := New(context.Background(), "", Options{}); err == nil {
 		t.Error("an empty key fell back to the environment")
 	}
+}
+
+const lookupParams = `{"type":"object","properties":{"description":{"type":"string"}},"required":["description"],"additionalProperties":false}`
+
+// toolRequest is a loop's second turn, with no response schema: two tools, a required call,
+// and the first turn's call (with its signature) and result.
+func toolRequest() llm.Request {
+	r := request()
+	r.Schema = llm.Schema{}
+	r.Tools = []llm.Tool{
+		{Name: "lookup_item_list", Description: "Look an item up in Annexure A.", Parameters: []byte(lookupParams)},
+		{Name: "flag_for_review", Description: "Flag lines for a person.", Parameters: []byte(`{"type":"object","properties":{"reason":{"type":"string"}},"required":["reason"],"additionalProperties":false}`)},
+	}
+	r.ToolChoice = llm.ToolChoiceRequired
+	r.Turns = []llm.Turn{
+		{Role: llm.RoleModel, Calls: []llm.ToolCall{{ID: "call-1", Name: "lookup_item_list", Arguments: json.RawMessage(`{"description":"Nebulisation"}`), Signature: []byte("sig-1")}}},
+		{Role: llm.RoleTool, Results: []llm.ToolResult{{CallID: "call-1", Name: "lookup_item_list", Content: json.RawMessage(`{"candidates":[]}`)}}},
+	}
+	return r
+}
+
+// TestGenerateToolCall: the declarations, the required-call mode and the earlier turns go out
+// as Gemini's function calling lays them out, with the first call's signature sent back as it
+// came; the turn's call comes back with its arguments, ID and signature, and fits its tool.
+func TestGenerateToolCall(t *testing.T) {
+	body := `{
+	  "candidates": [{"content": {"role": "model", "parts": [
+	    {"functionCall": {"id": "call-2", "name": "flag_for_review", "args": {"reason": "lookup_disagreement"}}, "thoughtSignature": "c2lnLTI="}
+	  ]}, "finishReason": "STOP"}],
+	  "usageMetadata": {"promptTokenCount": 900, "candidatesTokenCount": 12},
+	  "modelVersion": "gemini-4-hydrogen-001"
+	}`
+	srv, got, _ := server(t, 200, body)
+	req := toolRequest()
+	resp, err := adapter(t, srv.URL).Generate(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []llm.ToolCall{{ID: "call-2", Name: "flag_for_review", Arguments: json.RawMessage(`{"reason":"lookup_disagreement"}`), Signature: []byte("sig-2")}}
+	if resp.Stop != llm.StopEnd || resp.Output != "" || !reflect.DeepEqual(resp.Calls, want) {
+		t.Errorf("response %+v, want the call %+v and a finished turn", resp, want)
+	}
+	if err := llm.CheckCalls(req, resp.Calls); err != nil {
+		t.Errorf("the call doesn't fit its tool: %v", err)
+	}
+	sent, _ := json.Marshal((*got)[0])
+	s := string(sent)
+	for _, w := range []string{
+		`"functionDeclarations":[{"description":"Look an item up in Annexure A.","name":"lookup_item_list","parametersJsonSchema":{"additionalProperties":false`,
+		`"toolConfig":{"functionCallingConfig":{"mode":"ANY"}}`,
+		`{"parts":[{"functionCall":{"args":{"description":"Nebulisation"},"id":"call-1","name":"lookup_item_list"},"thoughtSignature":"c2lnLTE="}],"role":"model"}`,
+		`{"parts":[{"functionResponse":{"id":"call-1","name":"lookup_item_list","response":{"output":{"candidates":[]}}}}],"role":"user"}`,
+	} {
+		if !strings.Contains(s, w) {
+			t.Errorf("request lacks %s:\n%s", w, s)
+		}
+	}
+	if strings.Contains(s, "responseJsonSchema") || strings.Contains(s, "responseMimeType") {
+		t.Errorf("a tool request with no schema sent one:\n%s", s)
+	}
+}
+
+// TestGenerateMalformedCall: a call the provider couldn't form is a failed turn, and a call
+// that names no declared tool, or whose arguments don't fit, is caught by llm.CheckCalls.
+func TestGenerateMalformedCall(t *testing.T) {
+	srv, _, _ := server(t, 200, `{"candidates":[{"content":{"parts":[]},"finishReason":"MALFORMED_FUNCTION_CALL"}]}`)
+	resp, err := adapter(t, srv.URL).Generate(context.Background(), toolRequest())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Stop != llm.StopMalformedCall || resp.Failed() == nil {
+		t.Errorf("stop %s, want %s and a failed turn", resp.Stop, llm.StopMalformedCall)
+	}
+	for name, body := range map[string]string{
+		"an undeclared tool": `{"functionCall":{"name":"get_claim_facts","args":{}}}`,
+		"a wrong argument":   `{"functionCall":{"name":"lookup_item_list","args":{"description":7}}}`,
+		"an extra argument":  `{"functionCall":{"name":"flag_for_review","args":{"reason":"x","amountPaise":100}}}`,
+	} {
+		srv, _, _ := server(t, 200, `{"candidates":[{"content":{"parts":[`+body+`]},"finishReason":"STOP"}]}`)
+		req := toolRequest()
+		resp, err := adapter(t, srv.URL).Generate(context.Background(), req)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if err := llm.CheckCalls(req, resp.Calls); !errors.Is(err, llm.ErrMalformedCall) {
+			t.Errorf("%s: %v, want ErrMalformedCall", name, err)
+		}
+	}
+}
+
+// TestRefusesToolsWhereUnsupported: a provider that doesn't declare strict tool inputs is never
+// sent a request with tools; the Gemini adapter declares them.
+func TestRefusesToolsWhereUnsupported(t *testing.T) {
+	srv, _, calls := server(t, 200, `{}`)
+	a := adapter(t, srv.URL)
+	if !a.Capabilities().StrictToolInputs {
+		t.Fatal("the adapter doesn't declare strict tool inputs")
+	}
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lim, err := llm.NewLimiter(cfg.Limits(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := llm.NewClient(llm.Options{Mode: llm.ModeLive, Provider: withoutTools{a}, Limiter: lim, Config: cfg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Call(context.Background(), toolRequest()); !errors.Is(err, llm.ErrUnsupported) {
+		t.Errorf("tools to a provider without strict inputs: %v, want ErrUnsupported", err)
+	}
+	if n := calls.Load(); n != 0 {
+		t.Errorf("%d requests reached the server", n)
+	}
+}
+
+// withoutTools is the adapter with strict tool inputs taken away.
+type withoutTools struct{ *Adapter }
+
+func (w withoutTools) Capabilities() llm.Capabilities {
+	c := w.Adapter.Capabilities()
+	c.StrictToolInputs = false
+	return c
 }
 
 func TestBuildRequestRefuses(t *testing.T) {

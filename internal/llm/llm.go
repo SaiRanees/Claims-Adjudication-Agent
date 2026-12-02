@@ -50,6 +50,13 @@ type Request struct {
 	// Sample is 0 unless a step asks the same question more than once, as
 	// two-pass agreement does. It joins the hash and is never sent.
 	Sample int
+	// Tools are the functions the model may call, ToolChoice whether it
+	// must, and Turns the conversation after Parts (tools.go). A request with
+	// tools may leave Schema empty: its answer comes back as a call. Every
+	// job before the agent loop sends none of the three, and hashes as before.
+	Tools      []Tool
+	ToolChoice ToolChoice
+	Turns      []Turn
 }
 
 // Prompt is a job's system prompt, versioned per provider.
@@ -113,7 +120,9 @@ const (
 	StopSafety     StopReason = "safety"
 	StopRecitation StopReason = "recitation"
 	StopBlocked    StopReason = "blocked" // the prompt itself was refused
-	StopOther      StopReason = "other"
+	// StopMalformedCall: the provider itself reports a call it couldn't form.
+	StopMalformedCall StopReason = "malformed_call"
+	StopOther         StopReason = "other"
 )
 
 // Usage counts tokens. OutputTokens excludes ThinkingTokens; both are billed
@@ -132,6 +141,9 @@ type Response struct {
 	StopDetail   string // the provider's own reason, such as "MAX_TOKENS"
 	Usage        Usage
 	ModelVersion string // the model that answered, as the provider names it
+	// Calls are the calls the turn made, in order, with their arguments as
+	// returned; CheckCalls holds them to the request's tools.
+	Calls []ToolCall
 }
 
 // Failed reports whether the answer can't be used: anything but StopEnd is a
@@ -164,13 +176,22 @@ var (
 	sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
+// hasSchema reports whether the request asks for schema-constrained output:
+// always, unless it has tools and leaves the schema out entirely.
+func (r Request) hasSchema() bool {
+	return len(r.Tools) == 0 || r.Schema.ID != "" || r.Schema.Version != "" || len(r.Schema.JSON) > 0
+}
+
 // Validate checks a request before it is hashed or sent.
 func (r Request) Validate() error {
-	for _, f := range []struct{ name, v string }{
+	names := []struct{ name, v string }{
 		{"job", r.Job}, {"provider", r.Provider}, {"model", r.Model},
 		{"prompt ID", r.Prompt.ID}, {"prompt version", r.Prompt.Version},
-		{"schema ID", r.Schema.ID}, {"schema version", r.Schema.Version},
-	} {
+	}
+	if r.hasSchema() {
+		names = append(names, struct{ name, v string }{"schema ID", r.Schema.ID}, struct{ name, v string }{"schema version", r.Schema.Version})
+	}
+	for _, f := range names {
 		if !namePattern.MatchString(f.v) {
 			return fmt.Errorf("llm: %s %q isn't a valid name", f.name, f.v)
 		}
@@ -178,8 +199,11 @@ func (r Request) Validate() error {
 	if len(r.Prompt.Text) == 0 {
 		return errors.New("llm: empty prompt")
 	}
-	if len(r.Schema.JSON) == 0 {
+	if r.hasSchema() && len(r.Schema.JSON) == 0 {
 		return errors.New("llm: empty schema")
+	}
+	if err := r.validateTools(); err != nil {
+		return err
 	}
 	if r.MaxOutputTokens <= 0 {
 		return errors.New("llm: the token cap must be positive")
@@ -244,8 +268,13 @@ func (p Part) validate() error {
 
 // checkCapabilities fails a request its provider can't serve.
 func checkCapabilities(c Capabilities, r Request) error {
-	if !c.JSONSchemaOutput {
+	if r.hasSchema() && !c.JSONSchemaOutput {
 		return fmt.Errorf("%w: schema-constrained output", ErrUnsupported)
+	}
+	// A loop is driven by calls whose arguments match their schemas, so a
+	// provider that can't hold a call to its declaration gets no tools.
+	if len(r.Tools) > 0 && !c.StrictToolInputs {
+		return fmt.Errorf("%w: tool calls with strict inputs", ErrUnsupported)
 	}
 	for _, p := range r.Parts {
 		switch {

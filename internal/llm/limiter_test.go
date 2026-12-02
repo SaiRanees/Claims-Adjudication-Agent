@@ -78,6 +78,44 @@ func TestLimiterTokensPerMinute(t *testing.T) {
 	}
 }
 
+// TestLimiterHoldsALongConversation: on flash-lite's free tier (15 requests and 250,000 input
+// tokens a minute), fifteen turns of 20,000 tokens each: twelve fit the minute's tokens, and
+// the thirteenth waits for the minute to roll, before the requests limit would bind.
+func TestLimiterHoldsALongConversation(t *testing.T) {
+	ctx := context.Background()
+	clock := &fakeClock{t: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}
+	l := newTestLimiter(t, map[string]Limits{"m": {RequestsPerMinute: 15, InputTokensPerMinute: 250_000, RequestsPerDay: 500}}, "", clock)
+	for turn := 1; turn <= 15; turn++ {
+		if _, err := l.Acquire(ctx, "m", 20_000); err != nil {
+			t.Fatalf("turn %d: %v", turn, err)
+		}
+		switch {
+		case turn <= 12 && len(clock.slept) != 0:
+			t.Fatalf("turn %d waited %v; twelve turns of 20,000 fit 250,000", turn, clock.slept)
+		case turn == 13 && (len(clock.slept) != 1 || clock.slept[0] != window):
+			t.Fatalf("turn 13 waited %v, want one wait of %v for the minute to roll", clock.slept, window)
+		}
+	}
+	if len(clock.slept) != 1 {
+		t.Errorf("waits %v; after the minute rolled, turns 14 and 15 fit", clock.slept)
+	}
+}
+
+// TestEstimateCountsToolsAndTurns: a turn's estimate grows with its declarations and with every
+// earlier turn it resends.
+func TestEstimateCountsToolsAndTurns(t *testing.T) {
+	plain := pinnedRequest()
+	r := toolRequest()
+	first := r
+	first.Turns = nil
+	if EstimateInputTokens(first) <= EstimateInputTokens(plain) {
+		t.Error("tool declarations added nothing to the estimate")
+	}
+	if EstimateInputTokens(r) <= EstimateInputTokens(first) {
+		t.Error("earlier turns added nothing to the estimate")
+	}
+}
+
 func TestLimiterDailyLimitPersistsAndResets(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "usage.json")

@@ -168,6 +168,21 @@ jobs:
       - name: Lint the contract
         run: npx --yes "$REDOCLY_CLI" lint api/openapi.yaml
 
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      # The page in its pinned Node image (ADR 0021): from a fresh npm ci, the TypeScript
+      # types are regenerated from api/openapi.yaml and must match the committed ones, then
+      # the page type-checks and builds.
+      - name: Types, type-check and build
+        run: go run ./cmd/dev web-check
+
   hygiene:
     name: Scripts, Dockerfile, Compose and workflows
     runs-on: ubuntu-24.04

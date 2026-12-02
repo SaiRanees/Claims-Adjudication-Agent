@@ -174,7 +174,30 @@ services:
     depends_on: *app-depends-on
     restart: on-failure
 
+  # The web page (ADR 0021): `npm ci`, then Vite's dev server, in the pinned Node image. It
+  # proxies /v1 to the api service, so the page and the API share an origin; the browser PUTs
+  # uploads straight to SeaweedFS, whose bucket CORS `go run ./cmd/dev web-cors` sets.
+  web:
+    profiles: [app]
+    image: node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+    working_dir: /src/web
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && exec npx vite"]
+    environment:
+      API_PROXY_TARGET: http://api:8080
+      VITE_POLL: "1"
+      npm_config_update_notifier: "false"
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./web:/src/web
+      # node_modules stays in the container's volume, never on the host.
+      - web-node-modules:/src/web/node_modules
+    depends_on:
+      - api
+    restart: on-failure
+
 volumes:
   postgres-data:
   seaweedfs-data:
   temporal-data:
+  web-node-modules:

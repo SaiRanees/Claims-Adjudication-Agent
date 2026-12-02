@@ -130,6 +130,13 @@ func TestRoute(t *testing.T) {
 		{"no net total, no mismatch", Input{Classification: clean(), ClaimedPaise: 500}, []string{}},
 		{"missing documents", Input{Classification: clean(), MissingDocuments: []string{"kyc"}}, []string{ReasonIncompletePacket}},
 		{"not computable", Input{Classification: clean(), NotComputable: []string{ReasonNoStay}}, []string{ReasonNoStay, ReasonNotComputable}},
+		{"outside every policy year: the classifier wasn't asked, so nothing says it was invalid", Input{
+			ClassifierNotAsked: true, NotComputable: []string{ReasonOutsidePolicyPeriod},
+		}, []string{ReasonNotComputable, ReasonOutsidePolicyPeriod}},
+		{"outside every policy year keeps the draft's and the packet's reasons", Input{
+			ClassifierNotAsked: true, NotComputable: []string{ReasonOutsidePolicyPeriod},
+			DraftFlags: []string{"stay_inferred"}, MissingDocuments: []string{"kyc"}, InstructionText: true,
+		}, []string{ReasonIncompletePacket, ReasonInstructionText, ReasonNotComputable, ReasonOutsidePolicyPeriod, ReasonStayInferred}},
 		{"engine flags verbatim, and high value", Input{Classification: clean(), Engine: &rules.Result{
 			Payable: 1_000_000, Flags: []rules.Flag{{Code: rules.FlagICURatioScaling}, {Code: rules.FlagProposedDenial}},
 		}}, []string{ReasonHighValue, string(rules.FlagICURatioScaling), string(rules.FlagProposedDenial)}},

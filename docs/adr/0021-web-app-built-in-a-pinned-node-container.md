@@ -16,20 +16,48 @@ The demo needs one page: create a claim, upload its files, submit it, and watch 
 
 **Node runs only in a pinned image.** `go run ./cmd/dev web` runs `npm ci` and the Vite dev server in the official Node LTS image, pinned by tag and digest. It's a Compose service in the app profile, so it starts with `dev app`. `dev web-build` type-checks and builds. `npm ci` installs exactly `web/package-lock.json`, which is committed. Nothing is installed on the host.
 
-**Dependencies, for approval before week 5's session 4.** The exact versions are filled in here at that session, each the latest release at least two weeks old, and pinned in the lock file:
+**Dependencies, approved before week 5's session 4.** Each is the latest release at least two weeks old, pinned in `web/package.json` and `web/package-lock.json`.
 
-| Package | For |
-| --- | --- |
-| `react`, `react-dom` | The page |
-| `@tanstack/react-query` | Polling the claim's status and adjudication (architecture.md's server-state library) |
-| `openapi-fetch` | A typed client over the contract's generated types |
-| `vite`, `@vitejs/plugin-react`, `typescript`, `@types/react`, `@types/react-dom` (dev) | Build and type-checking |
-| `openapi-typescript` (dev) | Types generated from `api/openapi.yaml`, as Go's are |
-| `@playwright/test` (dev, optional) | One browser test of the upload flow, run locally in Playwright's pinned image, so the session's done-when isn't a manual check |
+The versions were filled in on 2 December 2026, by a method rather than from memory, inside the pinned Node image:
+
+1. `npm view <package> time --json` lists every release and its publish time.
+2. From that list, take the highest stable version (no prerelease tag) published before `2026-11-18T00:00:00Z`, 14 days before the session.
+3. If that version's peer ranges rule a pick out, take the newest release that satisfies them.
+4. Install with `npm install --save-exact --before=2026-11-18T00:00:00Z`, so transitive packages obey the same date. This image's npm was first seen to honour `--before`: an install with `--before=2020-01-01` resolved React 16.12.0.
+
+All 93 entries in the lock file were then checked against `npm view`: none was published on or after the cutoff, and the newest is `@tanstack/react-query` 5.108.0. `TestWebVersionsMatchTheADR` (in `cmd/dev`) holds this table, `package.json` and the lock file to each other.
+
+| Package | Version | Published | For |
+| --- | --- | --- | --- |
+| `react` | 19.3.1 | 2026-10-14 | The page |
+| `react-dom` | 19.3.1 | 2026-10-14 | The page |
+| `@tanstack/react-query` | 5.108.0 | 2026-11-17 | Polling the claim's status and adjudication (architecture.md's server-state library) |
+| `openapi-fetch` | 0.17.0 | 2026-02-11 | A typed client over the contract's generated types |
+| `vite` (dev) | 8.3.8 | 2026-11-11 | The dev server and the build |
+| `@vitejs/plugin-react` (dev) | 6.3.0 | 2026-11-09 | JSX and refresh for Vite (peer `vite ^8.0.0`) |
+| `typescript` (dev) | 5.9.3 | 2025-09-30 | Type-checking. 7.0.2 (2026-07-08) is newer, but `openapi-typescript` 7.13.0 has the peer `typescript ^5.x`, so 5.9.3 is the newest release that satisfies it |
+| `@types/react` (dev) | 19.3.0 | 2026-09-09 | React's types |
+| `@types/react-dom` (dev) | 19.3.0 | 2026-09-09 | React DOM's types (peer `@types/react ^19.3.0`) |
+| `openapi-typescript` (dev) | 7.13.0 | 2026-02-11 | Types generated from `api/openapi.yaml`, as Go's are |
+| `@playwright/test` (dev) | 1.65.1 | 2026-11-13 | One browser test of the upload flow, run locally in Playwright's pinned image, so the session's done-when isn't a manual check |
+
+**The images, pinned by tag and digest** (digests from `docker image inspect`):
+
+| Image | Tag | Digest | Created |
+| --- | --- | --- | --- |
+| Node | `node:26.13.1-alpine` | `sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5` | 2026-11-11. Node 26 ("Lithium") is the active LTS line; 26.13.1, released 2026-11-10, is its newest release at least 14 days old (npm 11.20.0) |
+| Playwright | `mcr.microsoft.com/playwright:v1.65.1-noble` | `sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579` | 2026-11-13. Its tag matches `@playwright/test`; it ships Node 26.13.1 and the browsers |
 
 Nothing else: no router, CSS framework or state library.
 
 **One origin for the API.** The Vite server proxies `/v1` to the `api` service, so the page and the API share an origin and the API needs no CORS. The page uploads directly to SeaweedFS. Week 5's session 4 first proves that a browser `PUT` to a presigned URL works with SeaweedFS's bucket CORS set for the page's origin. If it doesn't, the session stops, and the choice between serving uploads through the API and another store becomes its own ADR.
+
+*Proved on 2 December 2026,* in a throwaway Playwright test in the pinned image:
+
+- SeaweedFS 4.55 takes the bucket's CORS through the S3 API's `PutBucketCors`, which `go run ./cmd/dev web-cors` sets: origin `http://localhost:5173`, method `PUT`, header `content-type`.
+- From a page served by Vite at that origin, the browser's `PUT` to a URL from the real API was preflighted (the preflight answered 200). It sent the one signed header, `Content-Type`, and got 200 with an ETag, and `complete` then marked the file `uploaded`.
+- The page's own `/v1` reached the API through Vite's proxy.
+- The same `PUT` from another origin (`http://127.0.0.1:5173`) was refused.
 
 **Polling, not events.** The page polls `GET /v1/claims/{id}` and `GET /v1/claims/{id}/adjudication` every two seconds while the claim moves. Server-sent events wait for the events endpoint and a fetch-based client.
 

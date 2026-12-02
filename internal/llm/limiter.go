@@ -199,9 +199,23 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 // EstimateInputTokens is a deliberately high estimate of a request's input
 // tokens, used only to pace requests before the provider counts them: a
 // token per three bytes of text, and 1,500 per page of a file part (whole
-// files count as one page per 100 KB, at least one).
+// files count as one page per 100 KB, at least one). Tool declarations and
+// earlier turns count as text: a loop's turn resends the whole conversation,
+// so its estimate grows with every turn and the limiter holds the turn that
+// would pass the minute's tokens.
 func EstimateInputTokens(r Request) int {
 	n := len(r.Prompt.Text)/3 + len(r.Schema.JSON)/3
+	for _, t := range r.Tools {
+		n += (len(t.Name) + len(t.Description) + len(t.Parameters)) / 3
+	}
+	for _, t := range r.Turns {
+		for _, c := range t.Calls {
+			n += (len(c.Name) + len(c.Arguments) + len(c.Signature)) / 3
+		}
+		for _, res := range t.Results {
+			n += (len(res.Name) + len(res.Content)) / 3
+		}
+	}
 	for _, p := range r.Parts {
 		if p.MIMEType == MIMEText {
 			n += len(p.Data) / 3

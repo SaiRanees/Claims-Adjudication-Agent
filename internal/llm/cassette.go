@@ -31,11 +31,25 @@ type Cassette struct {
 	ModelVersion string         `json:"model_version"`
 	CostMicros   int64          `json:"cost_usd_micros"`
 	RecordedAt   string         `json:"recorded_at"` // RFC 3339, UTC, whole seconds
+	// Calls are the calls a turn made, signatures included, so a replayed
+	// turn feeds the next request exactly what the live one did. Left out when
+	// empty: every cassette before the loop has none and reads as before.
+	Calls []ToolCall `json:"calls,omitempty"`
 }
 
-// Response returns the recorded answer.
+// Response returns the recorded answer. A call's arguments come back compact,
+// as the provider sent them: the cassette file is indented, and indenting
+// reaches into the raw JSON.
 func (c Cassette) Response() Response {
-	return Response{Output: c.Output, Stop: c.Stop, StopDetail: c.StopDetail, Usage: c.Usage, ModelVersion: c.ModelVersion}
+	var calls []ToolCall
+	for _, call := range c.Calls {
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, call.Arguments); err == nil {
+			call.Arguments = json.RawMessage(compact.Bytes())
+		}
+		calls = append(calls, call)
+	}
+	return Response{Output: c.Output, Stop: c.Stop, StopDetail: c.StopDetail, Usage: c.Usage, ModelVersion: c.ModelVersion, Calls: calls}
 }
 
 // CassetteStore keeps cassettes as <dir>/<job>/<hash>.json, one per request.

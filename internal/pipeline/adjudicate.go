@@ -77,6 +77,11 @@ func (x *Extractor) ClassifyLines(ctx context.Context, claimID uuid.UUID) error 
 		return err
 	}
 	pack, _, _, err := claimPack(ctx, x.Store, claimID)
+	if errors.Is(err, claims.ErrNoCover) {
+		// No policy year covers the admission, so there is no pack and no vocabulary to
+		// ask with. Nothing is asked or stored; AdjudicateClaim routes the claim.
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -139,21 +144,11 @@ var ErrNoReviewConfig = errors.New("the routing thresholds don't load")
 // one transaction under the claim's lock, writes the adjudication with its lines and adjustments,
 // opens the review task and moves the claim to in_review, with their audit events
 // (claims.Store.SaveAdjudication). A claim the engine can't run gets the task, its reasons and
-// no adjudication. A claim already in review is returned as it is.
+// no adjudication, and so does a claim admitted outside every policy year of its member, which
+// ClassifyLines didn't ask about (outside_policy_period). A claim already in review is returned
+// as it is.
 func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (AdjudicationSummary, error) {
 	sd, err := p.StoredDraft(ctx, claimID)
-	if err != nil {
-		return AdjudicationSummary{}, err
-	}
-	stored, err := p.Store.Classification(ctx, claimID, review.SourceSingle)
-	if err != nil {
-		return AdjudicationSummary{}, err
-	}
-	var cls jobs.Classification
-	if err := json.Unmarshal(stored.Output, &cls); err != nil {
-		return AdjudicationSummary{}, fmt.Errorf("decoding claim %s's classification: %w", claimID, err)
-	}
-	pack, cover, ix, err := claimPack(ctx, p.Store, claimID)
 	if err != nil {
 		return AdjudicationSummary{}, err
 	}
@@ -165,13 +160,34 @@ func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (Adju
 	if err != nil {
 		return AdjudicationSummary{}, fmt.Errorf("%w: %w", ErrNoReviewConfig, err)
 	}
-	o, err := agent.Adjudicate(pack, cover, ix, cfg, agent.Claim{
-		ClaimedPaise: sd.ClaimedPaise, Draft: sd.Draft, Classification: &cls, Source: review.SourceSingle,
+	claim := agent.Claim{
+		ClaimedPaise: sd.ClaimedPaise, Draft: sd.Draft, Source: review.SourceSingle,
 		MissingDocuments: sd.missing(),
 		PagesInstructionText: slices.ContainsFunc(pages, func(pg jobs.ClassifiedPage) bool {
 			return len(pg.CodeInstructionLike) > 0 || len(pg.ModelInstructionLike) > 0
 		}),
-	})
+	}
+	pack, cover, ix, err := claimPack(ctx, p.Store, claimID)
+	if errors.Is(err, claims.ErrNoCover) {
+		o, err := agent.RouteUncovered(cfg, claim)
+		if err != nil {
+			return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
+		}
+		return p.saveRouted(ctx, claimID, claims.Routed{Reasons: o.Reasons})
+	}
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	stored, err := p.Store.Classification(ctx, claimID, review.SourceSingle)
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	var cls jobs.Classification
+	if err := json.Unmarshal(stored.Output, &cls); err != nil {
+		return AdjudicationSummary{}, fmt.Errorf("decoding claim %s's classification: %w", claimID, err)
+	}
+	claim.Classification = &cls
+	o, err := agent.Adjudicate(pack, cover, ix, cfg, claim)
 	if err != nil {
 		return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
 	}
@@ -183,6 +199,11 @@ func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (Adju
 		}
 		routed.Adjudication = &a
 	}
+	return p.saveRouted(ctx, claimID, routed)
+}
+
+// saveRouted writes the routed claim (claims.Store.SaveAdjudication) and summarises the task.
+func (p *Pipeline) saveRouted(ctx context.Context, claimID uuid.UUID, routed claims.Routed) (AdjudicationSummary, error) {
 	task, _, err := p.Store.SaveAdjudication(ctx, claimID, routed)
 	if err != nil {
 		return AdjudicationSummary{}, err
