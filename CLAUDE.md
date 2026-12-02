@@ -64,6 +64,10 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | Format the Go code | `go run ./cmd/dev fmt` |
 | Run api, relay and worker in containers (the worker classifies a claim's pages with `GEMINI_API_KEY` from `.env`, counting the day's requests in `out/llm-usage.json`, so `record-*`, `smoke` and a live or record eval refuse to start while it runs) | `go run ./cmd/dev app` |
 | Print a bearer token for calling the API | `go run ./cmd/dev token [role] [subject]` |
+| Start the web page on http://localhost:5173 (`npm ci` and Vite in the pinned Node image; `dev app` starts it too) / let its origin PUT uploads to the bucket | `go run ./cmd/dev web` / `go run ./cmd/dev web-cors` |
+| Regenerate the page's TypeScript types from the contract / build the page / check both from a fresh `npm ci` (CI's Web job) | `go run ./cmd/dev web-gen` / `go run ./cmd/dev web-build` / `go run ./cmd/dev web-check` |
+| Drive `seeded-surgery-implant-03` through the page to `in_review` in Playwright's pinned image: the worker is started keyless and the test serves the model queue from the committed cassettes, so no live call is made | `go run ./cmd/dev web-test` |
+| Print the values the page's form takes for a scenario's claim, and its files in order | `go run ./cmd/datagen claim [-json] <scenario>` |
 
 `go run ./cmd/dev help` lists everything. Local addresses: Postgres `localhost:5432` (database `claims`), Temporal `localhost:7233` (namespace `claims`) with its UI on http://localhost:8233, SeaweedFS S3 on http://localhost:8333, Grafana on http://localhost:3000, OTLP on 4317 and 4318, the API on http://localhost:8080.
 
