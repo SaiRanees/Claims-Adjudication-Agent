@@ -27,11 +27,22 @@ MODEL1=ffffffff-0000-7000-8000-0000000000e1
 MODEL2=ffffffff-0000-7000-8000-0000000000e2
 EXT1=ffffffff-0000-7000-8000-0000000000f1
 EXT2=ffffffff-0000-7000-8000-0000000000f2
+LINE1=ffffffff-0000-7000-8000-0000000000a1
+LINE2=ffffffff-0000-7000-8000-0000000000a2
+CLS1=ffffffff-0000-7000-8000-0000000000b1
+ADJ1=ffffffff-0000-7000-8000-0000000000b2
+ADJ2=ffffffff-0000-7000-8000-0000000000b3
+TASK1=ffffffff-0000-7000-8000-0000000000b4
+TASK2=ffffffff-0000-7000-8000-0000000000b5
 
 # claims_app's privileges, one table per line, sorted by name. The letters are Postgres ACL
 # letters: r SELECT, a INSERT, w UPDATE, d DELETE, D TRUNCATE, x REFERENCES, t TRIGGER.
 # +w(...) lists the only columns it may UPDATE. Change this with the GRANTs in a migration.
-EXPECTED_GRANTS='audit_events=ra
+EXPECTED_GRANTS='adjudication_lines=ra
+adjudications=ra
+adjustments=ra
+audit_events=ra
+claim_drafts=ra
 claims=ra+w(decided_at,status,submitted_at)
 document_pages=ra
 document_parts=ra
@@ -39,11 +50,14 @@ documents=ra+w(checked_at,page_count,pdf_sha256,rejection_reason,status,uploaded
 extractions=ra
 hospitals=r
 idempotency_keys=rad
+line_classifications=ra
+line_items=ra
 members=r
 model_calls=ra+w(attempts,cache_read_tokens,cache_write_tokens,cost_usd_micros,error_code,finished_at,input_tokens,latency_ms,output_tokens,response_object_key,status)
 outbox=rad+w(attempts,last_error,next_attempt_at,published_at)
 policies=r
 policy_periods=r
+review_tasks=ra
 schema_migrations='
 
 failures=0
@@ -154,6 +168,59 @@ extraction() { # extraction ID CLAIM_ID DOCUMENT_ID JOB REQUEST MODEL_CALL_ID FI
 hospital() { # hospital REGISTRATION DIFFERENTIAL_BILLING
 	printf "INSERT INTO hospitals (id, registration, name, differential_billing)
 		VALUES (gen_random_uuid(), '%s', 'Synthetic General Hospital', '%s')" "$1" "$2"
+}
+
+# The adjudication tables' rows, all for $CLAIM.
+claim_draft() { # claim_draft: the claim's stored draft header
+	printf "INSERT INTO claim_drafts (claim_id, header, lines_sha256, line_count)
+		VALUES ('%s', '{}', sha256('lines'), 2)" "$CLAIM"
+}
+
+line_item() { # line_item ID LABEL DOCUMENT_ID PAGE [AMOUNT_PAISE]
+	printf "INSERT INTO line_items (id, claim_id, label, document_id, page_number, bill_type,
+		description, quantity, unit_price_paise, amount_paise, candidates)
+		VALUES ('%s', '%s', '%s', '%s', %s, 'hospital_bill', 'Room rent', 1, 100000, %s, '{}')" \
+		"$1" "$CLAIM" "$2" "$3" "$4" "${5:-100000}"
+}
+
+classification() { # classification ID MODEL_CALL_ID REQUEST [SOURCE] [VALIDITY]
+	printf "INSERT INTO line_classifications (id, claim_id, source, schema_version, request_hash,
+		model_call_id, output, checks, validity)
+		VALUES ('%s', '%s', '%s', 'line_classifier.v1', sha256('%s'), '%s', '{}', '{}', '%s')" \
+		"$1" "$CLAIM" "${4:-single}" "$3" "$2" "${5:-valid}"
+}
+
+adjudication() { # adjudication ID VERSION [BILLED PAYABLE]
+	printf "INSERT INTO adjudications (id, claim_id, version, rule_pack, engine_version,
+		line_classification_id, claimed_paise, billed_paise, payable_paise, flags)
+		VALUES ('%s', '%s', %s, 'arogya-sanjeevani/godigit-2024@1', '0.1.0', '%s', 200000, %s, %s, '[]')" \
+		"$1" "$CLAIM" "$2" "$CLS1" "${3:-200000}" "${4:-150000}"
+}
+
+adjudication_line() { # adjudication_line LINE_ID CATEGORY TREATMENT_LITERAL EYE_LITERAL [BILLED PAYABLE]
+	printf "INSERT INTO adjudication_lines (adjudication_id, claim_id, line_item_id, category, treatment,
+		eye, confidence, billed_paise, payable_paise)
+		VALUES ('%s', '%s', '%s', '%s', %s, %s, 90, %s, %s)" \
+		"$ADJ1" "$CLAIM" "$1" "$2" "$3" "$4" "${5:-100000}" "${6:-100000}"
+}
+
+adjustment() { # adjustment SEQ DEDUCTED_PAISE
+	printf "INSERT INTO adjustments (id, adjudication_id, claim_id, seq, line_item_id, rule_id, clause_id,
+		deducted_paise, inputs, explanation)
+		VALUES (gen_random_uuid(), '%s', '%s', %s, '%s', 'room-rent-daily-cap', 'C.I.1', %s, '[]',
+		'Room rent above the daily cap.')" "$ADJ1" "$CLAIM" "$1" "$LINE1" "$2"
+}
+
+review_task() { # review_task ID [STATUS] [ADJUDICATION_LITERAL]
+	printf "INSERT INTO review_tasks (id, claim_id, adjudication_id, reason_codes, status)
+		VALUES ('%s', '%s', %s, '{high_value}', '%s')" "$1" "$CLAIM" "${3:-NULL}" "${2:-open}"
+}
+
+# adjudicated: $CLAIM with a stored draft of two lines, a valid classification and version 1.
+adjudicated() {
+	printf "%s; %s; %s; %s; %s; %s; %s; %s; %s" "$(new_claim)" "$(accepted "$DOC1" file-a 2)" "$(pages "$DOC1" 2)" \
+		"$(claim_draft)" "$(line_item "$LINE1" B1-L001 "$DOC1" 1)" "$(line_item "$LINE2" B1-L002 "$DOC1" 2)" \
+		"$(model_call "$MODEL1" "$CLAIM")" "$(classification "$CLS1" "$MODEL1" req-1)" "$(adjudication "$ADJ1" 1)"
 }
 
 idempotency_key() { # idempotency_key REQUEST
@@ -361,6 +428,68 @@ must_fail "differential billing is yes, no or unknown" "$OWNER_URL" 23514 "$(hos
 must_fail "claims_app cannot add a hospital" "$APP_URL" 42501 "$(hospital SYN-HR-CHECK-1 yes)"
 must_fail "claims_app cannot change a hospital" "$APP_URL" 42501 "UPDATE hospitals SET differential_billing = 'yes'"
 must_fail "claims_app cannot delete a hospital" "$APP_URL" 42501 "DELETE FROM hospitals"
+
+echo "adjudication and review"
+must_pass "a draft, its lines, a classification, an adjudication, its lines, adjustments and a task are stored" "$APP_URL" \
+	"$(adjudicated); $(adjudication_line "$LINE1" room-rent NULL NULL 100000 50000);
+	 $(adjudication_line "$LINE2" other-hospital-charges NULL NULL); $(adjustment 1 50000);
+	 $(review_task "$TASK1" open "'$ADJ1'")"
+must_fail "a claim's draft is stored once" "$APP_URL" 23505 \
+	"$(new_claim); $(claim_draft); $(claim_draft)"
+must_fail "a line needs its claim's stored draft" "$APP_URL" 23503 \
+	"$(new_claim); $(accepted "$DOC1" file-a 2); $(pages "$DOC1" 2); $(line_item "$LINE1" B1-L001 "$DOC1" 1)"
+must_fail "a line label is stored once per claim" "$APP_URL" 23505 \
+	"$(new_claim); $(accepted "$DOC1" file-a 2); $(pages "$DOC1" 2); $(claim_draft);
+	 $(line_item "$LINE1" B1-L001 "$DOC1" 1); $(line_item "$LINE2" B1-L001 "$DOC1" 2)"
+must_fail "a line label is bill and line" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 2); $(pages "$DOC1" 2); $(claim_draft); $(line_item "$LINE1" L001 "$DOC1" 1)"
+must_fail "a line's page must exist in its file" "$APP_URL" 23503 \
+	"$(new_claim); $(accepted "$DOC1" file-a 2); $(pages "$DOC1" 2); $(claim_draft); $(line_item "$LINE1" B1-L001 "$DOC1" 3)"
+must_fail "a line's amount is at least zero" "$APP_URL" 23514 \
+	"$(new_claim); $(accepted "$DOC1" file-a 2); $(pages "$DOC1" 2); $(claim_draft); $(line_item "$LINE1" B1-L001 "$DOC1" 1 -1)"
+must_pass "a line with no printed amount is stored, flagged" "$APP_URL" \
+	"$(new_claim); $(accepted "$DOC1" file-a 2); $(pages "$DOC1" 2); $(claim_draft);
+	 INSERT INTO line_items (id, claim_id, label, document_id, page_number, bill_type, description, candidates, flags)
+	 VALUES ('$LINE1', '$CLAIM', 'B1-L001', '$DOC1', 1, 'hospital_bill', 'Room rent', '{}', '{line_value_missing}')"
+must_fail "a classification is stored once per claim, source and request" "$APP_URL" 23505 \
+	"$(new_claim); $(model_call "$MODEL1" "$CLAIM"); $(model_call "$MODEL2" "$CLAIM");
+	 $(classification "$CLS1" "$MODEL1" req-1); $(classification "$ADJ2" "$MODEL2" req-1)"
+must_pass "an invalid classification is stored" "$APP_URL" \
+	"$(new_claim); $(model_call "$MODEL1" "$CLAIM"); $(classification "$CLS1" "$MODEL1" req-1 single invalid)"
+must_fail "a classification's source is single or loop" "$APP_URL" 23514 \
+	"$(new_claim); $(model_call "$MODEL1" "$CLAIM"); $(classification "$CLS1" "$MODEL1" req-1 agent)"
+must_fail "a classification can't use another claim's model call" "$APP_URL" 23503 \
+	"$(new_claim); $(other_claim); $(model_call "$MODEL1" "$CLAIM2"); $(classification "$CLS1" "$MODEL1" req-1)"
+must_fail "an adjudication version is stored once per claim" "$APP_URL" 23505 \
+	"$(adjudicated); $(adjudication "$ADJ2" 1)"
+must_pass "a recompute is a new version" "$APP_URL" "$(adjudicated); $(adjudication "$ADJ2" 2)"
+must_fail "an adjudication never pays more than was billed" "$APP_URL" 23514 \
+	"$(adjudicated); $(adjudication "$ADJ2" 2 100000 100001)"
+must_pass "an adjudication may pay more than was claimed" "$APP_URL" \
+	"$(adjudicated); $(adjudication "$ADJ2" 2 900000 800000)"
+must_fail "an adjudication line never pays more than was billed" "$APP_URL" 23514 \
+	"$(adjudicated); $(adjudication_line "$LINE1" room-rent NULL NULL 100000 100001)"
+must_fail "an adjudication line's category is the engine's" "$APP_URL" 23514 \
+	"$(adjudicated); $(adjudication_line "$LINE1" room_rent NULL NULL)"
+must_fail "an eye is named only for a cataract" "$APP_URL" 23514 \
+	"$(adjudicated); $(adjudication_line "$LINE1" other-hospital-charges NULL "'left'")"
+must_pass "a cataract line names its eye" "$APP_URL" \
+	"$(adjudicated); $(adjudication_line "$LINE1" other-hospital-charges "'cataract'" "'left'")"
+must_fail "an adjustment deducts more than zero" "$APP_URL" 23514 "$(adjudicated); $(adjustment 1 0)"
+must_fail "adjustments are numbered once per adjudication" "$APP_URL" 23505 \
+	"$(adjudicated); $(adjustment 1 100); $(adjustment 1 200)"
+must_pass "a task can have no adjudication (the engine couldn't run)" "$APP_URL" \
+	"$(new_claim); $(review_task "$TASK1")"
+must_fail "a claim has one open task" "$APP_URL" 23505 \
+	"$(new_claim); $(review_task "$TASK1"); $(review_task "$TASK2")"
+must_fail "a decided task has its outcome" "$APP_URL" 23514 "$(new_claim); $(review_task "$TASK1" decided)"
+must_fail "a task can't name another claim's adjudication" "$APP_URL" 23503 \
+	"$(adjudicated); $(other_claim);
+	 INSERT INTO review_tasks (id, claim_id, adjudication_id) VALUES ('$TASK1', '$CLAIM2', '$ADJ1')"
+for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks; do
+	must_fail "claims_app cannot UPDATE $t" "$APP_URL" 42501 "UPDATE $t SET created_at = created_at"
+	must_fail "claims_app cannot DELETE from $t" "$APP_URL" 42501 "DELETE FROM $t"
+done
 
 if [ "$failures" -gt 0 ]; then
 	printf '\n%s check(s) failed\n' "$failures"
