@@ -93,7 +93,7 @@ func jobSetup(cfg llm.Config, job string) (JobSetup, error) {
 // NewSetup describes cfg's jobs and compare variants for a half.
 func NewSetup(cfg llm.Config, half string) (Setup, error) {
 	s := Setup{GeneratorVersion: datagen.Version, Half: half, CompareBills: CompareBills, Jobs: []JobSetup{}, Compare: []JobSetup{}}
-	for _, job := range []string{jobs.JobPageClassification, jobs.JobLineItems, jobs.JobClaimFacts} {
+	for _, job := range []string{jobs.JobPageClassification, jobs.JobLineItems, jobs.JobClaimFacts, jobs.JobLineClassifier} {
 		j, err := jobSetup(cfg, job)
 		if err != nil {
 			return s, err
@@ -183,6 +183,9 @@ type Result struct {
 	Runs []LineRun
 	// FactsRun is the claim-facts job over every discharge summary.
 	FactsRun FactsRun
+	// ClassifierRun is the line classifier over every claim whose draft was
+	// made.
+	ClassifierRun ClassifierRun
 	// Drafts are the packets normalised, in the order of Classified.
 	Drafts []PacketDraft
 	// Latency is each job and model's provider latency, without replays.
@@ -358,6 +361,16 @@ func Evaluate(ctx context.Context, client *llm.Client, cfg llm.Config, log *Call
 		return res, err
 	}
 
+	// The line classifier reads each claim's draft, so it runs on the drafts
+	// that were made. A stop ends the run with what was done, as for every job.
+	crun, cscores, err := classifyDrafts(ctx, client, cfg, res.Drafts, packets)
+	res.ClassifierRun = crun
+	m.Misses = append(m.Misses, crun.Misses...)
+	if err != nil {
+		return res, err
+	}
+	m.LineClassifier = cscores
+
 	variants := cfg.Compare[jobs.JobLineItems]
 	if len(variants) > 0 {
 		slice := bills[:min(CompareBills, len(bills))]
@@ -463,6 +476,11 @@ func usage(calls []llm.CallRecord, res Result, classModel string) []Usage {
 			packets[r.Item.Packet] = true
 		}
 		u.Packets += len(packets)
+	}
+	// The classifier reads a claim, not a page: Packets are the claims it
+	// answered, so the report's per-packet figures are per claim.
+	if u := sums[usageKey{jobs.JobLineClassifier, res.ClassifierRun.Model}]; u != nil {
+		u.Packets += len(res.ClassifierRun.Results)
 	}
 	out := make([]Usage, 0, len(sums))
 	for _, u := range sums {

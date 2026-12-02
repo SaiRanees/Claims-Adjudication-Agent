@@ -106,11 +106,13 @@ func kindOf(path string, ints map[string]int64) thresholdKind {
 
 // classifierCeilings are the line classifier's counts that must not rise: an
 // answer invalid after its re-ask, a line the truth has no line for, an item
-// on a line the truth doesn't list, and a wrong line at confidence 90 or more.
-// What the run did (re-asks, disagreements, the code rules applied, the
-// right and wrong by confidence) describes it and isn't held.
+// on a line the truth doesn't list, a wrong line at confidence 90 or more and a
+// wrong condition at confidence 90 or more. What the run did (re-asks,
+// disagreements, the code rules applied, the right and wrong by confidence)
+// describes it and isn't held.
 var classifierCeilings = map[string]bool{
 	"invalid": true, "unmatched": true, "false_items": true, "wrong_at_90_or_more": true,
+	"condition_wrong_at_90_or_more": true,
 }
 
 // classifierKind holds the line classifier's section, which is

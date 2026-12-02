@@ -1,6 +1,7 @@
 package extraction
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
@@ -175,4 +177,124 @@ func TestWrappedFixture(t *testing.T) {
 			t.Errorf("line %d: row grounding of the swapped amount is %s, want fail", i, onRow)
 		}
 	}
+}
+
+// TestWrappedFixtureReplay replays the wrapped fixture's recorded calls with no
+// key: its page, its bill and its lines' classification. TestWrappedFixture
+// shows a perfect copy passes; this shows the recorded model's own extraction
+// does: every check passes (row grounding included), every amount is exact and
+// no line carries a flag. A line that fails here is a finding to report, never
+// a reason to change the fixture, a cassette or the row rule. The classifier's
+// answer must be valid and cover every line; its scores are logged, not gated.
+func TestWrappedFixtureReplay(t *testing.T) {
+	s := fixtureSpec(t, wrappedFixture)
+	specs, err := Fixtures()
+	if err != nil {
+		t.Fatal(err)
+	}
+	register, err := RegisterOf(specs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = pdfium.Close() }()
+	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := &CallLog{}
+	client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(FixtureCassetteDir), Config: cfg, Observe: log.Observe})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := RunFixture(t.Context(), client, cfg, pk, register)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(run.Misses) > 0 {
+		t.Fatalf("%d cassette misses, first %+v; record them with go run ./cmd/dev record-fixtures", len(run.Misses), run.Misses[0])
+	}
+
+	// Each recorded call was asked once, and every cassette answers one.
+	asked := map[string]bool{}
+	for _, c := range log.Calls() {
+		if asked[c.Hash] {
+			t.Errorf("request %s was asked twice", c.Hash)
+		}
+		asked[c.Hash] = true
+	}
+	files, err := filepath.Glob(filepath.Join(FixtureCassetteDir, "*", "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if h := strings.TrimSuffix(filepath.Base(f), ".json"); !asked[h] {
+			t.Errorf("cassette %s answers no request the fixture makes", f)
+		}
+	}
+	if len(files) != len(asked) {
+		t.Errorf("%d cassettes for %d requests", len(files), len(asked))
+	}
+
+	// The bill: one, answered, every check passing, every line matched with its
+	// amount, unit price on its row and no silent error.
+	if len(run.Bills.Results) != 1 {
+		t.Fatalf("%d bills answered", len(run.Bills.Results))
+	}
+	br := run.Bills.Results[0]
+	if br.Failed {
+		t.Fatalf("the bill failed: %+v", br.Got.Failed())
+	}
+	for _, c := range br.Got.Failed() {
+		t.Errorf("a check fails: line %d %s %s: %s", c.Line, c.Name, c.Field, c.Detail)
+	}
+	l := scoreBill(br)
+	for name, r := range map[string]Ratio{
+		"recall": l.Recall, "precision": l.Precision, "amount": l.Amount, "amount on its row": l.AmountsOnRow, "amount grounded": l.Grounded,
+	} {
+		if r.N != r.Of || r.Of != 8 {
+			t.Errorf("%s is %d of %d, want 8 of 8", name, r.N, r.Of)
+		}
+	}
+	if l.SilentErrors != 0 || l.RowOnlyFailures != 0 || l.AddUp.N != l.AddUp.Of {
+		t.Errorf("silent errors %d, amounts grounded off their row %d, adding up %d of %d", l.SilentErrors, l.RowOnlyFailures, l.AddUp.N, l.AddUp.Of)
+	}
+
+	// The draft carries each amount exactly as the truth prints it, with no
+	// flag on any line.
+	if run.Draft == nil {
+		t.Fatal("no draft was made")
+	}
+	pairs := pairDraftLines(run.Draft.Draft, pk.Truth)
+	if len(run.Draft.Draft.Lines) != 8 || len(pairs) != 8 {
+		t.Fatalf("%d draft lines, %d paired with the truth, want 8", len(run.Draft.Draft.Lines), len(pairs))
+	}
+	for _, dl := range run.Draft.Draft.Lines {
+		if len(dl.Flags) > 0 {
+			t.Errorf("%s %q carries flags %v", dl.Label, dl.Description.Text, dl.Flags)
+		}
+		w := pairs[dl.Label]
+		if dl.Amount == nil || *dl.Amount != w.line.Amount.Paise {
+			t.Errorf("%s %q: draft amount %v, truth %d", dl.Label, dl.Description.Text, dl.Amount, w.line.Amount.Paise)
+		}
+	}
+
+	// The classifier answered once, validly, for every line.
+	if len(run.Classifier.Results) != 1 {
+		t.Fatalf("%d classifier answers", len(run.Classifier.Results))
+	}
+	cr := run.Classifier.Results[0]
+	if !cr.Got.Valid || len(cr.Got.Lines) != 8 {
+		t.Errorf("classifier valid %v with %d lines (errors %v)", cr.Got.Valid, len(cr.Got.Lines), cr.Got.Errors)
+	}
+	s2 := scoreClassifier(cr)
+	t.Logf("classifier on the wrapped fixture: category %d of %d, item list %d of %d, treatment %d of %d, package rate %d of %d; draft flags %v",
+		s2.Category.N, s2.Category.Of, s2.ItemList.N, s2.ItemList.Of, s2.Treatment.N, s2.Treatment.Of, s2.PackageRate.N, s2.PackageRate.Of, run.Draft.Draft.Flags)
 }
