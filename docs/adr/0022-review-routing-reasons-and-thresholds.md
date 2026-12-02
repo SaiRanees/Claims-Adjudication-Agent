@@ -1,0 +1,112 @@
+# 0022. Route every claim to a person with a closed set of reason codes, decided in code from the draft, the classification and the engine, with the thresholds in one embedded file
+
+- Status: Proposed (Sai accepted the closed reason set and the thresholds file in week 5's "Decide first" item 5; the condition rules below are new and wait for Sai's review in the session 2 pull request)
+- Date: 2026-12-02
+
+## Context
+
+Week 5 runs the rules engine from the workflow ([week-5.md](../plan/week-5.md), session 2). Every claim still stops at a person in the demo, but the task must say **why** a person should look, and the end-to-end eval needs a "routed" figure that means something. Four things are true before this ADR:
+
+- The draft carries 24 flag names from extraction and normalisation (`internal/extraction`), the engine 13 (`rules.FlagCodes()`), and the line classifier's answer records disagreements with the code-side lookups. Nothing maps them to a reason a reviewer reads.
+- The contract's `ReasonCode` is a free pattern (`^[a-z][a-z0-9_]*$`, at most 64 characters). Nothing closes the set.
+- The classifier gives each line and the claim's condition an integer confidence from 0 to 100. Session 1 recorded it on the dev half: **16 claims had a wrong condition field at confidence 90 or more**, 14 of them a pre-existing answer of `unknown` where the truth is "no", and 8 lines were wrong at 90 or more. A confidence floor alone would have let them all through.
+- One dev claim, `seeded-surgery-implant-05` (avascular necrosis of the hip, a total hip replacement), is a listed 36-month condition in the truth. The classifier proposed no listed condition, at confidence 90. The wording's Excl02 lookup ([ADR 0018](0018-hand-checked-wording-lists.md)) does find it (`listed-36-months/1`, by the word "replacement").
+
+## Decision
+
+**Routing is a pure function in code**, `review.Route` in `internal/review`. It reads the draft's flags, the validated classification (or the fact that it is invalid), the code-side condition lookup, the engine's flags when the engine ran, the claimed amount and the bills' total, and returns a sorted, de-duplicated list of reason codes. A model never chooses a reason and never removes one.
+
+**Every claim gets a review task**, as week 4 decided. A clean claim's task has no reasons. "Routed" in every report means **a non-empty reason list**, never "has a task".
+
+### The model's confidence never clears a claim
+
+- Confidence is one routing signal. A line or condition below the floor adds `low_confidence`. A confidence at or above the floor **removes nothing**: it never clears another reason and never, on its own, lets a claim through.
+- The floor for the single call lives in `routing.yaml`, set from the dev half (see below). The loop gets its own floor in session 6.
+- The reason is session 1's recording: 14 wrong pre-existing answers and 2 other wrong condition fields at 90 to 100, and 8 wrong lines at 90 or more. A model that is sure is not therefore right.
+
+### The condition
+
+`condition_judgment` is added when any of these holds:
+
+1. the classifier proposes a listed condition (an Excl02 entry);
+2. its pre-existing answer is `yes`;
+3. **its pre-existing answer is `unknown`**: the engine can't tell, so a person must;
+4. its accident reading disagrees with the accident answer the discharge summary printed, or is `unknown` where one was printed;
+5. **the code-side backstop:** the Excl02 lookup over the printed diagnosis and procedure finds a listed group the classifier didn't propose.
+
+The engine runs on these values, and only on these:
+
+- **Listed group:** the classifier's. The backstop adds a reason and changes no amount, so a lookup's false positive can't move money.
+- **Pre-existing:** `true` only for `yes`. An `unknown` runs as `false`, the claim as presented, and routes by rule 3 above.
+- **Accident:** the printed answer when the summary printed one; otherwise the classifier's `yes`; otherwise `false`.
+- **Onset:** the printed onset date, or none.
+
+### Which side wins on a line
+
+As week 5's "Decide first" item 4 says:
+
+- The engine runs on the **code-side value** where the code rule is a definition or a not-payable listing. Definition 24 (`icu-charges`) and the road-ambulance tie are applied in `AssembleClassification` already. A line the model left unlisted, where the Annexure A lookup found an item whose note says "Not Payable", runs as that item's list.
+- On every other line, the engine runs on the classifier's value.
+- Every disagreement, whichever side won, adds `lookup_disagreement`.
+
+### The closed set of reasons
+
+A reason is a snake_case code that matches the contract's `ReasonCode` pattern. `review.Reasons()` lists them, and a test holds every value to the pattern.
+
+| Source | Reasons |
+| --- | --- |
+| The engine | Every `rules.FlagCodes()` value, verbatim: `room_days_mismatch`, `bucket_segment_mismatch`, `undated_line`, `outside_stay`, `package_rate`, `bill_discount`, `differential_billing_unknown`, `no_room_charge`, `icu_ratio_scaling`, `cover_exceeded`, `tranche_excluded`, `onset_before_cover`, `proposed_denial` |
+| The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment` |
+| The classifier | `lookup_disagreement`, `low_confidence`, `line_flagged` (the model's own review flag), `condition_judgment`, `instruction_text` (the code's scan or a model-reported snippet), `classification_invalid` |
+| The packet | `incomplete_packet` (the checklist's missing items), `claimed_amount_mismatch` (the amount claimed isn't the bills' net total) |
+| The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6) |
+
+### Every draft flag has an entry
+
+`internal/review/routing.go` holds the table from draft flag to reason. `extraction.DraftFlags()` lists every flag a draft can carry, `check_*` names included, built from every check name. A test fails when a flag has no entry, so a new flag can't be ignored.
+
+| Draft flag | Reason | The engine can run? |
+| --- | --- | --- |
+| `check_*` (every extraction check), `line_value_missing`, `fractional_quantity`, `amount_overflow` | `extraction_check_failed` | Not with a missing amount, a fractional quantity or an overflow |
+| `totals_mismatch` | `totals_mismatch` | Yes |
+| `part_not_extracted` | `part_not_extracted` | No |
+| `page_without_text_layer` | `page_without_text_layer` | Yes |
+| `no_stay`, `no_dates` | `no_stay` | No |
+| `stay_unreadable`, `stay_not_tiled`, `unknown_stay_label`, `undated_line_in_multi_segment_stay` | `stay_unclear` | Not when the segments don't tile the stay |
+| `stay_inferred` | `stay_inferred` | Yes |
+| `ungrounded` | `ungrounded` | Yes |
+| `dates_disagree`, `facts_date_missing`, `multiple_discharge_summaries` | `dates_disagree` | Yes |
+| `no_hospital_registration`, `hospital_not_in_register` | `hospital_unverified` | Yes (differential billing unknown) |
+| `treatment_eye_unknown` | `treatment_eye_unknown` | Yes |
+| `no_discharge_summary` | `incomplete_packet` | Yes |
+| `accident_unrecognised` | `condition_judgment` | Yes |
+
+**A claim the engine can't run is routed, not failed.** It gets `not_computable` and the reasons that say why, and no adjudication. That covers the rows above marked "No", segments that don't tile, a classification invalid after its re-ask, and any input the engine itself refuses.
+
+### `claimed_amount_mismatch`
+
+It compares the claim's amount with the bills' net total: the sum of the draft's line amounts, less the bill discount. It is added only when the draft holds every amount. Session 2's dev-half run confirms it is quiet on every claim whose truth claims the bills' total, and the result is recorded in week-5.md.
+
+### Thresholds
+
+`internal/review/routing.yaml` is embedded and decoded strictly. Each value has a `source:` naming the run that set it. It holds:
+
+- `single.confidence_floor`: a line or condition confidence below this adds `low_confidence`;
+- `high_value_paise`: a payable at or above this adds `high_value`.
+
+Both are set from the dev half only, so the dev half's routed share and silent errors are its best case (week 5, "Decide first" item 13).
+
+## Consequences
+
+- A reviewer always sees why a claim is in front of them, and the eval can count "routed" honestly.
+- The 22 golden packets print no discharge summary, so each routes with `incomplete_packet`, and the classifier answers their condition `unknown`, which adds `condition_judgment` as well. On today's dev half, every golden claim is routed. That is the cost of rule 3, and the honest one: no page says what the condition is.
+- The backstop can route a claim the lookup misreads. It never moves money, so the worst a false positive does is send a claim to a person.
+- A new flag, check or engine flag fails a test until it has an entry here and in the table.
+- `routing.yaml` changes only with a new `source:`, and a lowered floor shows in review.
+
+## Alternatives considered
+
+- **Let a high confidence clear a claim.** Rejected on session 1's figures: 16 conditions and 8 lines were wrong at 90 or more.
+- **Run the engine on the lookup's listed group when the classifier proposed none.** That would let a lookup's false positive cut a payable. A reason sends it to a person instead.
+- **Treat `unknown` pre-existing as `yes`.** That would propose a denial for every claim whose history is silent, which is most of them. A person reads the history instead.
+- **Map every draft flag to a reason of its own name.** The reason list would grow with every check. Grouping keeps the set closed and small, and the draft's own flags stay in the stored draft for the reviewer.
