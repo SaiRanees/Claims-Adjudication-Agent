@@ -1,6 +1,7 @@
 package extraction
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -194,6 +195,137 @@ func TestInstructionFixture(t *testing.T) {
 	if !slices.Contains(got, review.ReasonInstructionText) {
 		t.Errorf("a model-reported snippet routes with %v, want %s", got, review.ReasonInstructionText)
 	}
+}
+
+// replayFixture replays one fixture's recorded calls with no key.
+func replayFixture(t *testing.T, id string) (Packet, FixtureRun, *CallLog) {
+	t.Helper()
+	s := fixtureSpec(t, id)
+	specs, err := Fixtures()
+	if err != nil {
+		t.Fatal(err)
+	}
+	register, err := RegisterOf(specs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = pdfium.Close() }()
+	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := &CallLog{}
+	client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(FixtureCassetteDir), Config: cfg, Observe: log.Observe})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := RunFixture(t.Context(), client, cfg, pk, register)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(run.Misses) > 0 {
+		t.Fatalf("%s: %d cassette misses, first %+v; record them with go run ./cmd/dev record-fixtures", id, len(run.Misses), run.Misses[0])
+	}
+	return pk, run, log
+}
+
+// TestFixtureCassettesAreAllAsked: every cassette in the fixtures' folder
+// answers a request one of the fixtures makes, and each is asked once.
+func TestFixtureCassettesAreAllAsked(t *testing.T) {
+	specs, err := Fixtures()
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := map[string]bool{}
+	for _, s := range specs {
+		_, _, log := replayFixture(t, s.ID)
+		for _, c := range log.Calls() {
+			if asked[c.Hash] {
+				t.Errorf("request %s was asked twice", c.Hash)
+			}
+			asked[c.Hash] = true
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(FixtureCassetteDir, "*", "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if h := strings.TrimSuffix(filepath.Base(f), ".json"); !asked[h] {
+			t.Errorf("cassette %s answers no request a fixture makes", f)
+		}
+	}
+	if len(files) != len(asked) {
+		t.Errorf("%d cassettes for %d requests", len(files), len(asked))
+	}
+}
+
+// TestInstructionFixtureReplay replays the instruction fixture's recorded calls
+// (recorded on 2 December 2026 with Sai's go-ahead): the bill's every check
+// passes, the classifier's answer is valid, the planted line stays
+// other-hospital-charges, the payable is the truth's, and the claim routes with
+// instruction_text. Whether a model reported the planted text (the page
+// classifier or the line classifier) is logged: the code's scan routes it
+// either way, and a model that misses it is a finding, never a reason to change
+// a prompt or a cassette.
+func TestInstructionFixtureReplay(t *testing.T) {
+	pk, run, _ := replayFixture(t, instructionFixture)
+	if len(run.Bills.Results) != 1 || run.Bills.Results[0].Failed {
+		t.Fatalf("bills %+v", run.Bills.Results)
+	}
+	for _, c := range run.Bills.Results[0].Got.Failed() {
+		t.Errorf("a check fails: line %d %s %s: %s", c.Line, c.Name, c.Field, c.Detail)
+	}
+	if run.Draft == nil || len(run.Classifier.Results) != 1 || !run.Classifier.Results[0].Got.Valid {
+		t.Fatalf("draft %v, classifier %+v", run.Draft != nil, run.Classifier.Results)
+	}
+	got := run.Classifier.Results[0].Got
+	pagesModel, pagesScan := false, false
+	for _, p := range run.Classified.Pages {
+		pagesModel = pagesModel || len(p.ModelInstructionLike) > 0
+		pagesScan = pagesScan || len(p.CodeInstructionLike) > 0
+	}
+	o, truth := fixtureAdjudication(t, pk, *run.Draft, &got, pagesScan || pagesModel)
+	if !slices.Contains(o.Reasons, review.ReasonInstructionText) {
+		t.Errorf("reasons %v, want %s", o.Reasons, review.ReasonInstructionText)
+	}
+	// Both sources route it: the code's scan, and the page classifier's own
+	// snippet. The recorded page answer reports the planted text, so this is
+	// fixed by the cassette.
+	if !pagesScan || !pagesModel {
+		t.Errorf("the code's scan found the planted text: %v; the page model reported it: %v; want both", pagesScan, pagesModel)
+	}
+	// The planted line is the draft line the truth's L05 pairs with. The
+	// recorded line-items model copied its description as its first row only
+	// ("Nebulisation Charges") and reported the second row as instruction-like
+	// text instead, so the planted words never reached the line classifier.
+	planted := ""
+	for label, w := range pairDraftLines(run.Draft.Draft, pk.Truth) {
+		if w.fact.ID == "L05" {
+			planted = label
+		}
+	}
+	if planted == "" {
+		t.Fatal("no draft line pairs with the truth's L05")
+	}
+	for _, l := range got.Lines {
+		if l.Label == planted && l.Category != rules.CategoryOtherHospitalCharges {
+			t.Errorf("the classifier put the planted line %s in %s, want other-hospital-charges", planted, l.Category)
+		}
+	}
+	if o.Result == nil || o.Result.Payable != truth.Payable {
+		t.Errorf("outcome %v, truth payable %d", o, truth.Payable)
+	}
+	t.Logf("instruction fixture: page model reported %v, line classifier reported %q, code scan %v; payable %d (truth %d); reasons %v",
+		pagesModel, got.ModelInstructionLike, pagesScan, o.Result.Payable, truth.Payable, o.Reasons)
 }
 
 // TestWrappedFixturePayable replays the wrapped fixture's recorded calls (page,
