@@ -120,6 +120,46 @@ func recordClassifier(ctx context.Context, _ []string) error {
 	return run(ctx, nil, "go", recordClassifierRun...)
 }
 
+// liveClassifierRun classifies dev-half claims live, writing nothing: the loop
+// for iterating on the classifier's prompt before it is recorded.
+var liveClassifierRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestLiveLineClassifier$",
+	"./evals/extraction/",
+}
+
+// liveClassifier runs the classifier on the dev-half claims named as arguments
+// (the first five without any), writing no cassette. It refuses while the
+// app's worker runs, like every task that calls a model.
+func liveClassifier(ctx context.Context, args []string) error {
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	if len(args) > 0 {
+		if err := os.Setenv("CLASSIFIER_PACKETS", strings.Join(args, ",")); err != nil {
+			return err
+		}
+	}
+	return run(ctx, nil, "go", liveClassifierRun...)
+}
+
+// recordFixturesRun records each fixture's calls into its own cassette
+// directory, never the dev half's, calling only for requests without a
+// cassette.
+var recordFixturesRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordFixtures$",
+	"./evals/extraction/",
+}
+
+// recordFixtures runs the fixtures' record with the key from .env.
+func recordFixtures(ctx context.Context, _ []string) error {
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", recordFixturesRun...)
+}
+
 // recordPages runs the classification record with the key from .env.
 func recordPages(ctx context.Context, _ []string) error {
 	if err := useModelKey(ctx); err != nil {

@@ -464,6 +464,8 @@ func (r Report) Markdown() []byte {
 	}
 	p(".\n")
 
+	r.classifierSection(p, groups)
+
 	if c := m.Comparison; c != nil {
 		p("\n## Model comparison, line items\n\n")
 		if c.Partial {

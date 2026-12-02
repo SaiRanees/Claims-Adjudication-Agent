@@ -55,6 +55,9 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | Record page classification on the dev half, only pages without a cassette; rerun after a 429 or the day's limit | `go run ./cmd/dev record-pages` |
 | Record line items on the dev half (flash-lite on every bill, hydrogen on the first 10), only requests without a cassette; rerun after a 429, a 503 or the day's limit | `go run ./cmd/dev record-lines` |
 | Record the claim-facts job on the dev half's 29 discharge summaries, only requests without a cassette; rerun after a 429 or the day's limit | `go run ./cmd/dev record-facts` |
+| Record the line classifier on the dev half's 57 claims, only requests without a cassette; rerun after a 429 or the day's limit | `go run ./cmd/dev record-classifier` |
+| Run the line classifier live on named dev-half claims (the first five without any), writing no cassette: the loop for iterating on its prompt before a recording | `go run ./cmd/dev live-classifier [packet ...]` |
+| Record each fixture's page, bill and classifier calls into `evals/extraction/fixtures/cassettes`, only requests without a cassette | `go run ./cmd/dev record-fixtures` |
 | The extraction eval on the dev half, replayed with no key, writing a report to `evals/reports/extraction/` / check that the replay reproduces the latest committed report (CI's gate) | `go run ./cmd/dev eval-extraction` / `go run ./cmd/dev eval-extraction --check` |
 | Write `evals/thresholds.yaml` from the latest dev report (a clean-tree run; refuses to lower anything) / check the file is what that report makes | `go run ./cmd/evalrunner thresholds` / `go run ./cmd/evalrunner thresholds --check` |
 | Lint the API contract | `go run ./cmd/dev lint-api` |

@@ -17,6 +17,7 @@ func classifierReport() Report {
 	c.Listed = Ratio{19, 20}
 	c.ListedGroup, c.PreExisting, c.Accident = Ratio{34, 35}, Ratio{33, 35}, Ratio{35, 35}
 	c.Invalid, c.Reasked, c.Unmatched, c.FalseItems, c.WrongSure, c.Applied = 1, 4, 0, 2, 3, 6
+	c.ConditionWrongSure = 1
 	c.Disagreements["item_missed_lookup"] = 6
 	c.Right["90-100"], c.Wrong["90-100"] = 700, 3
 	r.Metrics.LineClassifier = map[string]Classifier{GroupAll: c}
@@ -45,6 +46,7 @@ func TestThresholdsHoldTheLineClassifier(t *testing.T) {
 		{th.Ceilings, "ceilings", "/metrics/line_classifier/all/invalid", 1},
 		{th.Ceilings, "ceilings", "/metrics/line_classifier/all/false_items", 2},
 		{th.Ceilings, "ceilings", "/metrics/line_classifier/all/wrong_at_90_or_more", 3},
+		{th.Ceilings, "ceilings", "/metrics/line_classifier/all/condition_wrong_at_90_or_more", 1},
 		{th.Ceilings, "ceilings", "/metrics/line_classifier/all/unmatched", 0},
 	} {
 		if got, ok := tc.set[tc.path]; !ok || got != tc.want {

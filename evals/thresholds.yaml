@@ -14,7 +14,7 @@
 # deterministic, so a score either reproduces or the recording changed.
 format: 1
 half: dev
-report: 2026-12-01-bd4b5c99a3be.json
+report: 2026-12-02-38dd46b00d56.json
 pinned:
   /metrics/classification/all/checklist/of: 277
   /metrics/classification/all/packets: 57
@@ -120,6 +120,36 @@ pinned:
   /metrics/layouts/pharmacy/service_date_exact/of: 338
   /metrics/layouts/pharmacy/unit_price_exact/of: 338
   /metrics/layouts/pharmacy/unit_prices_on_row/of: 338
+  /metrics/line_classifier/all/accident/of: 35
+  /metrics/line_classifier/all/category/of: 753
+  /metrics/line_classifier/all/claims: 57
+  /metrics/line_classifier/all/item_list/of: 753
+  /metrics/line_classifier/all/lines: 753
+  /metrics/line_classifier/all/listed_group/of: 35
+  /metrics/line_classifier/all/listed_lines/of: 20
+  /metrics/line_classifier/all/package_rate/of: 753
+  /metrics/line_classifier/all/pre_existing/of: 35
+  /metrics/line_classifier/all/treatment_and_eye/of: 753
+  /metrics/line_classifier/golden/accident/of: 0
+  /metrics/line_classifier/golden/category/of: 61
+  /metrics/line_classifier/golden/claims: 22
+  /metrics/line_classifier/golden/item_list/of: 61
+  /metrics/line_classifier/golden/lines: 61
+  /metrics/line_classifier/golden/listed_group/of: 0
+  /metrics/line_classifier/golden/listed_lines/of: 3
+  /metrics/line_classifier/golden/package_rate/of: 61
+  /metrics/line_classifier/golden/pre_existing/of: 0
+  /metrics/line_classifier/golden/treatment_and_eye/of: 61
+  /metrics/line_classifier/seeded/accident/of: 35
+  /metrics/line_classifier/seeded/category/of: 692
+  /metrics/line_classifier/seeded/claims: 35
+  /metrics/line_classifier/seeded/item_list/of: 692
+  /metrics/line_classifier/seeded/lines: 692
+  /metrics/line_classifier/seeded/listed_group/of: 35
+  /metrics/line_classifier/seeded/listed_lines/of: 17
+  /metrics/line_classifier/seeded/package_rate/of: 692
+  /metrics/line_classifier/seeded/pre_existing/of: 35
+  /metrics/line_classifier/seeded/treatment_and_eye/of: 692
   /metrics/lines/all/amount_exact/of: 753
   /metrics/lines/all/amounts_grounded/of: 753
   /metrics/lines/all/amounts_on_row/of: 753
@@ -296,6 +326,30 @@ floors:
   /metrics/layouts/pharmacy/service_date_exact/n: 338
   /metrics/layouts/pharmacy/unit_price_exact/n: 338
   /metrics/layouts/pharmacy/unit_prices_on_row/n: 338
+  /metrics/line_classifier/all/accident/n: 35
+  /metrics/line_classifier/all/category/n: 742
+  /metrics/line_classifier/all/item_list/n: 752
+  /metrics/line_classifier/all/listed_group/n: 34
+  /metrics/line_classifier/all/listed_lines/n: 20
+  /metrics/line_classifier/all/package_rate/n: 753
+  /metrics/line_classifier/all/pre_existing/n: 20
+  /metrics/line_classifier/all/treatment_and_eye/n: 746
+  /metrics/line_classifier/golden/accident/n: 0
+  /metrics/line_classifier/golden/category/n: 60
+  /metrics/line_classifier/golden/item_list/n: 60
+  /metrics/line_classifier/golden/listed_group/n: 0
+  /metrics/line_classifier/golden/listed_lines/n: 3
+  /metrics/line_classifier/golden/package_rate/n: 61
+  /metrics/line_classifier/golden/pre_existing/n: 0
+  /metrics/line_classifier/golden/treatment_and_eye/n: 61
+  /metrics/line_classifier/seeded/accident/n: 35
+  /metrics/line_classifier/seeded/category/n: 682
+  /metrics/line_classifier/seeded/item_list/n: 692
+  /metrics/line_classifier/seeded/listed_group/n: 34
+  /metrics/line_classifier/seeded/listed_lines/n: 17
+  /metrics/line_classifier/seeded/package_rate/n: 692
+  /metrics/line_classifier/seeded/pre_existing/n: 20
+  /metrics/line_classifier/seeded/treatment_and_eye/n: 685
   /metrics/lines/all/amount_exact/n: 753
   /metrics/lines/all/amounts_grounded/n: 753
   /metrics/lines/all/amounts_on_row/n: 753
@@ -453,6 +507,21 @@ ceilings:
   /metrics/layouts/pharmacy/bills_without_truth: 0
   /metrics/layouts/pharmacy/schema_failures: 0
   /metrics/layouts/pharmacy/silent_errors: 0
+  /metrics/line_classifier/all/condition_wrong_at_90_or_more: 16
+  /metrics/line_classifier/all/false_items: 1
+  /metrics/line_classifier/all/invalid: 0
+  /metrics/line_classifier/all/unmatched: 0
+  /metrics/line_classifier/all/wrong_at_90_or_more: 8
+  /metrics/line_classifier/golden/condition_wrong_at_90_or_more: 0
+  /metrics/line_classifier/golden/false_items: 1
+  /metrics/line_classifier/golden/invalid: 0
+  /metrics/line_classifier/golden/unmatched: 0
+  /metrics/line_classifier/golden/wrong_at_90_or_more: 0
+  /metrics/line_classifier/seeded/condition_wrong_at_90_or_more: 16
+  /metrics/line_classifier/seeded/false_items: 0
+  /metrics/line_classifier/seeded/invalid: 0
+  /metrics/line_classifier/seeded/unmatched: 0
+  /metrics/line_classifier/seeded/wrong_at_90_or_more: 8
   /metrics/lines/all/amounts_grounded_on_the_page_not_on_the_row: 0
   /metrics/lines/all/bills_failed: 0
   /metrics/lines/all/bills_not_found: 0

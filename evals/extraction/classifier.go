@@ -7,6 +7,8 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
 // The line classifier's eval (week 5, session 1). Each dev-half claim's draft,
@@ -21,7 +23,8 @@ import (
 // all 57 dev claims before the recording, 0 after, as pendingClassification
 // was. The replay test needs exactly this many misses, so a recording is
 // followed by a change here and a fresh report, never the other way round.
-const pendingLineClassifier = 57
+// Recorded on 2 December 2026: 57 claims, one re-asked.
+const pendingLineClassifier = 0
 
 // ClassifierItem is one dev-half claim to classify.
 type ClassifierItem struct {
@@ -150,9 +153,12 @@ type Classifier struct {
 	// line is wrong if any of its category, list, treatment or package rate is.
 	Right map[string]int `json:"right_by_confidence"`
 	Wrong map[string]int `json:"wrong_by_confidence"`
-	// WrongSure counts wrong lines at confidence 90 or more, and wrong
-	// conditions likewise: the values a floor on confidence would let through.
-	WrongSure int `json:"wrong_at_90_or_more"`
+	// WrongSure counts wrong lines at confidence 90 or more: the values a
+	// floor on confidence would let through. ConditionWrongSure counts the
+	// claims whose condition has a wrong scored field (listed group,
+	// pre-existing or accident) at a condition confidence of 90 or more.
+	WrongSure          int `json:"wrong_at_90_or_more"`
+	ConditionWrongSure int `json:"condition_wrong_at_90_or_more"`
 }
 
 func newClassifier() Classifier {
@@ -178,6 +184,7 @@ func (c *Classifier) plus(o Classifier) {
 	c.FalseItems += o.FalseItems
 	c.Applied += o.Applied
 	c.WrongSure += o.WrongSure
+	c.ConditionWrongSure += o.ConditionWrongSure
 	for k, v := range o.Disagreements {
 		c.Disagreements[k] += v
 	}
@@ -276,14 +283,77 @@ func scoreClassifier(r ClassifierResult) Classifier {
 		s.Disagreements[d.Kind]++
 	}
 	c := r.Got.Condition
+	wrongCondition := false
 	if printed.Fields[FactDiagnosis] {
-		s.ListedGroup.add(r.Got.Valid && c.ListedGroup == cond.ListedGroup)
+		ok := r.Got.Valid && c.ListedGroup == cond.ListedGroup
+		s.ListedGroup.add(ok)
+		wrongCondition = wrongCondition || (r.Got.Valid && !ok)
 	}
 	if printed.Fields[FactHistory] {
-		s.PreExisting.add(r.Got.Valid && c.PreExisting == yesNo(cond.PreExisting))
+		ok := r.Got.Valid && c.PreExisting == yesNo(cond.PreExisting)
+		s.PreExisting.add(ok)
+		wrongCondition = wrongCondition || (r.Got.Valid && !ok)
 	}
 	if printed.Fields[FactAccident] {
-		s.Accident.add(r.Got.Valid && c.Accident == yesNo(cond.Accident))
+		ok := r.Got.Valid && c.Accident == yesNo(cond.Accident)
+		s.Accident.add(ok)
+		wrongCondition = wrongCondition || (r.Got.Valid && !ok)
+	}
+	// An invalid answer has no confidence to be sure with, so it isn't counted.
+	if wrongCondition && c.Confidence >= 90 {
+		s.ConditionWrongSure = 1
 	}
 	return s
+}
+
+// ClassifierVocabulary is the reference the classifier's request carries and
+// its answers are checked against: the first rule pack's categories and
+// clauses, and the lists of its wording.
+func ClassifierVocabulary() (*jobs.Vocabulary, *rulepacks.Lists, error) {
+	reg, err := rulepacks.Registry()
+	if err != nil {
+		return nil, nil, err
+	}
+	pack := reg.Packs()[0]
+	ix, err := policy.ForWording(pack.Wording.UIN)
+	if err != nil {
+		return nil, nil, err
+	}
+	vocab, err := jobs.NewVocabulary(pack, ix.Lists())
+	if err != nil {
+		return nil, nil, err
+	}
+	return vocab, ix.Lists(), nil
+}
+
+// classifyDrafts classifies each draft's claim and scores the answers per
+// group (golden, seeded and all). Every group is present, so a group with no
+// claim reads 0 of 0.
+func classifyDrafts(ctx context.Context, client jobs.Caller, cfg llm.Config, drafts []PacketDraft, packets []Packet) (ClassifierRun, map[string]Classifier, error) {
+	vocab, _, err := ClassifierVocabulary()
+	if err != nil {
+		return ClassifierRun{}, nil, err
+	}
+	items, err := ClassifierItems(drafts, packets, vocab)
+	if err != nil {
+		return ClassifierRun{}, nil, err
+	}
+	run, err := ClassifyAll(ctx, client, cfg, items)
+	groups := map[string]string{}
+	for _, d := range drafts {
+		groups[d.Packet] = d.Group
+	}
+	out := map[string]Classifier{}
+	for _, g := range []string{GroupGolden, GroupSeeded, GroupAll} {
+		out[g] = newClassifier()
+	}
+	for _, r := range run.Results {
+		s := scoreClassifier(r)
+		for _, g := range []string{groups[r.Item.Packet], GroupAll} {
+			cur := out[g]
+			cur.plus(s)
+			out[g] = cur
+		}
+	}
+	return run, out, err
 }

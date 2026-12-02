@@ -113,6 +113,10 @@ func tasks() []task {
 			help: "Record the claim-facts job on the dev half's discharge summaries, calling Gemini only for requests without a cassette; stops at the day's limit (never in CI)"},
 		{name: "record-classifier", group: groupGo, run: recordClassifier,
 			help: "Record the line classifier on the dev half's 57 claims, calling Gemini only for requests without a cassette; stops at the day's limit, refuses while the worker runs (never in CI)"},
+		{name: "live-classifier", args: "[packet ...]", group: groupGo, run: liveClassifier,
+			help: "Run the line classifier live on the named dev-half claims (the first five without any), writing no cassette; refuses while the worker runs (never in CI)"},
+		{name: "record-fixtures", group: groupGo, run: recordFixtures,
+			help: "Record each fixture's page, bill and classifier calls into evals/extraction/fixtures/cassettes, only requests without a cassette (never in CI)"},
 		{name: "eval-extraction", args: "[flags]", group: groupGo, run: evalExtraction,
 			help: "Run the extraction eval and write its report (replay by default; --check compares with the latest report, --mode record or live passes GEMINI_API_KEY from .env)"},
 

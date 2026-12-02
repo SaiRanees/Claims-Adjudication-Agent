@@ -12,7 +12,6 @@ import (
 
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
-	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
@@ -30,23 +29,12 @@ func devClassifierItems(t *testing.T) ([]ClassifierItem, *rulepacks.Lists) {
 	drafts := devTruthDrafts(t)
 	packets := preparedDevHalf(t)
 	classifierOnce.Do(func() {
-		reg, err := rulepacks.Registry()
+		vocab, lists, err := ClassifierVocabulary()
 		if err != nil {
 			classifierErr = err
 			return
 		}
-		pack := reg.Packs()[0]
-		ix, err := policy.ForWording(pack.Wording.UIN)
-		if err != nil {
-			classifierErr = err
-			return
-		}
-		vocab, err := jobs.NewVocabulary(pack, ix.Lists())
-		if err != nil {
-			classifierErr = err
-			return
-		}
-		classifierLists = ix.Lists()
+		classifierLists = lists
 		classifierItems, classifierErr = ClassifierItems(drafts, packets, vocab)
 	})
 	if classifierErr != nil {
@@ -208,6 +196,31 @@ func TestScoreClassifier(t *testing.T) {
 		got, _ := classifyFrom(t, it, a)
 		s := scoreClassifier(ClassifierResult{Item: it, Got: got})
 		if s.Category.N != n-1 || s.Category.Of != n || s.WrongSure != 1 || s.Wrong["90-100"] != 1 || s.Right["90-100"] != n-1 {
+			t.Errorf("score %+v", s)
+		}
+	})
+	t.Run("a wrong condition counts as sure only at confidence 90 or more", func(t *testing.T) {
+		for _, tc := range []struct {
+			confidence int64
+			wantSure   int
+		}{{95, 1}, {90, 1}, {89, 0}, {10, 0}} {
+			a := truthClassification(t, it, lists)
+			if a.Condition.PreExisting == "yes" {
+				a.Condition.PreExisting = "no"
+			} else {
+				a.Condition.PreExisting = "yes"
+			}
+			a.Condition.Confidence = tc.confidence
+			got, _ := classifyFrom(t, it, a)
+			s := scoreClassifier(ClassifierResult{Item: it, Got: got})
+			if s.PreExisting.N != s.PreExisting.Of-1 || s.ConditionWrongSure != tc.wantSure || s.WrongSure != 0 {
+				t.Errorf("confidence %d: score %+v, want condition-wrong-sure %d and no wrong line", tc.confidence, s, tc.wantSure)
+			}
+		}
+	})
+	t.Run("a right condition is never sure-and-wrong", func(t *testing.T) {
+		got, _ := classifyFrom(t, it, truthClassification(t, it, lists))
+		if s := scoreClassifier(ClassifierResult{Item: it, Got: got}); s.ConditionWrongSure != 0 || s.WrongSure != 0 {
 			t.Errorf("score %+v", s)
 		}
 	})

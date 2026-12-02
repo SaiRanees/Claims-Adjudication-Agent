@@ -108,6 +108,13 @@ func TestRecordClassification(t *testing.T) {
 // count in out/llm-usage.json with every other run on this machine.
 func liveClient(t *testing.T, mode llm.Mode) (*llm.Client, llm.Config) {
 	t.Helper()
+	return liveClientFor(t, mode, cassetteDir, nil)
+}
+
+// liveClientFor is liveClient with its cassette directory (used in record
+// mode only) and an observer of every answered call.
+func liveClientFor(t *testing.T, mode llm.Mode, dir string, observe func(llm.CallRecord)) (*llm.Client, llm.Config) {
+	t.Helper()
 	key := os.Getenv("GEMINI_API_KEY")
 	if key == "" {
 		t.Fatal("GEMINI_API_KEY isn't set; run go run ./cmd/dev record-lines")
@@ -124,9 +131,9 @@ func liveClient(t *testing.T, mode llm.Mode) (*llm.Client, llm.Config) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := llm.Options{Mode: mode, Provider: p, Limiter: lim, Config: cfg}
+	o := llm.Options{Mode: mode, Provider: p, Limiter: lim, Config: cfg, Observe: observe}
 	if mode == llm.ModeRecord {
-		o.Cassettes = llm.NewCassetteStore(cassetteDir)
+		o.Cassettes = llm.NewCassetteStore(dir)
 	}
 	client, err := llm.NewClient(o)
 	if err != nil {

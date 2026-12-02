@@ -12,6 +12,7 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
 )
 
 // smokePacket's files are pinned by SHA-256 on both CI jobs
@@ -113,10 +114,32 @@ func smokeCases(t *testing.T) []smokeCase {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The line classifier's request is a small claim made by hand (two lines, a
+	// medical stay), so the smoke cassette doesn't depend on normalisation.
+	vocab, _, err := extraction.ClassifierVocabulary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	str := func(s string) *string { return &s }
+	one := int64(1)
+	no := false
+	date := str("2025-03-01")
+	classifier, err := jobs.ClassifierRequest(cfg, jobs.ClassifierJob{Vocab: vocab, Input: jobs.ClassifierInput{
+		Condition: jobs.ClassifierCondition{Diagnosis: str("Acute gastroenteritis"), Accident: &no, History: str("Vomiting and loose stools for two days.")},
+		Stay:      []jobs.ClassifierSegment{{From: "2025-03-01", To: "2025-03-03", Kind: rules.SegmentRoom}},
+		Lines: []jobs.ClassifierLine{
+			{Label: "B1-L001", BillType: "hospital_bill", ServiceDate: date, Description: "Room Rent", Quantity: &one},
+			{Label: "B1-L002", BillType: "hospital_bill", ServiceDate: date, Description: "Inj. Ondansetron 4 mg", Quantity: &one},
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	return []smokeCase{
 		{job: jobs.JobPageClassification, req: classify, packet: p, billNum: billNum},
 		{job: jobs.JobLineItems, req: extract, packet: p, billNum: billNum},
 		{job: jobs.JobClaimFacts, req: facts, packet: p, billNum: billNum},
+		{job: jobs.JobLineClassifier, req: classifier, packet: p, billNum: billNum},
 	}
 }
 
@@ -164,6 +187,14 @@ func checkAnswer(t *testing.T, c smokeCase, res llm.Result) {
 		}
 		if out.Diagnosis == nil || len(out.Stay) == 0 {
 			t.Errorf("%s: no diagnosis or no stay rows: %+v", c.job, out)
+		}
+	case jobs.JobLineClassifier:
+		var out jobs.LineClassification
+		if err := llm.Decode(c.req.Schema, res.Output, &out); err != nil {
+			t.Fatalf("%s: %v\n%s", c.job, err, res.Output)
+		}
+		if len(out.Lines) != 2 || out.Lines[0].Label != "B1-L001" || out.Lines[1].Label != "B1-L002" {
+			t.Errorf("%s: want the two lines in order, got %+v", c.job, out.Lines)
 		}
 	default:
 		t.Fatalf("no check for job %s", c.job)
