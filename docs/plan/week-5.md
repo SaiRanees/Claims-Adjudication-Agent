@@ -191,13 +191,13 @@ Done when:
 
 ## Session 3: the workflow's agent step
 
-- [ ] `NormalizeClaim` writes `claim_drafts` and `line_items` once, in one transaction under the lock. A second run compares the lines' hash and changes nothing; a different hash is an error, not an overwrite. `CheckPacket` and every later step read the stored draft, which ends the replay.
-- [ ] **`ClassifyLines`** on `claims-model`, built on `callEnv` like the other model steps: the request from the stored draft, a `model_calls` row, the response made durable, then the `line_classifications` row (so a crash between costs no second call). A schema failure gets one re-ask; a second is stored `invalid`.
-- [ ] **`AdjudicateClaim`** on `claims`, one transaction (see "How a claim moves"), idempotent, with the audit events `adjudication.created` and `review_task.opened` and a `claim.status_changed` to `in_review`. `AGENT_MODE=single` only; `loop` waits for session 6.
-- [ ] `ClaimWorkflow` runs both after `CheckPacket`, with the same failure handling as before (an infrastructure error out of retries fails the claim; everything else is a reason). The workflow changes, so dev workflows started on the old code are terminated (`go run ./cmd/dev reset` clears them); versioning stays postponed.
-- [ ] **Photo naming** as decided: the upload's SHA-256 and a derivation version name a photo's pages. A fixture JPEG prepared twice names its page the same way both times.
-- [ ] The thresholds tool's list of worker jobs gains `line_classifier`, with a test, so zero misses covers it.
-- [ ] A claim whose draft can't be computed ends `in_review` with its reasons and no adjudication, with a test.
+- [x] *(Done, `fc7ce64`.)* `NormalizeClaim` writes `claim_drafts` and `line_items` once, in one transaction under the lock. A second run compares the lines' hash and changes nothing; a different hash is an error, not an overwrite. `CheckPacket` and every later step read the stored draft, which ends the replay. *The rows rebuild the draft exactly: the header is the draft without its lines, `candidates` also keeps the description's cut, lines come back in label order (B2 before B10), and the lines' hash is taken over their canonical form (empty lists, never null) and checked on every read (`Pipeline.StoredDraft`), so a field the rows can't carry fails loudly. Lines out of label order are refused at write.*
+- [x] *(Done, `7d81b6e`: a method of `pipeline.Extractor`. The request is built with `extraction.VocabularyFor`, which the eval now uses too; the rows, one per request, are committed in one transaction, and the last is the deciding one, `checks.decisive`, holding the classification.)* **`ClassifyLines`** on `claims-model`, built on `callEnv` like the other model steps: the request from the stored draft, a `model_calls` row, the response made durable, then the `line_classifications` row (so a crash between costs no second call). A schema failure gets one re-ask; a second is stored `invalid`.
+- [x] *(Done, `7d81b6e`: `Pipeline.AdjudicateClaim` runs `agent.Adjudicate` on the stored draft, the deciding classification, the member's cover and the pack its period selects, and stores each line as the engine ran it, code-side values included. The worker refuses any `AGENT_MODE` but `single`.)* **`AdjudicateClaim`** on `claims`, one transaction (see "How a claim moves"), idempotent, with the audit events `adjudication.created` and `review_task.opened` and a `claim.status_changed` to `in_review`. `AGENT_MODE=single` only; `loop` waits for session 6.
+- [x] *(Done, `7d81b6e`. No `dev reset` was run: no dev workflow was running on this machine when the session ended.)* `ClaimWorkflow` runs both after `CheckPacket`, with the same failure handling as before (an infrastructure error out of retries fails the claim; everything else is a reason). The workflow changes, so dev workflows started on the old code are terminated (`go run ./cmd/dev reset` clears them); versioning stays postponed.
+- [x] *(Done, `dba75bb`: `documents.PhotoDerivation` and `PhotoDerived`. `TestAPhotoIsNamedByItsUpload` prepares one photo's page twice with PDFs whose bytes differ and gets one request; under the old naming the two differ. A PDF is named as before, and `dev eval-extraction --check` reproduces `2026-12-02-38dd46b00d56`, so none of the recorded hashes moved.)* **Photo naming** as decided: the upload's SHA-256 and a derivation version name a photo's pages. A fixture JPEG prepared twice names its page the same way both times.
+- [x] *(Done, `0daf835`: the worker's jobs are the report setup's, which list `line_classifier` since session 1; `TestALineClassifierMissFailsTheThresholds` holds it. No threshold changed.)* The thresholds tool's list of worker jobs gains `line_classifier`, with a test, so zero misses covers it.
+- [x] *(Done, `7d81b6e`: `TestAClaimTheEngineCannotRunIsRoutedNotFailed`, on Postgres: a claim whose only bill failed extraction is classified once, then moves to `in_review` with `not_computable` and `part_not_extracted`, one task, no adjudication and no `adjudication.created`.)* A claim whose draft can't be computed ends `in_review` with its reasons and no adjudication, with a test.
 
 Done when an acceptance test on `seeded-surgery-implant-03`, through Postgres, SeaweedFS and Temporal on a replay client:
 
@@ -206,6 +206,12 @@ Done when an acceptance test on `seeded-surgery-implant-03`, through Postgres, S
 - sees the stored adjudication, its lines and adjustments equal the in-process result for that packet, and `GET /v1/claims/{id}/adjudication` return the same through the API;
 - sees one review task, the claim `in_review`, and an audit event for each status;
 - and the old cassettes still match: `dev eval-extraction --check` reproduces the latest report, the photo-naming change moved none of the 577 hashes, and `go run ./cmd/dev check` passes.
+
+### Session 3's result, 2 December
+
+All of the done-when holds. `TestThePipelineReadsAPacketAsTheEvalDoes` takes `seeded-surgery-implant-03` through Postgres, SeaweedFS and Temporal on a replay client to `in_review`. It kills one classification, one extraction and the line classifier, each between a stored response and its commit, and sees every request hash equal the eval's, each asked once, with one succeeded model call per request. The stored draft and classification equal the eval's. The adjudication, its lines and adjustments, and `GET …/adjudication` equal the eval's own result, computed on the truth's cover and never read from the database. It pays ₹1,28,365.25 of ₹1,37,088.00 billed, routed with `incomplete_packet`, `line_flagged` and `low_confidence`. It also sees one open review task and the status events `submitted>validating`, `validating>extracting`, `extracting>adjudicating` and `adjudicating>in_review`. `dev eval-extraction --check` reproduces `2026-12-02-38dd46b00d56`, and `go run ./cmd/dev check` passed on 2 December: vet, lint (0 issues), API lint and `go test -p 2 ./...` on the local stack, nothing skipped. No live model call, no migration, and no cassette, report, threshold, truth or golden case changed.
+
+Not done here, and left for later: a claim admitted outside every policy year of its member fails the step at once (`ErrNoCover`, `permanent`) rather than being routed, because ADR 0022's reason set is closed and has no reason for it. Whether it should route instead, and with which reason, is Sai's call.
 
 ## Session 4: the web page
 
@@ -284,8 +290,8 @@ Done when:
 
 ## Open items carried from week 4
 
-- **Photo naming:** settled in session 3, by the upload's SHA-256 and a derivation version.
-- **Recomputing the draft:** measured in session 2, ended in session 3 by storing the draft once.
+- **Photo naming:** settled in session 3 (`dba75bb`), by the upload's SHA-256 and a derivation version.
+- **Recomputing the draft:** measured in session 2, ended in session 3 (`fc7ce64`) by storing the draft once.
 
 ## Open items from session 2's dev-half run
 
