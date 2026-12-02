@@ -56,7 +56,7 @@ func (r Report) classifierSection(p func(string, ...any), groups []string) {
 		for _, k := range slices.Sorted(maps.Keys(all.Disagreements)) {
 			p("| %s | %d |\n", k, all.Disagreements[k])
 		}
-		p("\nA kind named here is a routing reason (ADR 0020, ADR 0022). `%s` is the name lookup proposing a list for a line the engine models as a category.\n", jobs.DisagreeItemMissed)
+		p("\nA kind named here is a routing reason (ADR 0020, ADR 0022).\n")
 	}
 
 	p("\n### Lines by the confidence they carried, all packets\n\nA line is wrong if its category, list, treatment or package rate is.\n\n")
