@@ -47,6 +47,13 @@ const (
 	// ActionPacketChecked is the packet checklist run once the facts are extracted: its details
 	// hold the document types still missing, as comma-separated codes, and their count.
 	ActionPacketChecked = "packet.checked"
+	// ActionAdjudicationCreated is an adjudication version the engine computed: its details
+	// hold its ID, version, and billed and payable paise.
+	ActionAdjudicationCreated = "adjudication.created"
+	// ActionReviewTaskOpened is the review task that puts the claim in front of a person: its
+	// details hold the task's ID, the adjudication's ID when there is one, and the reason codes
+	// (ADR 0022). A claim the engine couldn't run has a task and no adjudication.
+	ActionReviewTaskOpened = "review_task.opened"
 )
 
 // Actor is who caused an event: a user's subject, a service's name or a model call's ID.

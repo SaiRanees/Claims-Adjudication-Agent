@@ -63,6 +63,23 @@ type fakeClaims struct {
 	getErr    error
 	submitErr error
 	docs      []claims.Document
+	// adjudication is the claim's latest, or nil for none; review is its review.
+	adjudication *claims.Adjudication
+	review       claims.Review
+}
+
+func (f *fakeClaims) LatestAdjudication(_ context.Context, id uuid.UUID) (claims.Adjudication, error) {
+	if id != f.claim.ID || f.adjudication == nil {
+		return claims.Adjudication{}, claims.ErrNoAdjudication
+	}
+	return *f.adjudication, nil
+}
+
+func (f *fakeClaims) ReviewOf(_ context.Context, id uuid.UUID) (claims.Review, error) {
+	if id != f.claim.ID {
+		return claims.Review{}, errors.New("review asked for the wrong claim")
+	}
+	return f.review, nil
 }
 
 func (f *fakeClaims) Create(_ context.Context, req claims.CreateRequest) (claims.CreateResult, error) {
@@ -528,7 +545,6 @@ func TestGetClaimRejectsAnIDThatIsNotAUUID(t *testing.T) {
 func TestOperationsNotBuiltYetAnswer501(t *testing.T) {
 	h, _ := newAPI(t, &fakeClaims{})
 	for _, c := range []call{
-		{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String() + "/adjudication", auth: "Bearer " + token(t, platform.RoleSubmitter, "alice")},
 		{method: http.MethodGet, path: "/v1/review-tasks", auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1")},
 	} {
 		problemOf(t, do(h, c), http.StatusNotImplemented, "not_implemented")

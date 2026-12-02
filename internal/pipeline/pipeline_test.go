@@ -29,7 +29,7 @@ import (
 
 var seededMember = uuid.MustParse("01930000-0000-7000-8000-000000000201")
 
-func connect(t *testing.T) *pgxpool.Pool {
+func connect(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -51,7 +51,7 @@ var (
 
 // sharedPDFium starts PDFium's sandbox once for the package: compiling it takes seconds.
 // The process ends with the tests, which closes it.
-func sharedPDFium(t *testing.T) *documents.PDFium {
+func sharedPDFium(t testing.TB) *documents.PDFium {
 	t.Helper()
 	pdfiumOnce.Do(func() { pdfiumInst, pdfiumErr = documents.NewPDFium(documents.DefaultPDFiumConfig) })
 	if pdfiumErr != nil {
@@ -127,7 +127,7 @@ func bill(_ int, _ llm.Request) (llm.Response, error) {
 
 // claim is a claim with accepted files whose PDFs are in the object store.
 type claim struct {
-	t       *testing.T
+	t       testing.TB
 	pool    *pgxpool.Pool
 	store   *claims.Store
 	objects *memObjects
@@ -136,7 +136,7 @@ type claim struct {
 	docs    []uuid.UUID
 }
 
-func newClaim(t *testing.T, pdfs ...[]byte) *claim {
+func newClaim(t testing.TB, pdfs ...[]byte) *claim {
 	t.Helper()
 	pool := connect(t)
 	ctx := context.Background()

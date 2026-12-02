@@ -727,6 +727,15 @@ components:
             $ref: "#/components/schemas/ClaimStatusEvent"
         totals:
           $ref: "#/components/schemas/ClaimTotals"
+        reviewReasonCodes:
+          type: array
+          description: |
+            Why the claim is in front of a person, sorted. Present from `in_review`, and empty for
+            a claim with nothing to look at (every claim is reviewed). A claim the engine couldn't
+            run has no adjudication, so this is where its reasons are (ADR 0022).
+          maxItems: 64
+          items:
+            $ref: "#/components/schemas/ReasonCode"
         createdAt:
           type: string
           format: date-time
@@ -898,6 +907,8 @@ components:
         - payablePaise
         - lineItems
         - adjustments
+        - reasonCodes
+        - flags
         - createdAt
       properties:
         claimId:
@@ -927,17 +938,47 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Adjustment"
+        reasonCodes:
+          type: array
+          description: Why the claim was routed to a person, sorted; empty when nothing was found (ADR 0022).
+          maxItems: 64
+          items:
+            $ref: "#/components/schemas/ReasonCode"
+        flags:
+          type: array
+          description: The rules engine's flags, in the engine's order.
+          items:
+            $ref: "#/components/schemas/EngineFlag"
         createdAt:
           type: string
           format: date-time
 
+    EngineFlag:
+      type: object
+      required: [code]
+      properties:
+        code:
+          $ref: "#/components/schemas/ReasonCode"
+        lineLabel:
+          type: string
+          description: The line the flag is about, such as `B1-L007`; absent for a claim-level flag.
+          maxLength: 32
+        figurePaise:
+          type: integer
+          format: int64
+          description: The figure the flag carries, for the codes that carry one.
+
     LineItem:
       type: object
-      required: [id, description, category, amountPaise, payablePaise, source]
+      required: [id, label, description, category, amountPaise, payablePaise, confidence, clauseIds, flags, source]
       properties:
         id:
           type: string
           format: uuid
+        label:
+          type: string
+          description: The line's name in claim order, such as `B1-L007` (bill 1, line 7).
+          maxLength: 32
         description:
           type: string
         category:
@@ -954,6 +995,23 @@ components:
           type: integer
           format: int64
           minimum: 0
+        confidence:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+          description: The line classifier's confidence in the line's category, 0 to 100. Never a reason to pass a claim (ADR 0022).
+        clauseIds:
+          type: array
+          description: The policy clauses the classifier cited for the line, at most three.
+          maxItems: 3
+          items:
+            type: string
+        flags:
+          type: array
+          description: The draft's flags on the line, such as `check_amount_on_row`.
+          items:
+            type: string
         source:
           $ref: "#/components/schemas/SourceRef"
 

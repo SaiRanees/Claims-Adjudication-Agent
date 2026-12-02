@@ -1,0 +1,149 @@
+package agent
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/review"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
+)
+
+// Claim is what Adjudicate reads about one claim: its own amount, the draft,
+// the line classifier's answer and what the packet's other steps found.
+type Claim struct {
+	ClaimedPaise int64
+	Draft        extraction.Draft
+	// Classification is nil when the claim has none.
+	Classification *extraction.Classification
+	// Source is the classification's: review.SourceSingle or SourceLoop.
+	Source string
+	// MissingDocuments are the packet checklist's missing items.
+	MissingDocuments []string
+	// PagesInstructionText says the page classification's scan or model found
+	// instruction-like text on a page of the packet.
+	PagesInstructionText bool
+}
+
+// Outcome is a claim's adjudication and routing. Result is nil when the engine
+// couldn't run, and NotComputable then says why. Reasons is never nil: empty
+// means nothing was found, and the claim still goes to a person.
+type Outcome struct {
+	Facts         *rules.Facts
+	Result        *rules.Result
+	Explanations  []string
+	NotComputable []string
+	Reasons       []string
+	// LookupGroups are the Excl02 groups the backstop found.
+	LookupGroups []string
+}
+
+// Adjudicate runs the engine on the claim, if it can run, and routes it. It
+// is pure. pack is the period's rule pack, cover the member's, ix the wording's
+// lookups and cfg the routing thresholds. A claim the engine can't run is
+// routed with its reasons and no result, never failed (ADR 0022); an error is
+// a fault in the code or the setup, such as a cover the engine refuses.
+func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg review.Config, c Claim) (Outcome, error) {
+	if pack == nil || ix == nil {
+		return Outcome{}, errors.New("agent: Adjudicate needs a pack and the wording's lookups")
+	}
+	var out Outcome
+	in := review.Input{
+		Source: c.Source, ClaimedPaise: c.ClaimedPaise, Classification: c.Classification,
+		PrintedAccident: c.Draft.Claim.Accident, MissingDocuments: c.MissingDocuments,
+		InstructionText: c.PagesInstructionText,
+	}
+	in.DraftFlags = append(in.DraftFlags, c.Draft.Flags...)
+	for _, l := range c.Draft.Lines {
+		in.DraftFlags = append(in.DraftFlags, l.Flags...)
+		if len(extraction.ScanInstructionLike(l.Description.Text)) > 0 {
+			in.InstructionText = true
+		}
+	}
+	in.BillsNetPaise = billsNet(c.Draft)
+	out.LookupGroups = LookupGroups(ix, c.Draft.Claim)
+	in.LookupGroups = out.LookupGroups
+
+	cls := extraction.Classification{}
+	if c.Classification != nil {
+		cls = *c.Classification
+	}
+	facts, err := Facts(c.Draft, cls, ix.Lists())
+	var nc *NotComputableError
+	switch {
+	case errors.As(err, &nc):
+		out.NotComputable = nc.Reasons
+	case err != nil:
+		return Outcome{}, err
+	default:
+		out.Facts = &facts
+		res, err := rules.Adjudicate(pack, facts, cover)
+		if err != nil {
+			why, ferr := engineRefusal(err)
+			if ferr != nil {
+				return Outcome{}, ferr
+			}
+			out.NotComputable = why
+			break
+		}
+		out.Result = &res
+		for _, a := range res.Adjustments {
+			out.Explanations = append(out.Explanations, Explain(a))
+		}
+	}
+	in.NotComputable = out.NotComputable
+	in.Engine = out.Result
+	reasons, err := review.Route(cfg, in)
+	if err != nil {
+		return Outcome{}, err
+	}
+	out.Reasons = reasons
+	if out.Reasons == nil {
+		out.Reasons = []string{}
+	}
+	return out, nil
+}
+
+// billsNet is the draft's line amounts less the bill discount, or nil when a
+// line has no amount or the sum overflows.
+func billsNet(d extraction.Draft) *int64 {
+	var sum int64
+	for _, l := range d.Lines {
+		if l.Amount == nil {
+			return nil
+		}
+		next := sum + *l.Amount
+		if next < sum {
+			return nil
+		}
+		sum = next
+	}
+	net := sum - d.BillDiscountPaise
+	return &net
+}
+
+// LookupGroups are the Excl02 groups the wording's lookup finds in the printed
+// diagnosis and procedure, sorted and each once: the backstop (ADR 0022).
+func LookupGroups(ix *policy.Index, c extraction.DraftClaim) []string {
+	var out []string
+	for _, cp := range []*extraction.Copied{c.Diagnosis, c.Procedure} {
+		if cp == nil || cp.Text == "" {
+			continue
+		}
+		for _, m := range ix.Excl02(cp.Text) {
+			out = append(out, m.Item.List)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// String is a one-line summary for logs and printouts: IDs and figures only.
+func (o Outcome) String() string {
+	if o.Result == nil {
+		return fmt.Sprintf("not computable %v; reasons %v", o.NotComputable, o.Reasons)
+	}
+	return fmt.Sprintf("billed %d payable %d; reasons %v", o.Result.Billed, o.Result.Payable, o.Reasons)
+}

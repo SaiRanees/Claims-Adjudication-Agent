@@ -39,7 +39,7 @@ x-app-depends-on: &app-depends-on
 
 services:
   postgres:
-    image: postgres:19-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
       # Read by db/init/01-roles.sql on the first start of an empty volume.

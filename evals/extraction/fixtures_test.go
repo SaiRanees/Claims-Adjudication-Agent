@@ -1,7 +1,6 @@
 package extraction
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -222,7 +221,8 @@ func TestWrappedFixtureReplay(t *testing.T) {
 		t.Fatalf("%d cassette misses, first %+v; record them with go run ./cmd/dev record-fixtures", len(run.Misses), run.Misses[0])
 	}
 
-	// Each recorded call was asked once, and every cassette answers one.
+	// Each recorded call was asked once. That every cassette in the folder
+	// answers a request is TestFixtureCassettesAreAllAsked's, over every fixture.
 	asked := map[string]bool{}
 	for _, c := range log.Calls() {
 		if asked[c.Hash] {
@@ -230,17 +230,8 @@ func TestWrappedFixtureReplay(t *testing.T) {
 		}
 		asked[c.Hash] = true
 	}
-	files, err := filepath.Glob(filepath.Join(FixtureCassetteDir, "*", "*.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range files {
-		if h := strings.TrimSuffix(filepath.Base(f), ".json"); !asked[h] {
-			t.Errorf("cassette %s answers no request the fixture makes", f)
-		}
-	}
-	if len(files) != len(asked) {
-		t.Errorf("%d cassettes for %d requests", len(files), len(asked))
+	if len(asked) != 3 {
+		t.Errorf("%d requests, want the page, the bill and the classifier", len(asked))
 	}
 
 	// The bill: one, answered, every check passing, every line matched with its

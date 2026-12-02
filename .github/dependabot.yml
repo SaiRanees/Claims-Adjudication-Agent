@@ -20,3 +20,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A major Postgres upgrade needs its data volume migrated and CI moved
+      # with it, so it is its own ADR, never a Dependabot bump.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
