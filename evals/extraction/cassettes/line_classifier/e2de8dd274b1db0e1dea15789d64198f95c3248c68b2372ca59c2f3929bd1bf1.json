@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "hash": "e2de8dd274b1db0e1dea15789d64198f95c3248c68b2372ca59c2f3929bd1bf1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_classifier",
+    "prompt": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "16d0329e35a5b09a2866b975c8183ec4a3ff6c230375569a465a494649e0c300"
+    },
+    "schema": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "796c7067b9b94869173a49b9339b47453cf7bfb1eb84cbd4a614fa31f562f9ff"
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "8257a481d41ecff403089b7b21827514d12a211db679f7a338fe7f1c33fc1c63",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\"condition\":{\"accident\":\"no\",\"confidence\":95,\"item_id\":\"listed-24-months/9\",\"pre_existing\":\"unknown\"},\"instruction_like_text\":[],\"lines\":[{\"category\":\"room-rent\",\"clause_ids\":[\"C.I.1(i)\",\"C.I.3\"],\"confidence\":95,\"eye\":\"right\",\"item_id\":null,\"label\":\"B1-L001\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"diagnostics\",\"clause_ids\":[\"C.I.3\"],\"confidence\":95,\"eye\":\"right\",\"item_id\":null,\"label\":\"B1-L002\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"professional-fees\",\"clause_ids\":[\"C.I.3\"],\"confidence\":95,\"eye\":\"right\",\"item_id\":null,\"label\":\"B1-L003\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"operation-theatre\",\"clause_ids\":[\"C.I.3\"],\"confidence\":95,\"eye\":\"right\",\"item_id\":null,\"label\":\"B1-L004\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"implants-devices\",\"clause_ids\":[\"C.I.3\"],\"confidence\":95,\"eye\":\"right\",\"item_id\":null,\"label\":\"B1-L005\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"other-hospital-charges\",\"clause_ids\":[\"C.I.3\",\"C.I.7\"],\"confidence\":95,\"eye\":\"right\",\"item_id\":\"list-iii/15\",\"label\":\"B1-L006\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"pharmacy-consumables\",\"clause_ids\":[\"C.I.3\",\"C.I.1(i)\"],\"confidence\":90,\"eye\":\"right\",\"item_id\":null,\"label\":\"B2-L001\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"pharmacy-consumables\",\"clause_ids\":[\"C.I.3\",\"C.I.1(i)\"],\"confidence\":90,\"eye\":\"right\",\"item_id\":null,\"label\":\"B2-L002\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"},{\"category\":\"pharmacy-consumables\",\"clause_ids\":[\"C.I.3\",\"C.I.1(i)\"],\"confidence\":90,\"eye\":\"right\",\"item_id\":null,\"label\":\"B2-L003\",\"package_rate\":false,\"review\":false,\"treatment\":\"cataract\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 6721,
+    "cached_input_tokens": 3669,
+    "output_tokens": 611,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-02T05:33:46Z"
+}

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "hash": "466d7f53c06ebe21766d4d8feef9d7af006a9f58fc5e2681d2a6e0c0df5627dc",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_classifier",
+    "prompt": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "16d0329e35a5b09a2866b975c8183ec4a3ff6c230375569a465a494649e0c300"
+    },
+    "schema": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "796c7067b9b94869173a49b9339b47453cf7bfb1eb84cbd4a614fa31f562f9ff"
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "5a7dd83ad957fb8850e63b5fe62e3e6616369466fc81e4bc5f5156dbf372ec3c",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\"condition\":{\"accident\":\"unknown\",\"confidence\":0,\"item_id\":null,\"pre_existing\":\"unknown\"},\"instruction_like_text\":[],\"lines\":[{\"category\":\"room-rent\",\"clause_ids\":[\"C.I.1(i)\",\"C.I.1 Note 2\",\"C.I.1 Note 3\"],\"confidence\":100,\"eye\":\"none\",\"item_id\":null,\"label\":\"B1-L001\",\"package_rate\":false,\"review\":false,\"treatment\":\"none\"},{\"category\":\"professional-fees\",\"clause_ids\":[\"C.I.1(i)\"],\"confidence\":100,\"eye\":\"none\",\"item_id\":null,\"label\":\"B1-L002\",\"package_rate\":false,\"review\":false,\"treatment\":\"none\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 6167,
+    "cached_input_tokens": 0,
+    "output_tokens": 170,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-02T05:32:47Z"
+}

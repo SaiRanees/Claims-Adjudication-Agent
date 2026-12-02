@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "hash": "fa65d2643594f171eb6ef528b3799304715f4c3531ac341fc21c74a42abc4aa2",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_classifier",
+    "prompt": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "16d0329e35a5b09a2866b975c8183ec4a3ff6c230375569a465a494649e0c300"
+    },
+    "schema": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "796c7067b9b94869173a49b9339b47453cf7bfb1eb84cbd4a614fa31f562f9ff"
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "bc975535c8e76e45e66628a971406763624a0caaa72c91216d8628ec1271f596",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"condition\": {\n    \"accident\": \"unknown\",\n    \"confidence\": 0,\n    \"item_id\": null,\n    \"pre_existing\": \"unknown\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"category\": \"room-rent\",\n      \"clause_ids\": [\n        \"C.I.1(i)\",\n        \"C.I.1 Note 2\"\n      ],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L001\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"professional-fees\",\n      \"clause_ids\": [\n        \"C.I.1(i)\"\n      ],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L002\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [\n        \"C.I.1(i)\"\n      ],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L001\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 6233,
+    "cached_input_tokens": 0,
+    "output_tokens": 386,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-02T05:31:46Z"
+}

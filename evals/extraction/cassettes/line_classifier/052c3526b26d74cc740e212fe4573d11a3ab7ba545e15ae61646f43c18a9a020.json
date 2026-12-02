@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "hash": "052c3526b26d74cc740e212fe4573d11a3ab7ba545e15ae61646f43c18a9a020",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_classifier",
+    "prompt": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "16d0329e35a5b09a2866b975c8183ec4a3ff6c230375569a465a494649e0c300"
+    },
+    "schema": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "796c7067b9b94869173a49b9339b47453cf7bfb1eb84cbd4a614fa31f562f9ff"
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "3f26d7eaa475b44a678b96ae4c5e016269cae39b3be392f3265f427ef39895ea",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"condition\": {\n    \"accident\": \"unknown\",\n    \"confidence\": 100,\n    \"item_id\": null,\n    \"pre_existing\": \"unknown\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"category\": \"professional-fees\",\n      \"clause_ids\": [\n        \"C.I.3\"\n      ],\n      \"confidence\": 90,\n      \"eye\": \"left\",\n      \"item_id\": null,\n      \"label\": \"B1-L001\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"cataract\"\n    },\n    {\n      \"category\": \"implants-devices\",\n      \"clause_ids\": [\n        \"C.I.3\"\n      ],\n      \"confidence\": 90,\n      \"eye\": \"left\",\n      \"item_id\": null,\n      \"label\": \"B1-L002\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"cataract\"\n    },\n    {\n      \"category\": \"road-ambulance\",\n      \"clause_ids\": [\n        \"C.I.1.1(v)\"\n      ],\n      \"confidence\": 90,\n      \"eye\": \"left\",\n      \"item_id\": null,\n      \"label\": \"B1-L003\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"cataract\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 6284,
+    "cached_input_tokens": 0,
+    "output_tokens": 379,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-02T05:32:57Z"
+}

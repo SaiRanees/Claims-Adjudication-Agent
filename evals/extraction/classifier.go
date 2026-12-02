@@ -23,7 +23,8 @@ import (
 // all 57 dev claims before the recording, 0 after, as pendingClassification
 // was. The replay test needs exactly this many misses, so a recording is
 // followed by a change here and a fresh report, never the other way round.
-const pendingLineClassifier = 57
+// Recorded on 2 December 2026: 57 claims, one re-asked.
+const pendingLineClassifier = 0
 
 // ClassifierItem is one dev-half claim to classify.
 type ClassifierItem struct {
