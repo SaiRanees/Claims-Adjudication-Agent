@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+body {
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 1rem 1.5rem 3rem;
+}
+fieldset {
+  border: 1px solid #8884;
+  border-radius: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 1rem;
+}
+label {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  max-width: 32rem;
+}
+input {
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+}
+button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+}
+.status {
+  font-weight: 600;
+  min-height: 1.5em;
+}
+.error {
+  color: #c62828;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  border-bottom: 1px solid #8884;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+td.money,
+th.money {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+dl.totals {
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: max-content max-content;
+}
+dl.totals dd {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  text-align: right;
+}
+.proposed {
+  border-left: 0.3rem solid #f9a825;
+  padding-left: 0.75rem;
+}
+code {
+  font-size: 0.95em;
+}
