@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
@@ -86,6 +87,17 @@ func NewVocabulary(pack *rules.Pack, lists *rulepacks.Lists) (*Vocabulary, error
 	v := &Vocabulary{pack: pack, lists: lists}
 	v.text = v.render()
 	return v, nil
+}
+
+// VocabularyFor is the vocabulary of a rule pack and the lists transcribed from its wording:
+// what the eval and the worker both build the classifier's request from, so their requests
+// hash alike.
+func VocabularyFor(pack *rules.Pack) (*Vocabulary, error) {
+	ix, err := policy.ForWording(pack.Wording.UIN)
+	if err != nil {
+		return nil, err
+	}
+	return NewVocabulary(pack, ix.Lists())
 }
 
 // Text is the reference the request carries, the same every time.

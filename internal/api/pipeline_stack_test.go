@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	evalext "github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
@@ -28,7 +30,9 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/review"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
 // The session 6 and 7 acceptance test (docs/plan/week-4.md): one dev packet goes through the public API
@@ -111,14 +115,34 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		extracted    int
 		extractKills int
 	)
+	// And the line classifier (session 3): killed once, after its first stored response and
+	// before its rows are committed.
+	var (
+		classified int
+		lineKills  int
+	)
 	var evalPDFium *documents.PDFium
 	var steps *pipeline.Pipeline
-	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, workflow.Classifier, workflow.Extractor) {
+	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 		evalPDFium = pdfium
 		store := claims.NewStore(a.pool)
 		steps = &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg}
-		return steps,
-			&pipeline.Classifier{
+		lines := &pipeline.Extractor{
+			Store: store, Objects: a.objects, Config: cfg, Model: model,
+			AfterResponse: func(context.Context, string) error {
+				mu.Lock()
+				defer mu.Unlock()
+				classified++
+				if classified == 1 {
+					lineKills++
+					return errKilled
+				}
+				return nil
+			},
+		}
+		return steps, &workflow.ModelActivities{
+			Lines: lines,
+			Classifier: &pipeline.Classifier{
 				Store: store, Objects: a.objects, Config: cfg, Model: model,
 				AfterResponse: func(context.Context, string) error {
 					mu.Lock()
@@ -131,7 +155,7 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 					return nil
 				},
 			},
-			&pipeline.Extractor{
+			Extractor: &pipeline.Extractor{
 				Store: store, Objects: a.objects, Config: cfg, Model: model,
 				AfterResponse: func(context.Context, string) error {
 					mu.Lock()
@@ -143,7 +167,8 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 					}
 					return nil
 				},
-			}
+			},
+		}
 	})
 
 	memberID := datagen.MemberID(uploadScenario)
@@ -186,6 +211,8 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	}
 	// And what the eval makes of its bills and discharge summary, the draft and the checklist.
 	wantExtract := evalExtraction(t, replay, cfg, spec, want)
+	// And what the eval makes of its lines, through the engine on the truth's cover and routing.
+	wantCls, wantOutcome := evalAdjudication(t, replay, cfg, packet, want, wantExtract)
 
 	srv := httptest.NewServer(s.h)
 	defer srv.Close()
@@ -241,18 +268,18 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		t.Fatalf("the claim's workflow: %v", err)
 	}
 
-	// The claim is adjudicating, with one audit event for each status it passed through.
+	// The claim is in review, with one audit event for each status it passed through.
 	var status string
 	if err := s.pool.QueryRow(ctx, `SELECT status FROM claims WHERE id = $1`, claimID).Scan(&status); err != nil {
 		t.Fatal(err)
 	}
-	if status != string(claims.StatusAdjudicating) {
-		t.Errorf("the claim is %s, want adjudicating", status)
+	if status != string(claims.StatusInReview) {
+		t.Errorf("the claim is %s, want in_review", status)
 	}
 	if got := queryStrings(t, s, `
 		SELECT (details->>'from') || '>' || (details->>'to') FROM audit_events
-		WHERE claim_id = $1 AND action = 'claim.status_changed' ORDER BY seq`, claimID); fmt.Sprint(got) != "[submitted>validating validating>extracting extracting>adjudicating]" {
-		t.Errorf("status events %v, want [submitted>validating validating>extracting extracting>adjudicating]", got)
+		WHERE claim_id = $1 AND action = 'claim.status_changed' ORDER BY seq`, claimID); fmt.Sprint(got) != "[submitted>validating validating>extracting extracting>adjudicating adjudicating>in_review]" {
+		t.Errorf("status events %v, want [submitted>validating validating>extracting extracting>adjudicating adjudicating>in_review]", got)
 	}
 
 	// Every page was stored, with the eval's fingerprint, text layer and repeat.
@@ -329,6 +356,9 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	// a worker was killed after storing a response and before committing it (once in the
 	// classification and once in the extraction), and no call was taken over or repeated.
 	wantAll := append(slices.Clone(wantHashes), wantExtract.hashes...)
+	for _, a := range wantCls.Attempts {
+		wantAll = append(wantAll, a.Hash)
+	}
 	slices.Sort(wantAll)
 	calls := model.calls()
 	slices.Sort(calls)
@@ -342,6 +372,9 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	}
 	if extractKills != 1 || extracted < len(wantExtract.hashes) {
 		t.Errorf("killed the extraction %d times over %d responses; want once, and a response for every request", extractKills, extracted)
+	}
+	if lineKills != 1 || classified < len(wantCls.Attempts) {
+		t.Errorf("killed the line classifier %d times over %d responses; want once, and a response for every request", lineKills, classified)
 	}
 	mu.Unlock()
 	if got := queryStrings(t, s, `SELECT count(*) || ' ' || max(attempts) FROM model_calls WHERE claim_id = $1 AND status = 'succeeded'`, claimID); fmt.Sprint(got) != fmt.Sprintf("[%d 1]", len(wantAll)) {
@@ -451,6 +484,264 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		WHERE claim_id = $1 AND action = 'packet.checked'`, claimID); fmt.Sprint(got) != fmt.Sprintf("[%s|%d]", strings.Join(wantExtract.missing, ","), len(wantExtract.missing)) {
 		t.Errorf("packet.checked events %v, want exactly one with missing %v", got, wantExtract.missing)
 	}
+
+	// Session 3: the stored draft is the eval's, line for line, and is what every step after
+	// normalisation read.
+	sd, err := steps.StoredDraft(ctx, claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range sd.Draft.Lines {
+		sd.Draft.Lines[i].File = names[sd.Draft.Lines[i].File]
+	}
+	if g, w := canonDraft(t, sd.Draft), canonDraft(t, wantExtract.draft.Draft); g != w {
+		t.Errorf("the stored draft differs from the eval's\n got %s\nwant %s", g, w)
+	}
+
+	// The line classifier's rows: one for each request the eval made, by hash, the last one
+	// deciding and holding the eval's classification.
+	var wantClsRows []string
+	for i, a := range wantCls.Attempts {
+		last := i == len(wantCls.Attempts)-1
+		validity := "invalid"
+		if last && wantCls.Valid {
+			validity = "valid"
+		}
+		wantClsRows = append(wantClsRows, fmt.Sprintf("%s %s %v %s", a.Hash, a.Outcome, last, validity))
+	}
+	gotClsRows := queryStrings(t, s, `
+		SELECT encode(request_hash, 'hex') || ' ' || (checks->>'outcome') || ' ' || (checks->>'decisive') || ' ' || validity
+		FROM line_classifications WHERE claim_id = $1 AND source = 'single'`, claimID)
+	slices.Sort(wantClsRows)
+	slices.Sort(gotClsRows)
+	if fmt.Sprint(gotClsRows) != fmt.Sprint(wantClsRows) || len(wantClsRows) == 0 {
+		t.Errorf("classifier rows\n got %q\nwant %q", gotClsRows, wantClsRows)
+	}
+	var storedOutput []byte
+	if err := s.pool.QueryRow(ctx, `SELECT output FROM line_classifications WHERE claim_id = $1 AND checks->>'decisive' = 'true'`,
+		claimID).Scan(&storedOutput); err != nil {
+		t.Fatal(err)
+	}
+	var storedCls jobs.Classification
+	if err := json.Unmarshal(storedOutput, &storedCls); err != nil {
+		t.Fatal(err)
+	}
+	gc, _ := json.Marshal(storedCls)
+	wc, _ := json.Marshal(wantCls)
+	if string(gc) != string(wc) {
+		t.Errorf("the stored classification differs from the eval's\n got %s\nwant %s", gc, wc)
+	}
+
+	// The stored adjudication, its lines and adjustments are the in-process result's.
+	if wantOutcome.Result == nil {
+		t.Fatalf("the eval doesn't compute %s: %v", spec.ID, wantOutcome)
+	}
+	wantRow, err := pipeline.AdjudicationRowOf(uuid.Nil, wantExtract.draft.Input.Claim.ClaimedPaise, wantCls, wantOutcome)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adj, err := claims.NewStore(s.pool).LatestAdjudication(ctx, claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if adj.ClaimedPaise != wantRow.ClaimedPaise || adj.BilledPaise != wantRow.BilledPaise || adj.PayablePaise != wantRow.PayablePaise ||
+		adj.Version != 1 || adj.RulePack != wantRow.RulePack {
+		t.Errorf("adjudication claimed %d billed %d payable %d version %d pack %s; want %d, %d, %d, 1, %s",
+			adj.ClaimedPaise, adj.BilledPaise, adj.PayablePaise, adj.Version, adj.RulePack,
+			wantRow.ClaimedPaise, wantRow.BilledPaise, wantRow.PayablePaise, wantRow.RulePack)
+	}
+	if fmt.Sprint(adj.Reasons) != fmt.Sprint(wantOutcome.Reasons) {
+		t.Errorf("reasons %v, want %v", adj.Reasons, wantOutcome.Reasons)
+	}
+	if g, w := roundTripJSON(t, adj.Flags), roundTripJSON(t, wantRow.Flags); g != w {
+		t.Errorf("engine flags %s, want %s", g, w)
+	}
+	var wantLines []string
+	for _, l := range wantRow.Lines {
+		wantLines = append(wantLines, fmt.Sprintf("%s %s %s %s %s %d %v %d %d", l.Label, l.Category, l.ItemList, l.Treatment, l.Eye,
+			l.Confidence, l.ClauseIDs, l.BilledPaise, l.PayablePaise))
+	}
+	gotLines := queryStrings(t, s, `
+		SELECT l.label || ' ' || al.category || ' ' || coalesce(al.item_list, '') || ' ' || coalesce(al.treatment, '') || ' ' ||
+		       coalesce(al.eye, '') || ' ' || al.confidence || ' [' || array_to_string(al.clause_ids, ' ') || '] ' ||
+		       al.billed_paise || ' ' || al.payable_paise
+		FROM adjudication_lines al JOIN line_items l ON l.id = al.line_item_id WHERE al.claim_id = $1`, claimID)
+	slices.Sort(wantLines)
+	slices.Sort(gotLines)
+	if fmt.Sprint(gotLines) != fmt.Sprint(wantLines) || len(wantLines) == 0 {
+		t.Errorf("adjudication lines\n got %q\nwant %q", gotLines, wantLines)
+	}
+	var wantAdjustments []string
+	for _, a := range wantRow.Adjustments {
+		wantAdjustments = append(wantAdjustments, fmt.Sprintf("%s|%s|%s|%d|%s|%s", a.Label, a.RuleID, a.ClauseID, a.DeductedPaise,
+			roundTripJSON(t, a.Inputs), a.Explanation))
+	}
+	gotAdjustments := queryStrings(t, s, `
+		SELECT coalesce(l.label, '') || '|' || a.rule_id || '|' || a.clause_id || '|' || a.deducted_paise || '|' || a.inputs::text || '|' || a.explanation
+		FROM adjustments a LEFT JOIN line_items l ON l.id = a.line_item_id WHERE a.claim_id = $1 ORDER BY a.seq`, claimID)
+	for i, g := range gotAdjustments {
+		// The database writes jsonb its own way; compare the inputs as decoded JSON.
+		if parts := strings.SplitN(g, "|", 6); len(parts) == 6 {
+			parts[4] = roundTripJSON(t, []byte(parts[4]))
+			gotAdjustments[i] = strings.Join(parts, "|")
+		}
+	}
+	if fmt.Sprint(gotAdjustments) != fmt.Sprint(wantAdjustments) {
+		t.Errorf("adjustments\n got %q\nwant %q", gotAdjustments, wantAdjustments)
+	}
+
+	// The API gives the same adjudication to the submitter who created the claim.
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/v1/claims/"+claimID.String()+"/adjudication", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		ClaimedPaise int64    `json:"claimedPaise"`
+		PayablePaise int64    `json:"payablePaise"`
+		ReasonCodes  []string `json:"reasonCodes"`
+		LineItems    []struct {
+			Label        string `json:"label"`
+			Category     string `json:"category"`
+			PayablePaise int64  `json:"payablePaise"`
+		} `json:"lineItems"`
+		Adjustments []struct {
+			RuleID        string `json:"ruleId"`
+			DeductedPaise int64  `json:"deductedPaise"`
+			Explanation   string `json:"explanation"`
+		} `json:"adjustments"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&body)
+	_ = resp.Body.Close()
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET adjudication: %d, %v", resp.StatusCode, err)
+	}
+	if body.PayablePaise != wantRow.PayablePaise || body.ClaimedPaise != wantRow.ClaimedPaise ||
+		fmt.Sprint(body.ReasonCodes) != fmt.Sprint(wantOutcome.Reasons) || len(body.LineItems) != len(wantRow.Lines) ||
+		len(body.Adjustments) != len(wantRow.Adjustments) {
+		t.Errorf("the API gives payable %d claimed %d reasons %v, %d lines and %d adjustments; want %d, %d, %v, %d and %d",
+			body.PayablePaise, body.ClaimedPaise, body.ReasonCodes, len(body.LineItems), len(body.Adjustments),
+			wantRow.PayablePaise, wantRow.ClaimedPaise, wantOutcome.Reasons, len(wantRow.Lines), len(wantRow.Adjustments))
+	}
+	apiLines := map[string]string{}
+	for _, l := range body.LineItems {
+		apiLines[l.Label] = fmt.Sprintf("%s %d", l.Category, l.PayablePaise)
+	}
+	for _, l := range wantRow.Lines {
+		if w := fmt.Sprintf("%s %d", l.Category, l.PayablePaise); apiLines[l.Label] != w {
+			t.Errorf("the API gives line %s as %q, want %q", l.Label, apiLines[l.Label], w)
+		}
+	}
+	for i, a := range body.Adjustments {
+		if i < len(wantRow.Adjustments) {
+			w := wantRow.Adjustments[i]
+			if a.RuleID != w.RuleID || a.DeductedPaise != w.DeductedPaise || a.Explanation != w.Explanation {
+				t.Errorf("the API's adjustment %d is %s %d %q, want %s %d %q", i, a.RuleID, a.DeductedPaise, a.Explanation,
+					w.RuleID, w.DeductedPaise, w.Explanation)
+			}
+		}
+	}
+
+	// One review task, open, with the reasons and the adjudication, and one event for each.
+	if got := queryStrings(t, s, `
+		SELECT array_to_string(reason_codes, ',') || '|' || status || '|' || (adjudication_id IS NOT NULL)
+		FROM review_tasks WHERE claim_id = $1`, claimID); fmt.Sprint(got) != fmt.Sprintf("[%s|open|true]", strings.Join(wantOutcome.Reasons, ",")) {
+		t.Errorf("review tasks %v, want one open task with reasons %v and the adjudication", got, wantOutcome.Reasons)
+	}
+	if got := queryStrings(t, s, `
+		SELECT action FROM audit_events WHERE claim_id = $1 AND action IN ('adjudication.created', 'review_task.opened') ORDER BY seq`,
+		claimID); fmt.Sprint(got) != "[adjudication.created review_task.opened]" {
+		t.Errorf("audit events %v, want one adjudication.created and one review_task.opened", got)
+	}
+	t.Logf("%s: payable %d of %d billed, reasons %v", spec.ID, adj.PayablePaise, adj.BilledPaise, adj.Reasons)
+}
+
+// evalAdjudication is what the eval makes of a packet's lines from the same cassettes: the
+// classifier's answer on the eval's draft, and the engine and routing on the truth's cover and
+// pack, as evals/extraction's AdjudicateAll runs them. Nothing here reads the database, so the
+// workflow's result is compared with an independent one.
+func evalAdjudication(t *testing.T, replay *llm.Client, cfg llm.Config, p datagen.Packet, c evalext.ClassifiedPacket,
+	x evalExtracted) (jobs.Classification, agent.Outcome) {
+	t.Helper()
+	vocab, _, err := evalext.ClassifierVocabulary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cls, err := jobs.ClassifyLines(context.Background(), replay, cfg, jobs.ClassifierJob{Input: jobs.ClassifierInputOf(x.draft.Draft), Vocab: vocab})
+	if err != nil {
+		t.Fatalf("the eval's own replay of the line classifier: %v; record it first", err)
+	}
+	e := p.Truth.Engine
+	period, cover, facts, err := datagen.EngineInput(e.Policy, e.Cover, e.Facts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := rulepacks.Registry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack, err := reg.Select(period, facts.Admission)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ix, err := policy.ForWording(period.WordingUIN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rcfg, err := review.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, err := agent.Adjudicate(pack, cover, ix, rcfg, agent.Claim{
+		ClaimedPaise: x.draft.Input.Claim.ClaimedPaise, Draft: x.draft.Draft, Classification: &cls, Source: review.SourceSingle,
+		MissingDocuments: x.missing,
+		PagesInstructionText: slices.ContainsFunc(c.Pages, func(pg jobs.ClassifiedPage) bool {
+			return len(pg.CodeInstructionLike) > 0 || len(pg.ModelInstructionLike) > 0
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cls, o
+}
+
+// canonDraft encodes a draft with every line's flags and item candidates as lists, never null,
+// as the stored rows give them back.
+func canonDraft(t *testing.T, d jobs.Draft) string {
+	t.Helper()
+	d.Lines = slices.Clone(d.Lines)
+	for i := range d.Lines {
+		if d.Lines[i].Flags == nil {
+			d.Lines[i].Flags = []string{}
+		}
+		if d.Lines[i].Items == nil {
+			d.Lines[i].Items = []jobs.ItemCandidate{}
+		}
+	}
+	b, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// roundTripJSON decodes JSON and encodes it again, so two encodings compare whatever the key
+// order or spacing.
+func roundTripJSON(t *testing.T, b []byte) string {
+	t.Helper()
+	var v any
+	if err := json.Unmarshal(b, &v); err != nil {
+		t.Fatalf("decoding %s: %v", b, err)
+	}
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
 }
 
 // evalExtracted is what the eval makes of a classified packet's bills, discharge summary and

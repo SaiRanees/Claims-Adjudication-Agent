@@ -273,6 +273,84 @@ func TestNormalizeStoresTheDraftOnce(t *testing.T) {
 	}
 }
 
+// noLines answers a line classifier request for a claim with no lines.
+func noLines(_ int, _ llm.Request) (llm.Response, error) {
+	return llm.Response{
+		Output: `{"condition":{"item_id":null,"pre_existing":"unknown","accident":"unknown","confidence":50},"lines":[],"instruction_like_text":[]}`,
+		Stop:   llm.StopEnd,
+	}, nil
+}
+
+// TestAClaimTheEngineCannotRunIsRoutedNotFailed: a claim whose only bill failed extraction has a
+// draft the engine can't run. The line classifier still answers, once however often its step
+// runs, and AdjudicateClaim moves the claim to in_review with a task, its reasons and no
+// adjudication (ADR 0022; week 5, session 3). A second run writes nothing.
+func TestAClaimTheEngineCannotRunIsRoutedNotFailed(t *testing.T) {
+	c, part := grouped(t)
+	ctx := context.Background()
+	if err := c.extractor(&fakeModel{answer: notJSON}).ExtractBill(ctx, c.id, part); err != nil {
+		t.Fatal(err)
+	}
+	p := c.withConfig()
+	for _, step := range []func(context.Context, uuid.UUID) error{p.BeginValidation, p.BeginExtraction, p.BeginAdjudication} {
+		if err := step(ctx, c.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := p.NormalizeClaim(ctx, c.id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.AdjudicateClaim(ctx, c.id); !errors.Is(err, claims.ErrNoClassification) {
+		t.Fatalf("adjudicated with no classification: %v", err)
+	}
+	model := &fakeModel{answer: noLines}
+	x := c.extractor(model)
+	for run := range 2 {
+		if err := x.ClassifyLines(ctx, c.id); err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+	}
+	if n := model.calls(); n != 1 {
+		t.Errorf("the classifier was asked %d times over two runs, want once", n)
+	}
+	if got := queryAll(t, c, `SELECT (checks->>'outcome') || ' ' || (checks->>'decisive') || ' ' || validity
+		FROM line_classifications WHERE claim_id = $1`); fmt.Sprint(got) != "[ok true valid]" {
+		t.Errorf("classifier rows %v, want one deciding valid row", got)
+	}
+
+	var first pipeline.AdjudicationSummary
+	for run := range 2 {
+		s, err := p.AdjudicateClaim(ctx, c.id)
+		if err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+		if run == 0 {
+			first = s
+		}
+	}
+	if first.Computed || !slices.Contains(first.Reasons, "not_computable") || !slices.Contains(first.Reasons, "part_not_extracted") {
+		t.Errorf("summary %+v, want not computed and routed with not_computable and part_not_extracted", first)
+	}
+	var status string
+	if err := c.pool.QueryRow(ctx, `SELECT status FROM claims WHERE id = $1`, c.id).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != string(claims.StatusInReview) {
+		t.Errorf("the claim is %s, want in_review", status)
+	}
+	if got := c.count(`SELECT count(*) FROM adjudications WHERE claim_id = $1`); got != 0 {
+		t.Errorf("%d adjudications for a claim the engine can't run, want none", got)
+	}
+	if got := queryAll(t, c, `SELECT array_to_string(reason_codes, ',') || '|' || (adjudication_id IS NULL) FROM review_tasks
+		WHERE claim_id = $1`); fmt.Sprint(got) != fmt.Sprintf("[%s|true]", strings.Join(first.Reasons, ",")) {
+		t.Errorf("review tasks %v, want one with reasons %v and no adjudication", got, first.Reasons)
+	}
+	if got := queryAll(t, c, `SELECT action FROM audit_events WHERE claim_id = $1
+		AND action IN ('adjudication.created', 'review_task.opened') ORDER BY seq`); fmt.Sprint(got) != "[review_task.opened]" {
+		t.Errorf("events %v, want one review_task.opened and no adjudication.created", got)
+	}
+}
+
 func TestTheStatusMovesFollowTheWorkflow(t *testing.T) {
 	c, _ := grouped(t)
 	ctx := context.Background()

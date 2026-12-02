@@ -201,6 +201,7 @@ func TestLoadWorkerConfig(t *testing.T) {
 				LogLevel:    slog.LevelWarn,
 				Telemetry:   platform.TelemetryConfig{ServiceName: "worker"},
 				LLMMode:     llm.ModeLive,
+				AgentMode:   platform.AgentModeSingle,
 			},
 		},
 		{
@@ -213,6 +214,7 @@ func TestLoadWorkerConfig(t *testing.T) {
 				LogLevel:     slog.LevelWarn,
 				Telemetry:    platform.TelemetryConfig{ServiceName: "worker"},
 				LLMMode:      llm.ModeLive,
+				AgentMode:    platform.AgentModeSingle,
 				GeminiAPIKey: "a-test-key",
 				LLMUsageFile: "/var/lib/claims/out/llm-usage.json",
 			},
@@ -227,6 +229,7 @@ func TestLoadWorkerConfig(t *testing.T) {
 				LogLevel:    slog.LevelInfo,
 				Telemetry:   platform.TelemetryConfig{ServiceName: "worker"},
 				LLMMode:     llm.ModeLive,
+				AgentMode:   platform.AgentModeSingle,
 			},
 		},
 		{
@@ -243,6 +246,16 @@ func TestLoadWorkerConfig(t *testing.T) {
 			name:     "refuses an unknown mode",
 			vars:     setVar(full, "LLM_MODE", "mock"),
 			errNames: []string{"LLM_MODE"},
+		},
+		{
+			name:     "refuses the agent loop, which isn't built yet",
+			vars:     setVar(full, "AGENT_MODE", "loop"),
+			errNames: []string{"AGENT_MODE"},
+		},
+		{
+			name:     "refuses an unknown agent mode",
+			vars:     setVar(full, "AGENT_MODE", "agentic"),
+			errNames: []string{"AGENT_MODE"},
 		},
 		{
 			name: "names every missing variable",

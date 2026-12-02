@@ -176,14 +176,42 @@ type ClassificationRow struct {
 // SaveClassification stores one classifier answer, once per (claim, source,
 // request hash), and returns its ID and whether it wrote.
 func (s *Store) SaveClassification(ctx context.Context, claimID uuid.UUID, c ClassificationRow) (uuid.UUID, bool, error) {
+	ids, wrote, err := s.SaveClassifications(ctx, claimID, []ClassificationRow{c})
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	return ids[0], wrote, nil
+}
+
+// SaveClassifications stores a classification's rows, one per request it
+// made, in one transaction under the claim's lock, so a reader sees all of
+// them or none. A row already stored is kept. It returns each row's ID, in
+// order, and whether it wrote any.
+func (s *Store) SaveClassifications(ctx context.Context, claimID uuid.UUID, cs []ClassificationRow) ([]uuid.UUID, bool, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return uuid.Nil, false, fmt.Errorf("beginning the save of claim %s's classification: %w", claimID, err)
+		return nil, false, fmt.Errorf("beginning the save of claim %s's classification: %w", claimID, err)
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	if _, err := lock(ctx, tx, claimID); err != nil {
-		return uuid.Nil, false, err
+		return nil, false, err
 	}
+	ids := make([]uuid.UUID, len(cs))
+	wroteAny := false
+	for i, c := range cs {
+		id, wrote, err := insertClassification(ctx, tx, claimID, c)
+		if err != nil {
+			return nil, false, err
+		}
+		ids[i], wroteAny = id, wroteAny || wrote
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, false, fmt.Errorf("committing claim %s's classification: %w", claimID, err)
+	}
+	return ids, wroteAny, nil
+}
+
+func insertClassification(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, c ClassificationRow) (uuid.UUID, bool, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return uuid.Nil, false, fmt.Errorf("making a classification ID: %w", err)
@@ -209,10 +237,39 @@ func (s *Store) SaveClassification(ctx context.Context, claimID uuid.UUID, c Cla
 	if err != nil {
 		return uuid.Nil, false, fmt.Errorf("saving claim %s's classification: %w", claimID, err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return uuid.Nil, false, fmt.Errorf("committing claim %s's classification: %w", claimID, err)
-	}
 	return got, wrote, nil
+}
+
+// ErrNoClassification: the claim has no deciding classification row for the
+// source.
+var ErrNoClassification = errors.New("the claim has no classification")
+
+// StoredClassification is a claim's deciding classifier row: its ID, the
+// classification it holds and whether it is valid.
+type StoredClassification struct {
+	ID     uuid.UUID
+	Output json.RawMessage
+	Valid  bool
+}
+
+// Classification reads the claim's deciding classification for a source: the
+// row whose checks mark it deciding (checks.decisive), the last request of the
+// classification. A claim with none is ErrNoClassification.
+func (s *Store) Classification(ctx context.Context, claimID uuid.UUID, source string) (StoredClassification, error) {
+	var c StoredClassification
+	var validity string
+	err := s.db.QueryRow(ctx, `
+		SELECT id, output, validity FROM line_classifications
+		WHERE claim_id = $1 AND source = $2 AND checks->>'decisive' = 'true'
+		ORDER BY created_at DESC, id DESC LIMIT 1`, claimID, source).Scan(&c.ID, &c.Output, &validity)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StoredClassification{}, fmt.Errorf("%w: claim %s, source %s", ErrNoClassification, claimID, source)
+	}
+	if err != nil {
+		return StoredClassification{}, fmt.Errorf("reading claim %s's classification: %w", claimID, err)
+	}
+	c.Valid = validity == "valid"
+	return c, nil
 }
 
 // AdjudicationRow is the engine's result on the stored draft, to store.

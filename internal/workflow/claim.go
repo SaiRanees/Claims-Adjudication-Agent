@@ -49,6 +49,8 @@ const (
 	activityBeginAdjudication = "BeginAdjudication"
 	activityNormalizeClaim    = "NormalizeClaim"
 	activityCheckPacket       = "CheckPacket"
+	activityClassifyLines     = "ClassifyLines"
+	activityAdjudicateClaim   = "AdjudicateClaim"
 
 	// The application error types a step gives up with, which decide a failed claim's reason.
 	errorTypeDailyLimit = "daily_limit"
@@ -151,10 +153,17 @@ type CheckResult struct {
 //
 //  1. PrepareFile for each accepted file, in claim order, on the claim's queue;
 //  2. ClassifyFile for each file, on the model queue;
-//  3. GroupClaim, which splits the pages into parts.
+//  3. GroupClaim, which splits the pages into parts;
+//  4. the claim moves to extracting, and ExtractBill or ExtractFacts reads each part, on the
+//     model queue;
+//  5. the claim moves to adjudicating, NormalizeClaim stores the draft once and CheckPacket
+//     runs the checklist on it;
+//  6. ClassifyLines asks the line classifier about the stored draft, on the model queue;
+//  7. AdjudicateClaim runs the engine and routing and moves the claim to in_review with its
+//     review task, where the workflow ends.
 //
 // A step that runs out of retries moves the claim to failed, with a reason, and the
-// workflow ends with that error. Later sessions continue with extraction and adjudication.
+// workflow ends with that error. A claim the engine can't run isn't failed: it is routed.
 //
 // Submit needs no file still uploaded, and complete refuses once the claim is submitted,
 // so no upload signal follows the submission.
@@ -341,6 +350,19 @@ func readPacket(ctx sdkworkflow.Context, claimID string) error {
 		return fail(activityCheckPacket, err)
 	}
 	log.Info("the packet is checked", "claimId", claimID, "missing", packet.Missing)
+
+	// The agent step (week 5, session 3): the line classifier reads the stored draft on the model
+	// queue, then the engine and routing run on what is stored and the claim moves to in_review
+	// in one transaction. A claim the engine can't run is routed, never failed; only
+	// infrastructure that runs out of retries fails it. The workflow ends at in_review.
+	if err := sdkworkflow.ExecuteActivity(modelCtx, activityClassifyLines, ref).Get(ctx, nil); err != nil {
+		return fail(activityClassifyLines, err)
+	}
+	var adjudicated pipeline.AdjudicationSummary
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityAdjudicateClaim, ref).Get(ctx, &adjudicated); err != nil {
+		return fail(activityAdjudicateClaim, err)
+	}
+	log.Info("the claim is in review", "claimId", claimID, "computed", adjudicated.Computed, "reasons", adjudicated.Reasons)
 	return nil
 }
 
@@ -378,6 +400,7 @@ type Steps interface {
 	BeginAdjudication(ctx context.Context, claimID uuid.UUID) error
 	NormalizeClaim(ctx context.Context, claimID uuid.UUID) (pipeline.NormalizeSummary, error)
 	CheckPacket(ctx context.Context, claimID uuid.UUID) (pipeline.PacketSummary, error)
+	AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (pipeline.AdjudicationSummary, error)
 }
 
 // Classifier classifies a file's pages with a model; pipeline.Classifier provides it.
@@ -398,10 +421,17 @@ type Activities struct {
 	Steps   Steps
 }
 
+// LineClassifier asks the line classifier about a claim's stored draft; pipeline.Extractor
+// provides it.
+type LineClassifier interface {
+	ClassifyLines(ctx context.Context, claimID uuid.UUID) error
+}
+
 // ModelActivities are the activities that call a model, run on the model queue.
 type ModelActivities struct {
 	Classifier Classifier
 	Extractor  Extractor
+	Lines      LineClassifier
 }
 
 // CheckDocument checks one uploaded file and commits its verdict (documents.Checker). A
@@ -540,6 +570,30 @@ func (a *Activities) CheckPacket(ctx context.Context, ref ClaimRef) (pipeline.Pa
 	return s, stepError(err)
 }
 
+// AdjudicateClaim runs the engine and routing on the stored draft and classification and moves
+// the claim to in_review with its review task, in one transaction. It returns whether the engine
+// ran and the reason codes, nothing else (ADR-0004).
+func (a *Activities) AdjudicateClaim(ctx context.Context, ref ClaimRef) (pipeline.AdjudicationSummary, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return pipeline.AdjudicationSummary{}, err
+	}
+	s, err := a.Steps.AdjudicateClaim(ctx, claimID)
+	return s, stepError(err)
+}
+
+// ClassifyLines asks the line classifier about the claim's stored draft. It heartbeats as the
+// other model steps do.
+func (a *ModelActivities) ClassifyLines(ctx context.Context, ref ClaimRef) error {
+	claimID, err := ref.id()
+	if err != nil {
+		return err
+	}
+	stop := heartbeats(ctx, modelHeartbeatEvery)
+	defer stop()
+	return stepError(a.Lines.ClassifyLines(ctx, claimID))
+}
+
 // ClassifyFile classifies the pages of one file that have no stored answer. It heartbeats
 // while it works, however long a rate limit holds it, so a worker that died is found in
 // minutes.
@@ -629,6 +683,7 @@ func stepError(err error) error {
 		errors.Is(err, pipeline.ErrNotAPart), errors.Is(err, pipeline.ErrNotStored),
 		errors.Is(err, claims.ErrDraftDiffers), errors.Is(err, claims.ErrNoDraft),
 		errors.Is(err, pipeline.ErrStoredDraftDiffers), errors.Is(err, claims.ErrNoCover),
+		errors.Is(err, claims.ErrNoClassification), errors.Is(err, pipeline.ErrNoReviewConfig),
 		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported):
 		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
 	}

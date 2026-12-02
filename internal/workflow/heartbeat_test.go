@@ -47,7 +47,7 @@ func stalledRun(t *testing.T, every, timeout, wait time.Duration) (int32, *stall
 	tr := &trace{files: []string{docA}}
 	slow := &stalledClassifier{wait: wait}
 	env.RegisterActivity(&workflow.Activities{Checker: &checker{}, Steps: tr})
-	env.RegisterActivity(&workflow.ModelActivities{Classifier: slow})
+	env.RegisterActivity(&workflow.ModelActivities{Classifier: slow, Lines: tr})
 	var beats atomic.Int32
 	env.SetOnActivityHeartbeatListener(func(*activity.Info, converter.EncodedValues) { beats.Add(1) })
 	env.RegisterDelayedCallback(func() {
