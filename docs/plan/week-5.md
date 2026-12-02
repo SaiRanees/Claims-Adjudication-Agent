@@ -134,7 +134,7 @@ Done when:
 ## Session 2: the engine and review routing
 
 - [x] *(Done, `ca4b30b`: `BenchmarkDraft` in `internal/pipeline`. `seeded-long-pharmacy-07`'s pharmacy bill repeated to 300 pages in one file, 4,500 draft lines: one `Pipeline.Draft` takes **4.1 s and allocates 308 MB in 2.58 million allocations** on this machine (i5-10300H); setting the claim up takes about a minute. Run with `go run ./cmd/dev test -p 1 ./internal/pipeline -run '^$' -bench BenchmarkDraft -benchmem -benchtime 5x`.)* **Measure first.** A benchmark (not a CI test) builds a claim of about 300 pages, the longest long-pharmacy bill repeated and answered by the fake model the pipeline tests use, and times `Pipeline.Draft` and its memory. The figures go in this plan's result. They document the cost of the replay that session 3 ends.
-- [x] *(Done, `ecb1e70`: [ADR 0022](../adr/0022-review-routing-reasons-and-thresholds.md), **Proposed** until Sai reviews its condition rules: confidence never clears a claim or removes a reason; a pre-existing `unknown` or `yes`, a proposed listed condition, an accident reading against the printed answer and the Excl02 backstop each add `condition_judgment`; the engine runs an `unknown` as not pre-existing and never on the backstop's group. Draft flags group into 13 reasons through one table.)* **ADR 0022, before code.** It fixes the closed reason set, the draft-flag table and the thresholds file.
+- [x] *(Done, `ecb1e70`: [ADR 0022](../adr/0022-review-routing-reasons-and-thresholds.md), **accepted 2 December** at the start of session 3, with Sai's added rule that an item the lookup doesn't find runs as unlisted: confidence never clears a claim or removes a reason; a pre-existing `unknown` or `yes`, a proposed listed condition, an accident reading against the printed answer and the Excl02 backstop each add `condition_judgment`; the engine runs an `unknown` as not pre-existing and never on the backstop's group. Draft flags group into 13 reasons through one table.)* **ADR 0022, before code.** It fixes the closed reason set, the draft-flag table and the thresholds file.
   - Engine flags verbatim (`proposed_denial`, `cover_exceeded`, `icu_ratio_scaling`, and the rest of `rules.FlagCodes()`).
   - Draft flags through the table: extraction checks (`totals_mismatch`, `check_*`, `part_not_extracted`), `page_without_text_layer`, `no_stay`, `stay_inferred`, `ungrounded`.
   - The classifier's: `lookup_disagreement`, `low_confidence`, `line_flagged`, `condition_judgment` (any proposed listed condition or pre-existing judgment, or an accident reading that disagrees with the printed answer), `instruction_text` (the scan or the model), `classification_invalid`.
@@ -186,6 +186,8 @@ Done when:
 **EYE DRAPE doesn't move money**: it is billed on `seeded-cataract-day-care-01` and `-03`, the classifier lists it as Annexure A List III on both (the truth's list), and it pays ₹0 on both sides; on `-03` the classifier also ties it to the cataract, which moves nothing at ₹0. Both claims pay exactly the truth's figure.
 
 **The wrapped fixture's payable isn't its truth's** (a done-when item not met). Replayed through the engine, it pays ₹16,454.18 against ₹17,852.30: the recorded classifier lists "Duty Doctor Round Charges" as Annexure A List II and "Nebulisation Charges" as List I, at confidence 80 and 90, so both pay nothing. Each carries an `item_not_in_lookup` disagreement and the claim routes with `lookup_disagreement`, so the error isn't silent (`TestWrappedFixturePayable` holds that). Making the payables equal needs a re-recorded classifier or a changed fixture, which rule 9 leaves to Sai.
+
+**Settled in session 3 by ADR 0022's added rule** (an Annexure A item the lookup doesn't find for a line runs as unlisted, and still routes): the wrapped fixture now pays its truth's ₹17,852.30, with the same reasons, `lookup_disagreement` included. Measured on the dev half before it was kept: **no dev claim's payable or reason set moved** (54 computed, 42 of 54 exact, 56 routed, no silent error, identical line for line), so none of the three gates (exact match at least 42, no payable further from its truth, no wrong payable losing its last reason) could fail. No cassette, report or truth changed.
 
 ## Session 3: the workflow's agent step
 
@@ -284,6 +286,11 @@ Done when:
 
 - **Photo naming:** settled in session 3, by the upload's SHA-256 and a derivation version.
 - **Recomputing the draft:** measured in session 2, ended in session 3 by storing the draft once.
+
+## Open items from session 2's dev-half run
+
+- **ICU equipment charges.** Definition 24 (the wording, page 4, "ICU (Intensive Care Unit) Charges") includes "monitoring devices" in ICU charges: "the amount charged by a Hospital towards ICU expenses which shall include the expenses for ICU bed, general medical support services provided to any ICU patient including monitoring devices, critical care nursing and intensivist charges". That is the IRDAI standard definition as written from memory, since the wording isn't in the repo, so check it against page 4 before relying on it. The classifier reads "Equipment Charges" in an ICU stay as `icu-charges`; the truth doesn't. Six claims (`seeded-icu-step-down-03`, `-04`, `-05`, `-06`, `-07` and `-09`, ₹4,218.00 to ₹7,489.86 short), all routed. **Undecided:** it needs a reading of what the line covers. No truth or prompt change until it is decided.
+- **The cataract eye-drop miss, for a future prompt v2.** The classifier doesn't tie a pharmacy bill's eye drops to the claim's cataract, so they are paid outside the cataract sub-limit and the tied lines get more of it: `seeded-cataract-day-care-02` and `-05` pay ₹435.10 and ₹498.75 over the truth, routed only by `condition_judgment`. Prompt v1 is frozen, and a v2 re-records the classifier on all 57 claims (rule 9), so the fix waits for a v2 with other changes.
 
 ## Not this week
 

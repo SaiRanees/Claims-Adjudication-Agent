@@ -332,17 +332,14 @@ func TestInstructionFixtureReplay(t *testing.T) {
 // bill and classifier) and adjudicates the result on its truth's cover, beside
 // the engine on the truth's facts (week 5, session 2).
 //
-// Session 2's done-when asks for the two payables to be equal. They aren't: the
-// recorded classifier lists two payable lines as Annexure A items ("Duty Doctor
-// Round Charges" as List II, "Nebulisation Charges" as List I), so they pay
-// nothing, and the payable is 1645418 against the truth's 1785230. Making them
-// equal needs a re-recording or a changed fixture, which rule 9 leaves to Sai;
-// the session reports it. What this test holds is that the error is never
-// silent: the payable is exactly the recorded one, every line that pays
-// differently carries a disagreement with the code-side lookup, and the claim
-// routes with lookup_disagreement. A re-recording that fixes the classifier
-// makes the payables equal and this test fail, so it is changed with the
-// recording.
+// The recorded classifier lists two payable lines as Annexure A items ("Duty
+// Doctor Round Charges" as List II, "Nebulisation Charges" as List I) that the
+// code's lookup doesn't find for them. In session 2 they paid nothing, and the
+// payable was 1645418 against the truth's 1785230. ADR 0022's rule, accepted in
+// session 3, runs such an item as unlisted, so the payables are now equal. The
+// claim still routes with lookup_disagreement, both lines still carry their
+// disagreement, and any line that pays differently from the truth must carry
+// one too.
 func TestWrappedFixturePayable(t *testing.T) {
 	s := fixtureSpec(t, wrappedFixture)
 	specs, err := Fixtures()
@@ -382,9 +379,18 @@ func TestWrappedFixturePayable(t *testing.T) {
 	if o.Result == nil {
 		t.Fatalf("not computed: %v", o)
 	}
-	const recordedPayable, truthPayable = 1645418, 1785230
-	if o.Result.Payable != recordedPayable || truth.Payable != truthPayable {
-		t.Errorf("payable %d (truth %d), want the recorded run's %d (truth %d)", o.Result.Payable, truth.Payable, recordedPayable, truthPayable)
+	const truthPayable = 1785230
+	if o.Result.Payable != truthPayable || truth.Payable != truthPayable {
+		t.Errorf("payable %d (truth %d), want the truth's %d", o.Result.Payable, truth.Payable, truthPayable)
+	}
+	notFound := 0
+	for _, d := range got.Disagreements {
+		if d.Kind == jobs.DisagreeItemNotFound {
+			notFound++
+		}
+	}
+	if notFound != 2 {
+		t.Errorf("%d item_not_in_lookup disagreements, want the recorded classifier's 2", notFound)
 	}
 	names := map[string]string{}
 	for label, w := range pairDraftLines(run.Draft.Draft, pk.Truth) {
