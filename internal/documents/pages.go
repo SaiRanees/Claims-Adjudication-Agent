@@ -29,6 +29,21 @@ const TextLayerMinChars = 20
 // split changes, and re-record.
 const PageDerivation = 1
 
+// PhotoDerivation is the derivation version of the one-page PDF PhotoToPDF makes from a photo
+// (ADR 0014; week 5, session 3). A request names a photo's page or range by the photo's own
+// SHA-256, the upload's, never by its PDF's, whose bytes depend on how the PDF is built, and by
+// PhotoDerived of the page's or range's own derivation, so a change to either step changes the
+// name. Bump it by hand when PhotoToPDF changes, and re-record.
+const PhotoDerivation = 1
+
+// photoBase sets a photo's derivations apart from a PDF's, which stay below it.
+const photoBase = 1000
+
+// PhotoDerived is the derivation a request names a page or range of a photo by: d, the page's
+// or range's own derivation (PageDerivation or RangeDerivation), counted after the photo's
+// conversion to a PDF. A PDF upload's page is named by d alone.
+func PhotoDerived(d int) int { return photoBase*PhotoDerivation + d }
+
 // The fixed size a page is rendered at for its fingerprint: the largest
 // image that fits, keeping the page's shape. An A4 page renders at 601 by
 // 850 pixels.

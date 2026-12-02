@@ -294,7 +294,8 @@ func readPDF(ctx context.Context, objects Objects, doc claims.Document) ([]byte,
 func pageInput(doc claims.Document, row claims.PageRow) jobs.PageInput {
 	return jobs.PageInput{
 		ID:         documents.PageID{File: doc.ID.String(), Page: row.PageNumber},
-		FileSHA256: hex.EncodeToString(doc.PDFSHA256),
+		FileSHA256: fileSHA(doc),
+		Photo:      isPhoto(doc),
 		Page: documents.Page{PageRead: documents.PageRead{
 			Number: row.PageNumber, Text: row.Text, HasTextLayer: row.HasTextLayer, Fingerprint: row.Fingerprint,
 		}},
