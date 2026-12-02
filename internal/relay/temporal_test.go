@@ -47,6 +47,14 @@ func TestTemporalDeliveryRunsTheClaimWorkflow(t *testing.T) {
 		t.Fatalf("starting the worker: %v", err)
 	}
 	defer w.Stop()
+	// The agent step asks the line classifier on the model queue whatever the draft holds, so the
+	// workflow needs a worker there to end (week 5, session 3).
+	mw := worker.New(c, workflow.ModelTaskQueue(workflow.TaskQueue), worker.Options{})
+	workflow.RegisterModel(mw, &workflow.ModelActivities{Lines: noSteps{}})
+	if err := mw.Start(); err != nil {
+		t.Fatalf("starting the model worker: %v", err)
+	}
+	defer mw.Stop()
 
 	tx := isolated(t, pool)
 	requestCtx, request := requestSpan(t)
@@ -172,4 +180,10 @@ func (noSteps) NormalizeClaim(context.Context, uuid.UUID) (pipeline.NormalizeSum
 
 func (noSteps) CheckPacket(context.Context, uuid.UUID) (pipeline.PacketSummary, error) {
 	return pipeline.PacketSummary{}, nil
+}
+
+func (noSteps) ClassifyLines(context.Context, uuid.UUID) error { return nil }
+
+func (noSteps) AdjudicateClaim(context.Context, uuid.UUID) (pipeline.AdjudicationSummary, error) {
+	return pipeline.AdjudicationSummary{}, nil
 }
