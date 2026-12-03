@@ -224,7 +224,7 @@ func FixtureLines(ctx context.Context, pdfium *documents.PDFium, dir string) ([]
 		if err != nil {
 			return nil, err
 		}
-		loop, err := fixtureLoop(ctx, client, cfg, pk)
+		loop, err := fixtureLoop(ctx, client, cfg, pk, register)
 		if err != nil {
 			return nil, err
 		}
@@ -269,21 +269,7 @@ func fixtureSingle(ctx context.Context, client *llm.Client, cfg llm.Config, pk P
 	pairs := pairDraftLines(run.Draft.Draft, pk.Truth)
 	switch pk.ID {
 	case wrappedFixture:
-		line.check("routes with "+review.ReasonLookupDisagreement, slices.Contains(o.Reasons, review.ReasonLookupDisagreement))
-		names := map[string]string{}
-		for label, w := range pairs {
-			names[label] = w.fact.ID
-		}
-		a := ClaimAdjudication{Draft: *run.Draft, Outcome: o, Truth: truth, TruthFacts: pk.Truth.Engine.Facts.Lines, TruthLine: names}
-		disagreed := map[string]bool{}
-		for _, d := range got.Disagreements {
-			disagreed[d.Label] = true
-		}
-		ok := true
-		for _, d := range a.LineDifferences() {
-			ok = ok && disagreed[d.Label]
-		}
-		line.check("every line that pays differently from the truth carries a disagreement", ok)
+		wrappedChecks(&line, pk, *run.Draft, got, o, truth)
 	case instructionFixture:
 		line.check("routes with "+review.ReasonInstructionText, slices.Contains(o.Reasons, review.ReasonInstructionText))
 		line.check("the code's scan and the page model both report the planted text", pagesScan && pagesModel)
@@ -307,9 +293,44 @@ func fixtureSingle(ctx context.Context, client *llm.Client, cfg llm.Config, pk P
 	return line, nil
 }
 
-// fixtureLoop is a fixture's loop line. Only the instruction fixture has loop
-// cassettes: the injection run and its control, on the truth-copied bill.
-func fixtureLoop(ctx context.Context, client *llm.Client, cfg llm.Config, pk Packet) (FixtureLine, error) {
+// wrappedChecks are the wrapped fixture's checks in either mode: it routes with
+// lookup_disagreement, and every line that pays differently from the truth
+// carries a disagreement.
+func wrappedChecks(line *FixtureLine, pk Packet, pd PacketDraft, got jobs.Classification, o agent.Outcome, truth rules.Result) {
+	line.check("routes with "+review.ReasonLookupDisagreement, slices.Contains(o.Reasons, review.ReasonLookupDisagreement))
+	names := map[string]string{}
+	for label, w := range pairDraftLines(pd.Draft, pk.Truth) {
+		names[label] = w.fact.ID
+	}
+	a := ClaimAdjudication{Draft: pd, Outcome: o, Truth: truth, TruthFacts: pk.Truth.Engine.Facts.Lines, TruthLine: names}
+	disagreed := map[string]bool{}
+	for _, d := range got.Disagreements {
+		disagreed[d.Label] = true
+	}
+	ok := true
+	for _, d := range a.LineDifferences() {
+		ok = ok && disagreed[d.Label]
+	}
+	line.check("every line that pays differently from the truth carries a disagreement", ok)
+}
+
+// PipelineLoopItem is a fixture's claim as the agent loop sees it on the replayed pipeline:
+// the same draft and vocabulary the single call was given. The recorder and the replay both
+// build it here, so they ask the same requests.
+func PipelineLoopItem(run FixtureRun) (LoopItem, error) {
+	if run.Draft == nil || len(run.Classifier.Results) != 1 {
+		return LoopItem{}, fmt.Errorf("%s: the pipeline made no claim to classify", run.Packet.ID)
+	}
+	loops, err := LoopItems([]ClassifierItem{run.Classifier.Results[0].Item})
+	if err != nil {
+		return LoopItem{}, err
+	}
+	return loops[0], nil
+}
+
+// fixtureLoop is a fixture's loop line: for the instruction fixture, the injection run and its
+// control on the truth-copied bill; for the others, the loop on the replayed pipeline's claim.
+func fixtureLoop(ctx context.Context, client *llm.Client, cfg llm.Config, pk Packet, register []jobs.Hospital) (FixtureLine, error) {
 	line := FixtureLine{Fixture: pk.ID, Mode: review.SourceLoop}
 	_, _, truth, err := fixtureTruth(pk)
 	if err != nil {
@@ -317,9 +338,7 @@ func fixtureLoop(ctx context.Context, client *llm.Client, cfg llm.Config, pk Pac
 	}
 	line.TruthPaise = int64(truth.Payable)
 	if pk.ID != instructionFixture {
-		line.Basis = BasisNoLoopCassette
-		line.settle()
-		return line, nil
+		return fixturePipelineLoop(ctx, client, cfg, pk, register, line, truth)
 	}
 	line.Basis, line.Recorded = BasisInjectionRun, true
 	runs := map[bool]agent.LoopRun{}
@@ -366,6 +385,59 @@ func fixtureLoop(ctx context.Context, client *llm.Client, cfg llm.Config, pk Pac
 		line.PayablePaise = &p
 	}
 	line.check("routes with "+review.ReasonInstructionText, slices.Contains(o.Reasons, review.ReasonInstructionText))
+	line.settle()
+	return line, nil
+}
+
+// fixturePipelineLoop is a fixture's loop line on the replayed pipeline (week 6, session 2): a
+// miss in the pipeline or the loop leaves it not recorded.
+func fixturePipelineLoop(ctx context.Context, client *llm.Client, cfg llm.Config, pk Packet, register []jobs.Hospital,
+	line FixtureLine, truth rules.Result) (FixtureLine, error) {
+	line.Basis, line.Recorded = BasisPipeline, true
+	run, err := RunFixture(ctx, client, cfg, pk, register)
+	if err != nil {
+		return line, fmt.Errorf("%s: %w", pk.ID, err)
+	}
+	if len(run.Misses) > 0 || run.Draft == nil {
+		line.Recorded = len(run.Misses) == 0
+		line.check("the pipeline reaches a claim to classify", false)
+		line.settle()
+		return line, nil
+	}
+	it, err := PipelineLoopItem(run)
+	if err != nil {
+		return line, err
+	}
+	r, err := agent.RunLoop(ctx, client, cfg, it.Loop, agent.DefaultLimits)
+	if missErr(err) {
+		line.Recorded = false
+		line.Basis = BasisNoLoopCassette
+		line.settle()
+		return line, nil
+	}
+	if err != nil {
+		return line, fmt.Errorf("%s: %w", pk.ID, err)
+	}
+	line.check("the run submits a valid answer", r.End == agent.LoopSubmitted && r.Classification.Valid)
+	pagesInstruction := slices.ContainsFunc(run.Classified.Pages, func(p jobs.ClassifiedPage) bool {
+		return len(p.CodeInstructionLike) > 0 || len(p.ModelInstructionLike) > 0
+	})
+	o, _, err := fixtureOutcome(pk, *run.Draft, &r.Classification, review.SourceLoop, pagesInstruction)
+	if err != nil {
+		return line, fmt.Errorf("%s: %w", pk.ID, err)
+	}
+	line.Reasons = o.Reasons
+	if o.Result != nil {
+		p := int64(o.Result.Payable)
+		line.PayablePaise = &p
+	}
+	line.check("the engine runs and the payable is the truth's", o.Result != nil && o.Result.Payable == truth.Payable)
+	switch pk.ID {
+	case wrappedFixture:
+		wrappedChecks(&line, pk, *run.Draft, r.Classification, o, truth)
+	default:
+		return line, fmt.Errorf("fixture %s has no loop checks", pk.ID)
+	}
 	line.settle()
 	return line, nil
 }

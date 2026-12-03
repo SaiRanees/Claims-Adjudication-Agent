@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
@@ -306,4 +307,51 @@ func TestWrappedFixtureReplay(t *testing.T) {
 	s2 := scoreClassifier(cr)
 	t.Logf("classifier on the wrapped fixture: category %d of %d, item list %d of %d, treatment %d of %d, package rate %d of %d; draft flags %v",
 		s2.Category.N, s2.Category.Of, s2.ItemList.N, s2.ItemList.Of, s2.Treatment.N, s2.Treatment.Of, s2.PackageRate.N, s2.PackageRate.Of, run.Draft.Draft.Flags)
+
+	// The agent loop on the same claim (week 6, session 2): it replays with no miss and submits a
+	// valid answer for every line. Whether its payable is the truth's is the end-to-end report's
+	// fixture line, beside the single call's.
+	loop := replayWrappedLoop(t)
+	if loop.End != agent.LoopSubmitted || !loop.Classification.Valid || len(loop.Classification.Lines) != 8 {
+		t.Errorf("the loop ended %q, valid %v, with %d lines (errors %v)", loop.End, loop.Classification.Valid,
+			len(loop.Classification.Lines), loop.Classification.Errors)
+	}
+	s3 := scoreClassifier(ClassifierResult{Item: cr.Item, Got: loop.Classification})
+	t.Logf("the loop on the wrapped fixture, %d turns: category %d of %d, item list %d of %d, treatment %d of %d, package rate %d of %d",
+		len(loop.Hashes), s3.Category.N, s3.Category.Of, s3.ItemList.N, s3.ItemList.Of, s3.Treatment.N, s3.Treatment.Of, s3.PackageRate.N, s3.PackageRate.Of)
+}
+
+// replayWrappedLoop replays the agent loop on the wrapped fixture's replayed claim, failing on
+// a miss.
+func replayWrappedLoop(t *testing.T) agent.LoopRun {
+	t.Helper()
+	specs, err := Fixtures()
+	if err != nil {
+		t.Fatal(err)
+	}
+	register, err := RegisterOf(specs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(FixtureCassetteDir), Config: cfg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := RunFixture(t.Context(), client, cfg, preparedFixture(t, wrappedFixture), register)
+	if err != nil || len(run.Misses) > 0 {
+		t.Fatalf("the wrapped fixture's pipeline: %v, %d misses", err, len(run.Misses))
+	}
+	it, err := PipelineLoopItem(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loop, err := agent.RunLoop(t.Context(), client, cfg, it.Loop, agent.DefaultLimits)
+	if err != nil {
+		t.Fatalf("the loop on the wrapped fixture: %v; record it with go run ./cmd/dev record-fixtures", err)
+	}
+	return loop
 }
