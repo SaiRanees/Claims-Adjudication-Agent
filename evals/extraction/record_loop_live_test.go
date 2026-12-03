@@ -17,6 +17,10 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
+// recordLoopLimits are the limits the recording runs under: the turn cap and no token budget,
+// so the recorded runs show what a budget should be (docs/plan/week-5.md, session 6).
+var recordLoopLimits = agent.LoopLimits{MaxTurns: agent.MaxTurns}
+
 // devLoopItems are the dev half's loop jobs, in split order.
 func devLoopItems(t *testing.T) []LoopItem {
 	t.Helper()

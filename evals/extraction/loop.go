@@ -22,10 +22,6 @@ import (
 // change here, never the other way round.
 const pendingAgentLoop = 0
 
-// recordLoopLimits are the limits the recording runs under: the turn cap and no token budget,
-// so the recorded runs show what a budget should be (docs/plan/week-5.md, session 6).
-var recordLoopLimits = agent.LoopLimits{MaxTurns: agent.MaxTurns}
-
 // LoopItem is one dev claim's loop: the classifier's item, and the loop's job on the truth's
 // cover and pack.
 type LoopItem struct {

@@ -27,11 +27,15 @@ type loopSteps struct {
 	calls     []int
 	end       map[int]string
 	malformed int
+	noCover   bool // StartAgent finds no policy year for the admission
 }
 
 func (l *loopSteps) Mode(context.Context) (string, error) { return l.mode, nil }
 
 func (l *loopSteps) StartAgent(ctx context.Context, _ uuid.UUID) (pipeline.AgentStart, error) {
+	if l.noCover {
+		return pipeline.AgentStart{}, l.rec(ctx, "start")
+	}
 	return pipeline.AgentStart{RunID: runID, MaxTurns: l.maxTurns}, l.rec(ctx, "start")
 }
 
@@ -98,6 +102,11 @@ func TestTheWorkflowRunsTheLoopInLoopMode(t *testing.T) {
 			name:  "a turn the loop can't answer",
 			steps: &loopSteps{mode: pipeline.AgentModeLoop, maxTurns: 12, calls: []int{1, 0}, malformed: 2},
 			want:  []string{"start", "turn 1", "tool 1.0", "turn 2", "finish", "adjudicate"},
+		},
+		{
+			name:  "a claim no policy year covers",
+			steps: &loopSteps{mode: pipeline.AgentModeLoop, noCover: true},
+			want:  []string{"start", "adjudicate"},
 		},
 		{
 			name:  "single mode",

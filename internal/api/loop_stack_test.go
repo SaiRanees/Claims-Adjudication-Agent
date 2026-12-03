@@ -336,3 +336,56 @@ func evalLoop(t *testing.T, replay *llm.Client, cfg llm.Config, p datagen.Packet
 	}
 	return run, o
 }
+
+// A run that reaches its turn limit goes through the real steps to review with step_limit and
+// no adjudication: FinishAgent stores the run's end in the classification's checks, and
+// AdjudicateClaim reads it back and routes without the engine. With a limit of one turn the
+// run is the recorded first turn, so the replay needs nothing new.
+func TestALoopAtItsTurnLimitRoutesWithStepLimit(t *testing.T) {
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay, err := llm.NewClient(llm.Options{
+		Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore("../../evals/extraction/cassettes"), Config: cfg,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	limits := agent.LoopLimits{MaxTurns: 1, TokenBudget: agent.DefaultLimits.TokenBudget}
+	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
+		store := claims.NewStore(a.pool)
+		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg,
+			AgentMode: pipeline.AgentModeLoop, AgentLimits: limits}
+		x := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: replay}
+		return steps, &workflow.ModelActivities{
+			Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: replay},
+			Extractor:  x, Lines: x, Loop: x,
+		}
+	})
+	spec, packet := seededPacket(t, s)
+	claimID := submitThroughAPI(t, s, spec, packet)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	if err := s.temporal.GetWorkflow(ctx, "claim-"+claimID.String(), "").Get(ctx, nil); err != nil {
+		t.Fatalf("the claim's workflow: %v", err)
+	}
+	if got := queryStrings(t, s, `SELECT status FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[in_review]" {
+		t.Errorf("the claim is %v, want in_review", got)
+	}
+	if got := queryStrings(t, s, `SELECT max_turns || ' ' || (SELECT count(*) FROM agent_messages m WHERE m.run_id = r.id AND m.role = 'model')
+		FROM agent_runs r WHERE r.claim_id = $1`, claimID); fmt.Sprint(got) != "[1 1]" {
+		t.Errorf("runs (limit, turns) %v, want [1 1]", got)
+	}
+	if got := queryStrings(t, s, `SELECT source || ' ' || validity || ' ' || (checks->>'outcome') FROM line_classifications WHERE claim_id = $1`,
+		claimID); fmt.Sprint(got) != "[loop invalid turn_limit]" {
+		t.Errorf("line classifications %v, want one invalid loop row ended at the turn limit", got)
+	}
+	if got := queryStrings(t, s, `SELECT count(*)::text FROM adjudications WHERE claim_id = $1`, claimID); fmt.Sprint(got) != "[0]" {
+		t.Errorf("adjudications %v, want none: the engine doesn't run on a run at its limit", got)
+	}
+	reasons := queryStrings(t, s, `SELECT unnest(reason_codes) FROM review_tasks WHERE claim_id = $1`, claimID)
+	if !slices.Contains(reasons, review.ReasonStepLimit) || !slices.Contains(reasons, review.ReasonNotComputable) {
+		t.Errorf("review reasons %v, want step_limit beside not_computable", reasons)
+	}
+}
