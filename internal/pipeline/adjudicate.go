@@ -21,7 +21,7 @@ import (
 // The workflow's agent step (docs/plan/week-5.md, session 3): ClassifyLines asks the line
 // classifier about the stored draft, on the model queue, and AdjudicateClaim runs the engine and
 // routing on what is stored and moves the claim to in_review, in one transaction. Only the single
-// call runs (AGENT_MODE=single); the loop is session 6's.
+// call is here; the loop's steps are in loop.go (AGENT_MODE=loop).
 
 // claimPack is the rule pack, the member's cover and the wording's lookups for a claim: the pack
 // its policy period selects for its admission.
@@ -160,8 +160,15 @@ func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (Adju
 	if err != nil {
 		return AdjudicationSummary{}, fmt.Errorf("%w: %w", ErrNoReviewConfig, err)
 	}
+	// A claim the loop ran on is adjudicated on the loop's classification (AGENT_MODE=loop).
+	source := review.SourceSingle
+	if _, err := p.Store.AgentRunOf(ctx, claimID); err == nil {
+		source = review.SourceLoop
+	} else if !errors.Is(err, claims.ErrNoAgentRun) {
+		return AdjudicationSummary{}, err
+	}
 	claim := agent.Claim{
-		ClaimedPaise: sd.ClaimedPaise, Draft: sd.Draft, Source: review.SourceSingle,
+		ClaimedPaise: sd.ClaimedPaise, Draft: sd.Draft, Source: source,
 		MissingDocuments: sd.missing(),
 		PagesInstructionText: slices.ContainsFunc(pages, func(pg jobs.ClassifiedPage) bool {
 			return len(pg.CodeInstructionLike) > 0 || len(pg.ModelInstructionLike) > 0
@@ -178,9 +185,14 @@ func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (Adju
 	if err != nil {
 		return AdjudicationSummary{}, err
 	}
-	stored, err := p.Store.Classification(ctx, claimID, review.SourceSingle)
+	stored, err := p.Store.Classification(ctx, claimID, source)
 	if err != nil {
 		return AdjudicationSummary{}, err
+	}
+	if source == review.SourceLoop {
+		if claim.StepLimit, err = loopStepLimit(stored.Checks); err != nil {
+			return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
+		}
 	}
 	var cls jobs.Classification
 	if err := json.Unmarshal(stored.Output, &cls); err != nil {

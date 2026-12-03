@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/review"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules/money"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
@@ -328,5 +330,47 @@ func TestOutcomeOfARunningLoopIsAnError(t *testing.T) {
 	}
 	if _, err := LoopOutcome(LoopState{}, LoopSubmitted, ""); err == nil || errors.Is(err, context.Canceled) {
 		t.Error("a submitted end with no submission: no error")
+	}
+}
+
+// A run that reaches 12 turns, and one that spends its token budget, each route with step_limit
+// and not_computable, and the engine doesn't run on what the run left.
+func TestARunAtItsLimitRoutesWithStepLimit(t *testing.T) {
+	lookups := func(n int) [][]llm.ToolCall {
+		var out [][]llm.ToolCall
+		for i := range n {
+			out = append(out, []llm.ToolCall{call(fmt.Sprintf("c%d", i), ToolLookupItemList, fmt.Sprintf(`{"text":"item %d","list":"annexure-a"}`, i))})
+		}
+		return out
+	}
+	tests := []struct {
+		name   string
+		s      *scripted
+		limits LoopLimits
+		want   LoopEnd
+	}{
+		{"twelve turns", &scripted{turns: lookups(MaxTurns + 1)}, unlimited, LoopTurnLimit},
+		{"the token budget", &scripted{turns: lookups(MaxTurns), tokens: 10_000}, LoopLimits{MaxTurns: MaxTurns, TokenBudget: 25_000}, LoopTokenBudget},
+	}
+	cfg := routing()
+	cfg.Loop = review.Floor{ConfidenceFloor: 90, Source: "test"}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			run := runScript(t, tt.s, tt.limits)
+			if run.End != tt.want {
+				t.Fatalf("ended %s, want %s", run.End, tt.want)
+			}
+			job := loopJob(t)
+			o, err := Adjudicate(job.Pack, job.Cover, job.Index, cfg, Claim{
+				ClaimedPaise: 1100000, Draft: job.Draft, Classification: &run.Classification, Source: review.SourceLoop,
+				StepLimit: run.End.StepLimit(),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if o.Result != nil || !slices.Contains(o.Reasons, review.ReasonStepLimit) || !slices.Contains(o.Reasons, review.ReasonNotComputable) {
+				t.Errorf("outcome %v, want no result and step_limit beside not_computable", o)
+			}
+		})
 	}
 }

@@ -248,9 +248,17 @@ func TestLoadWorkerConfig(t *testing.T) {
 			errNames: []string{"LLM_MODE"},
 		},
 		{
-			name:     "refuses the agent loop, which isn't built yet",
-			vars:     setVar(full, "AGENT_MODE", "loop"),
-			errNames: []string{"AGENT_MODE"},
+			name: "reads the agent loop mode",
+			vars: setVar(full, "AGENT_MODE", "loop"),
+			want: platform.WorkerConfig{
+				DatabaseURL: "postgres://claims_app@db:5432/claims",
+				Temporal:    platform.TemporalConfig{Address: "temporal:7233", Namespace: "claims"},
+				S3:          s3,
+				LogLevel:    slog.LevelWarn,
+				Telemetry:   platform.TelemetryConfig{ServiceName: "worker"},
+				LLMMode:     llm.ModeLive,
+				AgentMode:   platform.AgentModeLoop,
+			},
 		},
 		{
 			name:     "refuses an unknown agent mode",

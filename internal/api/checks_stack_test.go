@@ -87,10 +87,14 @@ func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workfl
 	queue := "test-checks-" + uuid.NewString()
 	w := worker.New(c, queue, worker.Options{})
 	steps, model := wire(a, pdfium)
-	workflow.Register(w, &workflow.Activities{
+	acts := &workflow.Activities{
 		Checker: documents.NewChecker(claims.NewStore(a.pool), a.objects, pdfium),
 		Steps:   steps,
-	})
+	}
+	if agentSteps, ok := steps.(workflow.AgentSteps); ok {
+		acts.Agent = agentSteps // the pipeline's own mode decides whether the loop runs
+	}
+	workflow.Register(w, acts)
 	if err := w.Start(); err != nil {
 		t.Fatal(err)
 	}
