@@ -537,7 +537,7 @@ Each gate is a demo you can record. If a gate slips, cut scope from the next mil
 
 From 29 November the order changes: weeks 4 and 5 build a working end-to-end demo first, taking the parts of M2 to M4 it needs, and the rest of the milestones follow it. The milestones' contents and gates are unchanged; [week-4.md](week-4.md) sets out the demo's scope and what waits until after it.
 
-This week's tasks are in [week-4.md](week-4.md).
+This week's tasks are in [week-6.md](week-6.md), which also proposes the order of the work postponed until after the demo.
 
 ## Risks and open decisions
 

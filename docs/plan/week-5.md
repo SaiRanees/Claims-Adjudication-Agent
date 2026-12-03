@@ -335,6 +335,7 @@ Done when:
 - **The status timeline shows two entries** (created and current), as session 4 built it; the audit chain has every change. A full timeline would need the API to read the status events.
 - **The demo video shows the form while the claim is processed:** the status line is below the fold until the result appears. Scrolling it into view after the click is a one-line change to `web/demo/demo.spec.mjs`, for the next recording.
 - **`dev down` and `dev reset` leave the `app` profile's containers running** (Compose skips services in a profile that isn't named), so the fresh-clone run needed `docker compose --profile app down` first.
+- **The relay's trace test failed once in CI** on this PR's first run (`TestDeliveryContinuesTheTraceThatQueuedTheMessage`, SQLSTATE 40001 in the test helper's `repeatable read`, as in week 4) and passed on the next push. Production runs at `read committed`; the helper could retry on 40001.
 - ICU equipment charges and the cataract eye-drop miss stay open, as below.
 
 ## Open items carried from week 4
@@ -356,10 +357,10 @@ Done when:
 
 ## Done by the end of week 5
 
-- [ ] A packet uploaded through the page is prepared, classified, extracted, normalised, classified by line, adjudicated and routed by its claim's workflow, and ends `in_review` with its proposed adjudication, its reasons and its audit chain.
-- [ ] The line classifier and the loop are recorded on the dev half, and the end-to-end report scores both against the truth, with its thresholds gated in CI.
-- [ ] The loop is, or isn't, the default, by the rule written before it ran.
-- [ ] The demo has a runbook and a video, and `go run ./cmd/dev check` passes from a fresh clone.
+- [x] A packet uploaded through the page is prepared, classified, extracted, normalised, classified by line, adjudicated and routed by its claim's workflow, and ends `in_review` with its proposed adjudication, its reasons and its audit chain.
+- [x] The line classifier and the loop are recorded on the dev half, and the end-to-end report scores both against the truth, with its thresholds gated in CI.
+- [x] The loop is, or isn't, the default, by the rule written before it ran.
+- [x] The demo has a runbook and a video, and `go run ./cmd/dev check` passes from a fresh clone.
 
 ## Review notes, 1 December
 
