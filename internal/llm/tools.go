@@ -99,6 +99,11 @@ func (r Request) validateTools() error {
 			return fmt.Errorf("llm: tool %s: %w", t.Name, err)
 		}
 	}
+	// Calls and their results come in pairs: a conversation that ends on a model turn has calls
+	// nobody answered, and no provider can take the next turn from it.
+	if len(r.Turns)%2 == 1 {
+		return fmt.Errorf("llm: the last of %d turns is the model's: its calls have no results", len(r.Turns))
+	}
 	var calls []ToolCall
 	for i, turn := range r.Turns {
 		want := RoleModel

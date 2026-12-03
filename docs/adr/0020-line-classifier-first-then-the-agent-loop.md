@@ -52,3 +52,11 @@ Four facts shape how it's built for the demo ([week-4.md](../plan/week-4.md)):
 - **The loop as JSON actions in a response schema,** with no function calling. Our schema subset has no `anyOf`, so one action schema covering five tools would need every argument nullable. It's weaker than strict declarations, and it differs from what a Claude adapter would send.
 - **Bump `HashVersion` for the new fields.** Every committed cassette would miss, about 440 requests to re-record (most of a day's quota) for no change in what any existing request asks.
 - **Let the agent see the payable.** Architecture.md rules it out: categories shouldn't depend on the payout, and it gives injected text a target.
+
+## Addendum, 3 December 2026: the tool choice is part of the request hash
+
+**Why.** The decision above lists two new fields for `RequestSummary`, the tools and the earlier turns. Session 5 added a third, `ToolChoice`: whether a turn must end in a call. It changes what the model is asked, as a tool or a turn does, so two requests that differ only in it must hash apart.
+
+**Decision.** `tool_choice` joins the hash under the same rule as `tools` and `turns`. It is encoded with `omitempty`, so a request that leaves it at its zero value (no required call, as every job before the loop sends) encodes exactly as before, and `HashVersion` stays 1. `TestToolsAndTurnsJoinTheHash` holds that a change to the tool choice alone moves the hash, and `TestEveryCommittedCassetteStillHashesToItsName` that every committed cassette still hashes to its name.
+
+**Consequences.** "A future field must follow it" (above) now covers three fields, not two. A request's earlier turns must also end in the tools' results: request validation refuses a conversation whose last turn is the model's, since its calls have no answer.

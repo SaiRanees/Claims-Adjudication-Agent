@@ -132,6 +132,21 @@ func TestValidateTools(t *testing.T) {
 	if err := toolRequest().Validate(); err != nil {
 		t.Errorf("a good tool request: %v", err)
 	}
+	// Calls and results come in pairs: a conversation ending in a model turn, its calls
+	// unanswered, is refused for that reason, whether it is the first turn or a later one.
+	for name, change := range map[string]func(*Request){
+		"only the model's first turn": func(r *Request) { r.Turns = r.Turns[:1] },
+		"a later model turn unanswered": func(r *Request) {
+			r.Turns = append(r.Turns, Turn{Role: RoleModel, Calls: []ToolCall{{ID: "c2", Name: "lookup_item_list", Arguments: json.RawMessage(`{"description":"Nebulisation","limit":3}`)}}})
+		},
+	} {
+		r := toolRequest()
+		change(&r)
+		err := r.Validate()
+		if err == nil || !strings.Contains(err.Error(), "its calls have no results") {
+			t.Errorf("%s: got %v, want the unanswered calls refused", name, err)
+		}
+	}
 	// A request with tools may leave the schema out; one without may not.
 	r := toolRequest()
 	r.Schema = Schema{}
