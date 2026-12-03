@@ -304,10 +304,10 @@ The report is `2026-12-03-86c2298d469a`, and the thresholds come from it. The ex
 - The page and its tests: `web/src/App.tsx`, `web/demo/demo.spec.mjs` and `web/e2e/upload.spec.mjs`.
 - The relay test helper: `internal/relay/trace_test.go`.
 
-- [ ] **`dev down` and `dev reset` stop the app's services too:** `--profile app` on both, so `api`, `relay`, `worker` and `web` stop with the stack. A `cmd/dev` test holds the arguments. `dev ps` gets the profile as well, so it shows them.
-- [ ] **The timeline from the audit events:** the contract first (item 6), then `getClaim` reads the claim's `claim.created`, `claim.submitted` and `claim.status_changed` events in chain order and returns every status with its time. A test on Postgres takes a claim to `in_review` and sees every status in order, `validating`, `extracting`, `adjudicating` and `in_review` included. A `failed` claim shows its move too. The page lists them as they are.
-- [ ] **The status line stays in view during processing:** after the submit click, the page moves focus to the `aria-live` status region (scrolling it into view), and `web/demo/demo.spec.mjs` and the e2e test assert it is in the viewport while the claim moves. Re-recording the video is optional and live (see the budget).
-- [ ] **The relay test helper retries SQLSTATE 40001** a bounded number of times in its `repeatable read` transaction. Production code doesn't change; it runs at `read committed`. A test forces one serialization failure and sees the retry.
+- [x] **`dev down` and `dev reset` stop the app's services too:** `--profile app` on both, so `api`, `relay`, `worker` and `web` stop with the stack. A `cmd/dev` test holds the arguments. `dev ps` gets the profile as well, so it shows them.
+- [x] **The timeline from the audit events:** the contract first (item 6), then `getClaim` reads the claim's `claim.created`, `claim.submitted` and `claim.status_changed` events in chain order and returns every status with its time. A test on Postgres takes a claim to `in_review` and sees every status in order, `validating`, `extracting`, `adjudicating` and `in_review` included. A `failed` claim shows its move too. The page lists them as they are.
+- [x] **The status line stays in view during processing:** after the submit click, the page moves focus to the `aria-live` status region (scrolling it into view), and `web/demo/demo.spec.mjs` and the e2e test assert it is in the viewport while the claim moves. Re-recording the video is optional and live (see the budget).
+- [x] **The relay test helper retries SQLSTATE 40001** a bounded number of times in its `repeatable read` transaction. Production code doesn't change; it runs at `read committed`. A test forces one serialization failure and sees the retry.
 
 Done when:
 
@@ -316,6 +316,22 @@ Done when:
 - the page's status line is in the viewport during processing (asserted);
 - `dev gen`, `dev web-gen`, `dev lint-api` and `dev web-check` pass;
 - and `go run ./cmd/dev check` passes.
+
+### Session 3's result (3 December)
+
+- **`dev down`, `reset` and `ps`** pass `--profile app` (`TestStackTasksIncludeTheAppProfile`). With the `api` container up, `dev down` stopped everything and removed the network, and `docker compose --profile app ps --all` listed nothing. The same held after `dev web-test` and `dev demo -replay` had started all four app services.
+- **The timeline:**
+  - `ClaimStatusEvent.version` is optional in the contract, set only on the current status.
+  - `claims.Store.StatusEvents` reads the chain. Every write that changes a status appends its event in the same transaction: the create, submit, `MoveStatus` and `SaveAdjudication`.
+  - `getClaim` and `submitClaim` list every status. When the last event isn't the current status, the claim row's status ends the list. That happens in the create response, and in tests that move a row by hand.
+  - `TestStatusEvents` passes on Postgres: `in_review` through all six statuses, `failed` after `validating`, and a draft. The pipeline stack test reads the six statuses through the API, with the version on the last only.
+  - `dev web-test` checks each item on the page, in order.
+- **The status line:**
+  - It takes focus, with `tabIndex` -1, and scrolls to the middle of the window after the submit click and on an error.
+  - `dev web-test` and `dev demo -replay` (keyless, 22 requests from the cassettes) assert that it is focused and in the viewport after the click, while the claim moves and at `in_review`.
+  - The video wasn't re-recorded.
+- **The relay test helper** is `isolated` in `relay_test.go`, which `trace_test.go` uses. It retries a 40001 in a fresh transaction, at most 5 times. `TestIsolatedRetriesASerializationFailure` forces one with a concurrent write and passes after the second transaction.
+- `dev gen` and `dev web-gen` leave nothing to commit, and `dev lint-api` and `dev web-check` pass.
 
 ## Session 4: workflow versioning, replay tests and M3's gate
 
@@ -405,9 +421,9 @@ Done when `dev web-test` and `dev web-check` pass, the decision through the page
 
 ## Done by the end of week 6
 
-- [ ] The end-to-end eval counts a wrong payable as caught only by a reason related to its cause, gates that count, and the loop's verdict has been re-applied under it.
+- [x] The end-to-end eval counts a wrong payable as caught only by a reason related to its cause, gates that count, and the loop's verdict has been re-applied under it.
 - [ ] The wrapped fixture passes in both modes, and `seeded-cataract-day-care-05`, `golden-38`, `-43` and `-47` are resolved or explained.
-- [ ] `dev down` stops everything, the page shows every status, and its status line is visible while a claim moves.
+- [x] `dev down` stops everything, the page shows every status, and its status line is visible while a claim moves.
 - [ ] `ClaimWorkflow` changes are guarded by replay tests on committed histories, and the dev half runs end to end through the workflow.
 - [ ] A reviewer can lease a task, correct or override an input, approve the recomputed adjudication, and see the claim `decided` with its ledger entries.
 
