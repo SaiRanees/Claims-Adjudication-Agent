@@ -325,6 +325,12 @@ func Route(cfg Config, in Input) ([]string, error) {
 		if ConditionNeedsJudgment(c.Condition, in.PrintedAccident) {
 			add(ReasonConditionJudgment)
 		}
+		// No page supports a condition reading when the packet prints no
+		// discharge summary: the reading routes whatever it answered (ADR 0022,
+		// amended 3 December, rule 6).
+		if slices.Contains(in.DraftFlags, extraction.FlagNoDischargeSummary) {
+			add(ReasonConditionJudgment)
+		}
 	}
 	// The backstop: a listed group the lookup finds that the classifier
 	// didn't propose. It adds a reason and moves no money.
