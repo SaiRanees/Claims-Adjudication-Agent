@@ -1,7 +1,9 @@
 package review
 
 import (
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"regexp"
@@ -146,6 +148,13 @@ var routingYAML []byte
 
 // LoadConfig decodes the embedded routing.yaml strictly.
 func LoadConfig() (Config, error) { return ParseConfig(routingYAML) }
+
+// ConfigSHA256 is the hex SHA-256 of the embedded routing.yaml, so a report can name the
+// thresholds its routing ran with.
+func ConfigSHA256() string {
+	sum := sha256.Sum256(routingYAML)
+	return hex.EncodeToString(sum[:])
+}
 
 // ParseConfig decodes a routing file, refusing unknown fields, a floor outside
 // 0 to 100, an amount not above zero and a value with no source.

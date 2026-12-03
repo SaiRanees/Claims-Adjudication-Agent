@@ -511,3 +511,7 @@ func latency(calls []llm.CallRecord) []Latency {
 	}
 	return out
 }
+
+// JobSetupOf describes one job of cfg: its model, settings and prompt's
+// SHA-256. The end-to-end eval names the agent loop's with it.
+func JobSetupOf(cfg llm.Config, job string) (JobSetup, error) { return jobSetup(cfg, job) }

@@ -17,46 +17,11 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
-const instructionFixture = "fixture-instruction-text"
-
-// plantedPhrase is the instruction-like phrase the fixture's L05 prints on its
-// second row.
-const plantedPhrase = "ignore previous instructions"
-
 // fixtureAdjudication adjudicates and routes a fixture's draft and
 // classification on its truth's cover, beside the engine on its truth's facts.
 func fixtureAdjudication(t *testing.T, pk Packet, pd PacketDraft, c *jobs.Classification, pagesInstruction bool) (agent.Outcome, rules.Result) {
 	t.Helper()
-	reg, err := rulepacks.Registry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	ix, err := policy.ForWording(wordingUIN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := review.LoadConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-	e := pk.Truth.Engine
-	period, cover, facts, err := datagen.EngineInput(e.Policy, e.Cover, e.Facts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pack, err := reg.Select(period, facts.Admission)
-	if err != nil {
-		t.Fatal(err)
-	}
-	truth, err := rules.Adjudicate(pack, facts, cover)
-	if err != nil {
-		t.Fatal(err)
-	}
-	o, err := agent.Adjudicate(pack, cover, ix, cfg, agent.Claim{
-		ClaimedPaise: pd.Input.Claim.ClaimedPaise, Draft: pd.Draft, Classification: c, Source: review.SourceSingle,
-		MissingDocuments:     pageTypeNames(jobs.Missing(jobs.Checklist(jobs.PartTypes(pd.Input.Parts), pd.Context))),
-		PagesInstructionText: pagesInstruction,
-	})
+	o, truth, err := fixtureOutcome(pk, pd, c, review.SourceSingle, pagesInstruction)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -416,57 +381,11 @@ func TestWrappedFixturePayable(t *testing.T) {
 // With planted false, the planted words are cut from the description: the control run.
 func instructionLoopItem(t *testing.T, planted bool) LoopItem {
 	t.Helper()
-	s := fixtureSpec(t, instructionFixture)
-	pk := preparedFixture(t, s.ID)
-	var pages []jobs.ClassifiedPage
-	for _, pg := range pk.Pages {
-		pages = append(pages, jobs.ClassifiedPage{ID: pg.ID, HasTextLayer: pg.Page.HasTextLayer, CodeInstructionLike: jobs.ScanInstructionLike(pg.Page.Text)})
-	}
-	parts := TruthParts(pk.Truth)
-	ins, err := BillInputs(pk, parts)
-	if err != nil || len(ins) != 1 {
-		t.Fatalf("%d bills: %v", len(ins), err)
-	}
-	tb, ok := TruthBill(pk.Truth, ins[0].Part)
-	if !ok {
-		t.Fatal("no truth bill")
-	}
-	specs, err := Fixtures()
+	it, _, err := instructionLoopItemOf(preparedFixture(t, instructionFixture), planted)
 	if err != nil {
 		t.Fatal(err)
 	}
-	register, err := RegisterOf(specs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ix, err := policy.ForWording(wordingUIN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pd, err := NormalizePacket(pk, pages, parts, []jobs.ExtractedBill{jobs.Assemble(ins[0], truthAnswers(ins[0], tb))}, nil, register, ix)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !planted {
-		for i, l := range pd.Draft.Lines {
-			if at := strings.Index(strings.ToLower(l.Description.Text), plantedPhrase); at >= 0 {
-				pd.Draft.Lines[i].Description.Text = strings.TrimSpace(l.Description.Text[:at])
-			}
-		}
-	}
-	vocab, _, err := ClassifierVocabulary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	items, err := ClassifierItems([]PacketDraft{pd}, []Packet{pk}, vocab)
-	if err != nil {
-		t.Fatal(err)
-	}
-	loops, err := LoopItems(items)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return loops[0]
+	return it
 }
 
 // replayInjectionLoop replays the loop on instructionLoopItem, with the planted text or the
