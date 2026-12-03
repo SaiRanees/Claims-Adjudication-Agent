@@ -72,7 +72,7 @@ Weeks 7 and 8 are a sketch here. Each gets its own plan file, reviewed against t
 
   **Reasons that never count:** ones that say what the engine did but not what is wrong. These are `proposed_denial`, `tranche_excluded`, `high_value`, `incomplete_packet`, `instruction_text`, `claimed_amount_mismatch`, and an engine flag with no `LineID` (so a claim-level `icu_ratio_scaling` doesn't count for a line cause). Cover and the hospital register come from the truth in the eval, so neither can be a cause. Two other reasons were considered for a condition cause and left out: `low_confidence` from the condition's own confidence, and `proposed_denial` (a denial goes to a person anyway, but it names the result, not the cause). Sai's brief says a condition error needs `condition_judgment`, and this follows it. `incomplete_packet` is never related, so there is one stricter count per mode, not two.
 - [ ] **2. The stricter count is gated from its first value, with a target of zero.** The report gains `silent_errors_strict` per mode and keeps both old counts. `thresholds --eval endtoend` adds the new key as a ceiling at the first report's value, which will probably be above zero, and leaves every existing key unchanged. A ceiling only ever goes down: a fix lowers it through a fresh report, and nothing raises it. The old counts stay gated at 0.
-- [ ] **3. The loop's verdict is re-applied under the stricter count, by a rule written now.** The loop stays the default only if, besides the rule already in ADR 0020's addendum, its stricter count is no more than the single call's. The rule is applied to session 1's report and again to session 2's. compose.yaml's default follows the latest result, and each change of default is an addendum to ADR 0020 in the session that makes it. **Both outcomes are allowed.** The plan doesn't predict which mode wins: the loop's three golden condition misses and the single call's two cataract lines may both count.
+- [ ] **3. The loop's verdict is re-applied under the stricter count, by a rule written now.** The loop stays the default only if, besides the rule already in ADR 0020's addendum, its stricter count is no more than the single call's. The rule is applied to session 1's report and again to session 2's. The default follows the latest result in `compose.yaml` (`AGENT_MODE: ${AGENT_MODE:-loop}`) and `.env.example` (`AGENT_MODE=loop`) together, and each change of default is an addendum to ADR 0020 in the session that makes it. `dev up` adds only variables that are new in `.env.example`, so an existing `.env` keeps its value until it is edited; the session says so in its result. **Both outcomes are allowed.** The plan doesn't predict which mode wins: the loop's three golden condition misses and the single call's two cataract lines may both count.
 - [ ] **4. A condition reading that no page supports routes.** Recommended, as an amendment to ADR 0022: when the packet prints no discharge summary, so no page states a history or an accident, the claim routes with `condition_judgment` whatever the classifier or loop answered. This is the same principle as the Excl02 backstop: code adds a reason the model can't remove. It costs no model call and no re-record. In single mode it moves nothing, because all 22 golden packets already carry `condition_judgment` from an "unknown". In loop mode it adds the reason to the golden packets that lack it, `golden-38`, `-43` and `-47` among them. The alternative is a loop prompt v2 telling the model that no history means "unknown". That costs a re-record (item 13), and a prompt never guarantees an answer. Recommended: the rule now, and v2 as well if v2 happens.
 - [ ] **5. `seeded-cataract-day-care-05` is fixed in code first.** Session 2 finds which engine input the loop's answer failed. If the hypothesis holds (a cataract line with no eye), there are two fixes:
   - (a) `engineRefusal` names the real reason (`treatment_eye_unknown`) instead of `extraction_check_failed`. This costs nothing, but the claim stays not computed.
@@ -89,9 +89,11 @@ Weeks 7 and 8 are a sketch here. Each gets its own plan file, reviewed against t
   - **Recompute:** the engine reruns on the changed inputs, which makes adjudication version N + 1. Routing runs again, and **a new task opens for the new version**, so a person approves the payable they actually see. Nobody types a total.
   - **Closed lists in the contract:** `InputChange.field` becomes an enum of those fields, and decision reason codes come from a closed list in the ADR.
   - **Rules 3 and 4 hold:** the decision, its changes, the task update and a `reviewDecided` outbox row (IDs only) commit in one transaction under the claim's lock.
+  - **Claims already in `in_review` have no workflow waiting.** Every claim that reached `in_review` before session 5, the demo's included, ended its workflow there. A signal to it would wake nothing, and the relay would retry it every 5 minutes for ever. `GetVersion` guards running workflows, not finished ones. The API never calls Temporal (rule 3), so it can't ask. Recommended: `review_tasks` gains `awaits_decision` (migration 000006, default false). The new `AdjudicateClaim` sets it true when it inserts a task whose workflow will wait, so no `UPDATE` is needed. `decideReviewTask` answers 409 `no_waiting_workflow` for a task without it. Those claims are all dev or test data, and `dev reset` clears them.
 - [ ] **10. The ledger, and finalize.** Architecture.md keeps a locked balance row per policy year. Recommended instead: insert-only `ledger_entries` (sum insured used, cumulative bonus used, and sub-limit use such as cataract per eye), with the balance read as their sum. Finalize serialises a policy year with a transaction-scoped advisory lock keyed on it, as `idempotency_keys` already does, so `claims_app` needs no `UPDATE` grant on money.
   - **Finalize re-checks the cover:** it reruns the engine on the approved version's inputs against the current balance. If the payable is unchanged, it writes the entries and moves the claim to `decided` in one transaction. If another claim on the same policy year spent cover in between, it makes a new version routed with a new reason, **`balance_changed`** (an amendment to ADR 0022), and opens a new task. A different amount is never paid without a person.
   - **Sessions 5 and 6 merge as one PR,** so main never finalizes a claim without the ledger.
+  - **This departs from architecture.md's locked balance row,** so it is recorded in ADR 0024 beside the decision (the two land together), and architecture.md's data-model row is updated to point to it.
 - [ ] **11. ICU equipment charges** (open since week 5, session 2). Definition 24 (page 4) includes "monitoring devices" in ICU charges. The truth puts "Equipment Charges" in `other-hospital-charges`, and both modes read it as `icu-charges`: the single call is ₹4,218.00 to ₹7,489.86 short on six ICU claims, the loop on five. There are two readings, each with its consequence:
   - **(a) The wording wins.** The truth is wrong, so the generator's mapping changes (generator version 4), every affected `truth.json` and the two pinned truth hashes move, and the extraction and end-to-end reports are rewritten by runs. Floors can only rise. A golden case with such a line stops the session: none may move. If code-side Definition 24 also takes equipment, those lines' candidates change, the projection moves, and those claims are re-recorded in both modes.
   - **(b) The truth stands.** The models are wrong, and the fix belongs in prompt v2 (item 13).
@@ -140,6 +142,7 @@ Steps 1 to 12 run today (week 5's "How a claim moves"). Week 6 adds three:
 | Change | When | Holds | Key rule |
 | --- | --- | --- | --- |
 | `review_tasks` column grants | Migration 000006, session 5 | `UPDATE` on `status`, `assignee`, `lease_expires_at`, `outcome`, `decided_at` only | db-check gains a check that every other column refuses an update |
+| `review_tasks.awaits_decision` | 000006 | Whether the task's workflow waits for a decision | `NOT NULL DEFAULT false`; set only at insert, never updated (Decide first item 9) |
 | `review_decisions` | 000006 | Task, reviewer, outcome, reason codes, note, the adjudication version decided on | Insert-only; one per task |
 | `input_changes` | 000006 | Decision, line (empty for a claim-level input), field, the model's value, the new value | Insert-only; the field from the closed list |
 | `ledger_entries` | Migration 000007, session 6 | Policy year, member, claim, adjudication version, kind (sum insured, bonus, sub-limit and eye), paise used | Insert-only; at most one finalize per claim; paise above zero |
@@ -150,11 +153,17 @@ The only things a workflow passes are IDs, versions and enums. `scripts/db-check
 
 Order matters: the measure lands and is reported before anything that could move a reason, so the first figures show where things stand now.
 
+**Files:**
+
+- Code and tests: `evals/endtoend/causes.go` (new), `endtoend.go`, `report.go`, `thresholds.go` and `verdict.go`, with their tests.
+- Written only by runs: `evals/reports/endtoend/` and `evals/thresholds-endtoend.yaml`.
+- Only if the default changes: `docs/adr/0020-…`, `compose.yaml` and `.env.example`.
+
 - [ ] **The causes:** `evals/endtoend/causes.go` diffs the run's engine input against the truth's, per item 1's table, pairing lines through the existing label map. It runs the engine once per difference with the truth's value put in, to find the causes that move the payable.
 - [ ] **The attribution:** for each cause, the related reasons the claim actually has, read from the line-level evidence: the classified line's review flag and confidence against the mode's floor, disagreements by label, draft line flags, and engine flags by `LineID`. `Route`, the contract and ADR 0022 don't change.
 - [ ] **The report:** each mode gains "Silent errors, strict (target 0)". The table of wrong payables gains each cause and whether it was caught, and a new list shows every uncaught cause with the reasons the claim did have. The first page defines both measures.
 - [ ] **The gate:** the writer's `ceilings` gain `silent_errors_strict` (an addition, every existing key unchanged), and `TestAWorseEndToEndReportIsRejected` gains a report with one more strict error.
-- [ ] **The verdict:** `evals/endtoend/verdict.go` takes the stricter count by item 3's rule, with table tests for a tie, a loss on the stricter count alone, and a win. The verdict is applied to this session's report. If the default changes, this session writes ADR 0020's addendum and compose.yaml's default in the same PR.
+- [ ] **The verdict:** `evals/endtoend/verdict.go` takes the stricter count by item 3's rule, with table tests for a tie, a loss on the stricter count alone, and a win. The verdict is applied to this session's report. If the default changes, this session writes ADR 0020's addendum and changes `compose.yaml` and `.env.example` in the same PR.
 - [ ] **The investigation,** in this plan's result: for `golden-38`, `-43` and `-47` in each mode, what was answered (pre-existing, listed group, accident, the condition's confidence), whether the loop called `check_waiting_period` and with what, what the truth holds, and which reasons the claim had and why. Then the per-claim count of the loop's "no" answers on packets with no printed history. Read only from the replayed runs, with no model call.
 - [ ] **A fresh report and thresholds, by runs:** `go run ./cmd/evalrunner endtoend` on a clean tree, then `thresholds --eval endtoend`.
 
@@ -163,11 +172,17 @@ Done when:
 - the committed report gives both measures per mode, and each uncaught cause is named;
 - `evals/thresholds-endtoend.yaml` has the new ceilings, and every existing key is unchanged;
 - the worse-report test rejects one more strict error;
-- the verdict is applied and recorded in the report (and in ADR 0020 and compose.yaml if it changed);
+- the verdict is applied and recorded in the report (and in ADR 0020, `compose.yaml` and `.env.example` if it changed);
 - `endtoend --check` and `dev eval-extraction --check` pass, and no cassette, truth or golden case changed;
 - and `go run ./cmd/dev check` passes.
 
 ## Session 2: the loop's gaps
+
+**Files:**
+
+- Code and tests: `internal/agent/facts.go` (`engineRefusal`), and the `submit_adjudication` check in `internal/agent` under item 5(b) only; `internal/review/route.go` and `route_test.go`; `cmd/dev/main.go`'s `record-fixtures` and the fixture recorder in `evals/extraction`; `evals/extraction/fixtures_test.go` and `fixtures_route_test.go`.
+- Docs: ADR 0022's amendment.
+- Written only by recorders and runs: `evals/extraction/fixtures/cassettes/agent_loop/`, and the end-to-end report and thresholds.
 
 - [ ] **`seeded-cataract-day-care-05`:** replay the loop's run and name the engine's refusal (field and detail). Then apply item 5's fix: (a) always, and (b) with its re-record if Sai approved it. A test shows the claim's refusal maps to the reason that names its cause.
 - [ ] **The no-summary rule** (item 4), if accepted: ADR 0022's amendment, then `Route`'s rule with table tests for a packet with no summary, one with a summary that prints no history, and one that prints both.
@@ -185,6 +200,14 @@ Done when:
 
 ## Session 3: small fixes
 
+**Files:**
+
+- The contract: `api/openapi.yaml`. Generated: `internal/api/apigen` (`dev gen`) and `web/src/api/schema.ts` (`dev web-gen`).
+- The dev tool: `cmd/dev/main.go` and its test.
+- The API: `internal/api/view.go` (`timeline`), and a read of a claim's status events in `internal/claims`.
+- The page and its tests: `web/src/App.tsx`, `web/demo/demo.spec.mjs` and `web/e2e/upload.spec.mjs`.
+- The relay test helper: `internal/relay/trace_test.go`.
+
 - [ ] **`dev down` and `dev reset` stop the app's services too:** `--profile app` on both, so `api`, `relay`, `worker` and `web` stop with the stack. A `cmd/dev` test holds the arguments. `dev ps` gets the profile as well, so it shows them.
 - [ ] **The timeline from the audit events:** the contract first (item 6), then `getClaim` reads the claim's `claim.created`, `claim.submitted` and `claim.status_changed` events in chain order and returns every status with its time. A test on Postgres takes a claim to `in_review` and sees every status in order, `validating`, `extracting`, `adjudicating` and `in_review` included. A `failed` claim shows its move too. The page lists them as they are.
 - [ ] **The status line stays in view during processing:** after the submit click, the page moves focus to the `aria-live` status region (scrolling it into view), and `web/demo/demo.spec.mjs` and the e2e test assert it is in the viewport while the claim moves. Re-recording the video is optional and live (see the budget).
@@ -199,6 +222,12 @@ Done when:
 - and `go run ./cmd/dev check` passes.
 
 ## Session 4: workflow versioning, replay tests and M3's gate
+
+**Files:**
+
+- Docs: `docs/adr/0023-…` and `CLAUDE.md`.
+- The replay test: `internal/workflow/replay_test.go`, with the histories in `internal/workflow/testdata/histories/` (written by the export helper only).
+- The dev-half run and the export helper: a stack test in `internal/api`, beside `loop_stack_test.go`.
 
 - [ ] **ADR 0023 first** (item 7), with the CLAUDE.md wording Sai approves.
 - [ ] **The replayer:** confirm the API against SDK v1.52.0's documentation before writing anything (`worker.NewWorkflowReplayer` and its JSON history loader), then `internal/workflow/replay_test.go` replays every history under `internal/workflow/testdata/histories/`. It runs in CI's Go job with no stack.
@@ -215,9 +244,16 @@ Done when:
 
 ## Session 5: the review decision
 
+**Files:**
+
+- Docs: `docs/adr/0024-…`.
+- The contract: `api/openapi.yaml` and the generated code.
+- The schema: `db/migrations/000006_review_decisions.up.sql` and `scripts/db-check.sh`.
+- The decision path: the review handlers in `internal/api`, the decision and lease methods in `internal/claims`, the signal kind in `internal/relay`, the wait in `internal/workflow/claim.go`, `RecomputeClaim` in `internal/pipeline`, and the new actions in `internal/audit`.
+
 - [ ] **ADR 0024** (item 9) and **the contract first:** `InputChange.field` as an enum, the decision reason codes, `listReviewTasks`' order (by settlement deadline, then time waiting), then `dev gen` and `dev lint-api`.
 - [ ] **Migration 000006** and `scripts/db-check.sh` in one commit (see "Data").
-- [ ] **`listReviewTasks`, `claimReviewTask` and `decideReviewTask`,** with tests for every role: a reviewer can do all three; an admin can list but not decide; a submitter can do none. Also tests for a lease held by another reviewer (409), an expired lease, a stale claim version, a change to an unknown field or line (422), and a decision written with its outbox row and audit event in one transaction.
+- [ ] **`listReviewTasks`, `claimReviewTask` and `decideReviewTask`,** with tests for every role: a reviewer can do all three; an admin can list but not decide; a submitter can do none. Also tests for a lease held by another reviewer (409), an expired lease, a stale claim version, a change to an unknown field or line (422), a task with no waiting workflow (409 `no_waiting_workflow`), and a decision written with its outbox row and audit event in one transaction.
 - [ ] **The relay and the workflow:** `reviewDecided` becomes a signal, and `ClaimWorkflow` waits for it after `AdjudicateClaim`, under a marker. Its new branches add histories, exported as in session 4.
 - [ ] **`RecomputeClaim`:** the stored inputs with the changes applied, the engine and `Route`, then version N + 1 and its task, idempotent. The engine runs only on stored inputs and the changes, and makes no model call.
 
@@ -229,10 +265,18 @@ Done when an acceptance test on `seeded-surgery-implant-03`, on a replay client:
 
 ## Session 6: the ledger at finalize
 
+**Files:**
+
+- The schema: `db/migrations/000007_ledger.up.sql` and `scripts/db-check.sh`.
+- The ledger and the cover read: in `internal/claims`.
+- Finalize: `FinalizeClaim` in `internal/pipeline`, and the step in `internal/workflow/claim.go`.
+- Docs: ADR 0022's amendment and the data-model row in `docs/plan/architecture.md`.
+- The seed, only if `golden-07` is seeded: `cmd/datagen/seed.go`.
+
 - [ ] **Migration 000007** (`ledger_entries`) and db-check, the `balance_changed` amendment to ADR 0022, and the cover read (`claims.Store.Cover`) taking earlier use from the policy year's entries.
 - [ ] **`FinalizeClaim`** (item 10): the policy year's lock, the engine re-run against the current balance, then the entries and `decided` (with `decided_at`) and `claim.decided`, or a `balance_changed` version and a new task. All in one transaction and idempotent.
 - [ ] **Two claims on one policy year, decided at the same time:** the test forces both lock orders, as `TestCompleteAndSubmitNeverBothCommit` does. The second finalize sees the first's entries. If its payable changes, it routes with `balance_changed` and is never paid a different amount.
-- [ ] **`golden-07`** (earlier use this year) can now be seeded with a ledger entry instead of being skipped. If it is, session 4's run gains it (57 of 57), and `scenarios.sql` is regenerated by `datagen seed`, never by hand.
+- [ ] **`golden-07`** (earlier use this year) can now be seeded with a ledger entry instead of being skipped. If it is, session 4's run gains it (57 of 57). `datagen seed` writes `db/seed/scenarios.sql` only when the file doesn't exist, so the session either adds an explicit flag to rewrite it, or asks Sai before deleting the file and writing it again. Either way the file is never edited by hand, and the test that regenerates it from the specs still holds.
 
 Done when:
 
@@ -241,6 +285,12 @@ Done when:
 - and `go run ./cmd/dev check` passes. Sessions 5 and 6 merge as one PR.
 
 ## Session 7: the reviewer's page
+
+**Files:**
+
+- The audit endpoint: `ListAuditEvents` in `internal/api`.
+- The page: a reviewer's view in `web/src/`, with no new package.
+- The browser test: `web/e2e/`, and its Go driver beside `internal/api/web_stack_test.go`.
 
 - [ ] **`listAuditEvents`** (reviewer and admin), built and tested, for the page's audit trail.
 - [ ] **The page, in `web/`, still one page with no router:** a reviewer's token shows the queue (reasons, claim value, time waiting); a task's claim, with flagged lines first, each line's category, payable, clauses and confidence, and each adjustment's explanation; the audit trail; and a decision form (approve, correct or override, reason codes, changes by field). It never shows an input for a total. No new npm package: if one is needed, ADR 0021's table and Sai's approval come first.
@@ -282,6 +332,8 @@ Changes from Sai's brief and from week 5's lists, and the checks behind them.
 | Versioning moves first among the rest | The order for the rest | The decision and the missing-documents wait are the first long waits, and a deploy can't terminate a waiting claim |
 | M3's gate is run through the workflow, and gives the histories | Decide first item 8; session 4 | Architecture.md's gate is 50 claims end to end, and only one packet goes through the stack today |
 | A new task for each recomputed version | Decide first item 9 | A person approves the payable they see, and nobody types a total |
+| Tasks carry `awaits_decision`, and old ones answer 409 | Decide first item 9; Data | Every claim already `in_review` has a finished workflow, a signal would wake nothing, and the API can't ask Temporal (rule 3) |
+| A flip of the default changes `.env.example` too | Decide first item 3 | `.env.example` sets `AGENT_MODE=loop`, and `dev up` never changes a variable an existing `.env` already has |
 | An insert-only ledger with an advisory lock | Decide first item 10 | It keeps money insert-only for `claims_app`, and `idempotency_keys` already uses the same lock |
 | `balance_changed` routes, never pays a different amount | Decide first item 10 | Architecture.md requires finalize to re-check the cap; a changed payable needs a person |
 | The test half waits for week 8 | Decide first item 14 | Any tuning after it would spend the held-out half |
