@@ -63,12 +63,12 @@ func tasks() []task {
 	return []task{
 		{name: "up", group: groupStack, run: compose("up", "--detach", "--wait"),
 			help: "Start Postgres, SeaweedFS, Temporal and Grafana LGTM, then wait until they're healthy"},
-		{name: "down", group: groupStack, run: compose("down"),
-			help: "Stop the stack and keep its data"},
-		{name: "reset", group: groupStack, run: compose("down", "--volumes", "--remove-orphans"),
-			help: "Stop the stack and delete all local data"},
-		{name: "ps", group: groupStack, run: compose("ps"),
-			help: "Show the state of each service"},
+		{name: "down", group: groupStack, run: compose(downArgs...),
+			help: "Stop the stack and the app's services, and keep the data"},
+		{name: "reset", group: groupStack, run: compose(resetArgs...),
+			help: "Stop the stack and the app's services, and delete all local data"},
+		{name: "ps", group: groupStack, run: compose(psArgs...),
+			help: "Show the state of each service, the app's included"},
 		{name: "logs", args: "[service...]", group: groupStack, run: compose("logs", "--follow"),
 			help: "Follow the logs of every service, or of the ones named"},
 
@@ -217,6 +217,15 @@ func help(_ context.Context, _ []string) error {
 	}
 	return nil
 }
+
+// The app profile's services (api, relay, worker and web) exist for Compose only with
+// --profile app: without it, `down` leaves them running, still holding the stack's network,
+// and `ps` doesn't list them (week 6, session 3).
+var (
+	downArgs  = []string{"--profile", "app", "down"}
+	resetArgs = []string{"--profile", "app", "down", "--volumes", "--remove-orphans"}
+	psArgs    = []string{"--profile", "app", "ps"}
+)
 
 // compose returns a task that runs `docker compose` with these arguments,
 // followed by any the developer adds.
