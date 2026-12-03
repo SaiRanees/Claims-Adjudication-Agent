@@ -166,6 +166,9 @@ services:
       # From .env, never in the image. Without it the worker doesn't poll the model queue.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       LLM_USAGE_FILE: /var/lib/claims/out/llm-usage.json
+      # single or loop (ADR 0020). The default is the end-to-end eval's verdict, loop
+      # (evals/reports/endtoend, week 5 session 7). The worker refuses any other value.
+      AGENT_MODE: ${AGENT_MODE:-loop}
     volumes:
       # The host's out/ directory, so the worker and the dev tool's record runs count one day's
       # requests in one file (ADR 0016). The directory, not the file: the limiter writes a
