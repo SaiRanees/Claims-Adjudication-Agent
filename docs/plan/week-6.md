@@ -254,11 +254,11 @@ Report `evals/reports/endtoend/2026-12-03-cd412ea52718` (commit `cd412ea`, clean
 - Docs: ADR 0022's amendment.
 - Written only by recorders and runs: `evals/extraction/fixtures/cassettes/agent_loop/`, and the end-to-end report and thresholds.
 
-- [ ] **`seeded-cataract-day-care-05`:** replay the loop's run and name the engine's refusal (field and detail). Then apply item 5's fix: (a) always, and (b) with its re-record if Sai approved it. A test shows the claim's refusal maps to the reason that names its cause.
-- [ ] **The no-summary rule** (item 4), if accepted: ADR 0022's amendment, then `Route`'s rule with table tests for a packet with no summary, one with a summary that prints no history, and one that prints both.
-- [ ] **The wrapped fixture's loop:** `dev record-fixtures` gains the loop's turns for any fixture without them. It is recorded live, from a clean tree, with the worker stopped. `TestWrappedFixtureReplay` gains the loop, and the report's fixture line passes or names why not.
-- [ ] **A fresh end-to-end report and thresholds, by runs.** The floors may rise (fixtures passed to 4, the loop's claims computed), and the strict ceiling may drop. Nothing is lowered.
-- [ ] **The verdict, re-applied** to this report by item 3's rule.
+- [x] **`seeded-cataract-day-care-05`:** replay the loop's run and name the engine's refusal (field and detail). Then apply item 5's fix: (a) always, and (b) with its re-record if Sai approved it. A test shows the claim's refusal maps to the reason that names its cause.
+- [x] **The no-summary rule** (item 4), if accepted: ADR 0022's amendment, then `Route`'s rule with table tests for a packet with no summary, one with a summary that prints no history, and one that prints both.
+- [x] **The wrapped fixture's loop:** `dev record-fixtures` gains the loop's turns for any fixture without them. It is recorded live, from a clean tree, with the worker stopped. `TestWrappedFixtureReplay` gains the loop, and the report's fixture line passes or names why not.
+- [x] **A fresh end-to-end report and thresholds, by runs.** The floors may rise (fixtures passed to 4, the loop's claims computed), and the strict ceiling may drop. Nothing is lowered.
+- [x] **The verdict, re-applied** to this report by item 3's rule.
 
 Done when:
 
@@ -267,6 +267,32 @@ Done when:
 - `golden-38`, `-43` and `-47` are caught under the stricter measure in both modes, or the result names what is left and why;
 - the verdict is re-applied and recorded;
 - every replay has no misses, and `go run ./cmd/dev check` passes.
+
+### Session 2's result (3 December)
+
+The report is `2026-12-03-86c2298d469a`, and the thresholds come from it. The expectation written at the end of session 1 held.
+
+| | Single call | Loop |
+| --- | --- | --- |
+| Silent errors, strict (session 1, `cd412ea52718`) | 2 | 7 |
+| Silent errors, strict (session 2, `86c2298d469a`) | 2 | 4 |
+| Silent errors, and ignoring `incomplete_packet` | 0 and 0 | 0 and 0 |
+| Payable exact | 42/57 | 45/57 (was 44) |
+| Computed | 54/57 | 54/57 (was 53) |
+| Lines right | 677/753 | 697/753 (was 689) |
+
+**The verdict, re-applied: `AGENT_MODE=single`, unchanged.** The loop has more silent errors on the stricter count, 4 to 2. Its four uncaught claims are the ICU step-down claims (`-03`, `-04`, `-06`, `-09`): `B1-L003`, "Equipment Charges", is read as `icu-charges` against a truth of `other-hospital-charges`, so it waits for item 11(a) in week 7. The single call's two are `seeded-cataract-day-care-02` and `-05` (the eye drops, item 12). The default doesn't change, so there's no ADR addendum, and neither `compose.yaml` nor `.env.example` moves.
+
+**`golden-38`, `-43` and `-47` are caught in both modes.** Each has one cause, the condition (pre-existing for `-38` and `-47`, the accident for `-43`). The no-summary rule adds `condition_judgment` to the loop's answer, and the single call already had it from its "unknown". Item 4 resolved all three; no prompt changed.
+
+**`seeded-cataract-day-care-05` is computed in loop mode and exact (₹38,000.00).** Its recorded fourth turn now fails the eye check in `submit_adjudication`: `B1-L001` is tied to the cataract with no eye. The loop resubmits in a new fifth turn, recorded with `dev record-loop`. A claim the engine still refuses for the same cause now routes with `treatment_eye_unknown` (item 5(a), tested in `TestAdjudicate`). **No cassette was deleted.** The refused submission was the run's last turn, so no earlier turn became unreachable, and `TestAgentLoopReplay`'s orphan check passes. Item 5(b)'s deletion approval was not used.
+
+**The wrapped fixture's loop is recorded, and its line fails one check.** Turn 1 was already in the folder; turns 2 to 4 are new. The loop answers 8 of 8 lines right after one refused submission (a wrong clause), and pays the truth's ₹17,852.30. "Every line that pays differently from the truth carries a disagreement" passes. The check that fails is "routes with `lookup_disagreement`". It was written for the single call's recorded answer, which lists two Annexure items the lookup doesn't find, so Sai's rule fires. The loop's answer lists none, so it has nothing to disagree with. The fixtures stand at 3 of 4, and the check is unchanged here: changing it after seeing the result would raise a gated number. Two options are for Sai, and either needs a fresh report run:
+
+- require `lookup_disagreement` only when the answer carries a disagreement, both ways;
+- or keep the check for the single call only.
+
+**Model calls on 3 December (Pacific): 4,** all `gemini-3.5-flash-lite`: 3 for the wrapped fixture's loop and 1 for `-05`'s fifth turn. No call went to the test half. The optional video re-record was skipped.
 
 ## Session 3: small fixes
 
