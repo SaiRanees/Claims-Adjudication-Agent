@@ -9,15 +9,15 @@
 #           denominator, in each mode and for the fixtures).
 # floors:   a run must report at least this many right (payable, golden payable, line
 #           payable, claims computed, fixtures passed).
-# ceilings: a run must report no more than this (silent errors, with every reason and
-#           ignoring incomplete_packet, in each mode).
+# ceilings: a run must report no more than this (silent errors, with every reason,
+#           ignoring incomplete_packet, and on the stricter count, in each mode).
 # max_worker_job_misses: requests without a cassette that the worker's jobs may have,
 #           line_classifier and agent_loop included.
 #
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 format: 1
 half: dev
-report: 2026-12-03-5b1fde07d452.json
+report: 2026-12-03-cd412ea52718.json
 pinned:
   /metrics/claims: 57
   /metrics/fixtures_passed/of: 4
@@ -45,6 +45,8 @@ floors:
 ceilings:
   /metrics/modes/loop/silent_errors: 0
   /metrics/modes/loop/silent_errors_ignoring_incomplete_packet: 0
+  /metrics/modes/loop/silent_errors_strict: 7
   /metrics/modes/single/silent_errors: 0
   /metrics/modes/single/silent_errors_ignoring_incomplete_packet: 0
+  /metrics/modes/single/silent_errors_strict: 2
 max_worker_job_misses: 0
