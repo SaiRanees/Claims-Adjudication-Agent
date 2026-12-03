@@ -105,6 +105,8 @@ func tasks() []task {
 			help: "Report every golden case as pass, fail or unchecked; fails unless all are checked and passing"},
 		{name: "smoke", group: groupGo, run: smoke,
 			help: "Call Gemini once per job with GEMINI_API_KEY from .env, recording any missing smoke cassette (never in CI)"},
+		{name: "loop-proof", group: groupGo, run: loopProof,
+			help: "Session 5's function-calling proof: up to three live agent-loop turns with GEMINI_API_KEY from .env, writing nothing (never in CI)"},
 		{name: "record-pages", group: groupGo, run: recordPages,
 			help: "Record page classification on the dev half, calling Gemini only for pages without a cassette; stops at the day's limit (never in CI)"},
 		{name: "record-lines", group: groupGo, run: recordLines,

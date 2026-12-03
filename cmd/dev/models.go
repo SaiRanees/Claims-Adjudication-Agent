@@ -168,6 +168,22 @@ func recordPages(ctx context.Context, _ []string) error {
 	return run(ctx, nil, "go", recordPagesRun...)
 }
 
+// loopProofRun is session 5's function-calling proof (docs/plan/week-5.md): up to three live
+// turns of the agent loop on flash-lite with every call required, writing nothing.
+var loopProofRun = []string{
+	"test", "-tags", "live", "-count=1", "-v",
+	"-run", "^TestLiveLoopProof$",
+	"./internal/agent/",
+}
+
+// loopProof runs the function-calling proof with the key from .env.
+func loopProof(ctx context.Context, _ []string) error {
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", loopProofRun...)
+}
+
 // smoke runs the live smoke tests with the key from .env.
 func smoke(ctx context.Context, _ []string) error {
 	if err := useModelKey(ctx); err != nil {
