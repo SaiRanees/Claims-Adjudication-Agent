@@ -216,6 +216,24 @@ jobs:
       - name: The replay reproduces the committed report
         run: go run ./cmd/evalrunner extraction --check
 
+  endtoend-eval:
+    name: End-to-end eval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      # Replays the dev half end to end in both agent modes, and the two
+      # fixtures, from the committed cassettes with no key. Fails on any setup,
+      # metric or verdict that differs from the latest report in
+      # evals/reports/endtoend, below evals/thresholds-endtoend.yaml, on a
+      # cassette miss for a worker job (line_classifier and agent_loop
+      # included), or when the thresholds aren't what that report makes.
+      - name: The replay reproduces the committed report and holds its thresholds
+        run: go run ./cmd/evalrunner endtoend --check
+
   windows:
     name: Windows
     runs-on: windows-latest

@@ -9,7 +9,14 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/endtoend"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
+)
+
+// The evals thresholds writes for.
+const (
+	evalExtraction = "extraction"
+	evalEndToEnd   = "endtoend"
 )
 
 // errLowered is thresholds the writer refuses to write because they would hold
@@ -26,8 +33,9 @@ func thresholdsCommand(args []string, stdout, stderr io.Writer) (bool, error) {
 	flags := flag.NewFlagSet("thresholds", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	check := flags.Bool("check", false, "fail unless the thresholds file is what the latest report makes; write nothing")
-	reports := flags.String("reports", extraction.ReportDir, "where the latest report is read")
-	file := flags.String("file", extraction.ThresholdsPath, "the thresholds file")
+	eval := flags.String("eval", evalExtraction, "which eval's thresholds: extraction or endtoend")
+	reports := flags.String("reports", "", "where the latest report is read (default: the eval's report directory)")
+	file := flags.String("file", "", "the thresholds file (default: the eval's)")
 	if err := flags.Parse(args); err != nil {
 		return false, errUsage
 	}
@@ -35,13 +43,36 @@ func thresholdsCommand(args []string, stdout, stderr io.Writer) (bool, error) {
 		return false, fmt.Errorf("%w: unexpected %q", errUsage, flags.Arg(0))
 	}
 
-	latest, path, err := extraction.LatestReport(*reports, extraction.HalfDev)
-	if err != nil {
-		return false, err
+	if *reports == "" {
+		*reports = map[string]string{evalExtraction: extraction.ReportDir, evalEndToEnd: endtoend.ReportDir}[*eval]
 	}
-	next, err := extraction.GenerateThresholds(latest)
-	if err != nil {
-		return false, fmt.Errorf("%s: %w", filepath.ToSlash(path), err)
+	if *file == "" {
+		*file = map[string]string{evalExtraction: extraction.ThresholdsPath, evalEndToEnd: endtoend.ThresholdsPath}[*eval]
+	}
+	var next extraction.Thresholds
+	var path string
+	var render func(extraction.Thresholds) ([]byte, error)
+	switch *eval {
+	case evalExtraction:
+		latest, p, err := extraction.LatestReport(*reports, extraction.HalfDev)
+		if err != nil {
+			return false, err
+		}
+		path, render = p, func(t extraction.Thresholds) ([]byte, error) { return t.YAML() }
+		if next, err = extraction.GenerateThresholds(latest); err != nil {
+			return false, fmt.Errorf("%s: %w", filepath.ToSlash(path), err)
+		}
+	case evalEndToEnd:
+		latest, p, err := endtoend.LatestReport(*reports)
+		if err != nil {
+			return false, err
+		}
+		path, render = p, endtoend.ThresholdsYAML
+		if next, err = endtoend.GenerateThresholds(latest); err != nil {
+			return false, fmt.Errorf("%s: %w", filepath.ToSlash(path), err)
+		}
+	default:
+		return false, fmt.Errorf("%w: --eval %q, want %s or %s", errUsage, *eval, evalExtraction, evalEndToEnd)
 	}
 	prev, err := extraction.LoadThresholds(*file)
 	missing := errors.Is(err, fs.ErrNotExist)
@@ -78,7 +109,7 @@ func thresholdsCommand(args []string, stdout, stderr io.Writer) (bool, error) {
 			return true, nil
 		}
 	}
-	b, err := next.YAML()
+	b, err := render(next)
 	if err != nil {
 		return false, err
 	}

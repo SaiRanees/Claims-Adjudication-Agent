@@ -142,6 +142,8 @@ func tasks() []task {
 			help: "From a fresh npm ci: fail if the web types differ from the contract, then type-check and build (CI runs it)"},
 		{name: "web-test", group: groupApp, run: webTest,
 			help: "Drive a seeded packet through the page to in_review in Playwright's image, the worker keyless and the model queue replayed (no live call)"},
+		{name: "demo", args: "[-replay]", group: groupApp, run: demo,
+			help: "Record the demo: seeded-medical-09 through the page to in_review with the worker live, video in out/demo/ (-replay: keyless, from the cassettes)"},
 		{name: "token", args: "[role] [subject]", group: groupApp, run: token,
 			help: "Print a 12-hour bearer token for calling the API (role: submitter, reviewer or admin)"},
 

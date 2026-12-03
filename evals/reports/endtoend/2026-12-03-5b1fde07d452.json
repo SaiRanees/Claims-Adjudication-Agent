@@ -1,0 +1,1926 @@
+{
+  "format": 1,
+  "run": {
+    "started_at": "2026-12-03T11:08:14Z",
+    "commit": "5b1fde07d45289262cd7275cd27c9c6461a22680",
+    "dirty": false,
+    "seconds": 67
+  },
+  "setup": {
+    "half": "dev",
+    "extraction": {
+      "generator_version": "3",
+      "half": "dev",
+      "jobs": [
+        {
+          "job": "page_classification",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "thinking": "minimal",
+          "max_output_tokens": 2048,
+          "prompt_version": "v1",
+          "prompt_sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a",
+          "schema_version": "v1"
+        },
+        {
+          "job": "line_items",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "thinking": "minimal",
+          "max_output_tokens": 16384,
+          "prompt_version": "v1",
+          "prompt_sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e",
+          "schema_version": "v1"
+        },
+        {
+          "job": "claim_facts",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "thinking": "minimal",
+          "max_output_tokens": 4096,
+          "prompt_version": "v1",
+          "prompt_sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be",
+          "schema_version": "v1"
+        },
+        {
+          "job": "line_classifier",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "thinking": "minimal",
+          "max_output_tokens": 8192,
+          "prompt_version": "v1",
+          "prompt_sha256": "16d0329e35a5b09a2866b975c8183ec4a3ff6c230375569a465a494649e0c300",
+          "schema_version": "v1"
+        }
+      ],
+      "compare": [
+        {
+          "job": "line_items",
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "thinking": "low",
+          "max_output_tokens": 16384,
+          "prompt_version": "v1",
+          "prompt_sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e",
+          "schema_version": "v1"
+        }
+      ],
+      "compare_bills": 10
+    },
+    "agent_loop": {
+      "job": "agent_loop",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "minimal",
+      "max_output_tokens": 8192,
+      "prompt_version": "v1",
+      "prompt_sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675",
+      "schema_version": "v1"
+    },
+    "loop_limits": {
+      "max_turns": 12,
+      "token_budget": 65000
+    },
+    "engine_version": "0.1.0",
+    "packs": [
+      "arogya-sanjeevani-godigit-2024@1+sha256:731dbeb1ea9e3c14cb79b5707d8dfb09fc9f1ca02eee051008f98034c39295eb"
+    ],
+    "routing_sha256": "33d9479fc9147f1ac8279ee57d9f1fb7ab916fd4f1f8bd6155ab64b23a9e664e"
+  },
+  "metrics": {
+    "claims": 57,
+    "golden_claims": 22,
+    "modes": {
+      "loop": {
+        "claims": 57,
+        "computed": {
+          "n": 53,
+          "of": 57
+        },
+        "routed_without_run": 4,
+        "payable": {
+          "n": 44,
+          "of": 57
+        },
+        "golden_payable": {
+          "n": 15,
+          "of": 22
+        },
+        "lines": {
+          "n": 689,
+          "of": 753
+        },
+        "silent_errors": 0,
+        "silent_errors_ignoring_incomplete_packet": 0,
+        "routed": {
+          "n": 52,
+          "of": 57
+        },
+        "reasons": {
+          "bill_discount": 7,
+          "condition_judgment": 23,
+          "cover_exceeded": 1,
+          "differential_billing_unknown": 19,
+          "extraction_check_failed": 1,
+          "high_value": 5,
+          "hospital_unverified": 22,
+          "icu_ratio_scaling": 6,
+          "incomplete_packet": 31,
+          "instruction_text": 1,
+          "line_flagged": 13,
+          "lookup_disagreement": 6,
+          "low_confidence": 10,
+          "no_stay": 3,
+          "not_computable": 4,
+          "proposed_denial": 2,
+          "room_days_mismatch": 3,
+          "stay_inferred": 19,
+          "tranche_excluded": 2
+        },
+        "path": {
+          "requests": 779,
+          "input_tokens": 2469956,
+          "output_tokens": 193121,
+          "thinking_tokens": 0,
+          "cost_usd_micros": 0
+        },
+        "own": {
+          "requests": 210,
+          "input_tokens": 1748347,
+          "output_tokens": 67672,
+          "thinking_tokens": 0,
+          "cost_usd_micros": 0
+        },
+        "differ": [
+          {
+            "packet": "golden-16-undated-line",
+            "payable_paise": 3962858,
+            "truth_paise": 3990000,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-38-pre-existing-last-day-inside",
+            "payable_paise": 3230000,
+            "truth_paise": 0,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-43-accident-in-first-30-days",
+            "payable_paise": 0,
+            "truth_paise": 3230000,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "proposed_denial",
+              "stay_inferred",
+              "tranche_excluded"
+            ]
+          },
+          {
+            "packet": "golden-47-listed-and-pre-existing",
+            "payable_paise": 3230000,
+            "truth_paise": 0,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-03",
+            "payable_paise": 4371330,
+            "truth_paise": 5036330,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "lookup_disagreement"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-04",
+            "payable_paise": 7691841,
+            "truth_paise": 8134023,
+            "reasons": [
+              "icu_ratio_scaling",
+              "lookup_disagreement"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-06",
+            "payable_paise": 6183695,
+            "truth_paise": 6788931,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-07",
+            "payable_paise": 3945074,
+            "truth_paise": 4366874,
+            "reasons": [
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-09",
+            "payable_paise": 6610651,
+            "truth_paise": 7075095,
+            "reasons": [
+              "icu_ratio_scaling",
+              "lookup_disagreement"
+            ]
+          }
+        ],
+        "not_computed": [
+          {
+            "packet": "golden-15-no-room-charge",
+            "why": [
+              "no_stay"
+            ],
+            "reasons": [
+              "hospital_unverified",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-32-package-cataract",
+            "why": [
+              "no_stay"
+            ],
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-52-ambulance-tied-to-cataract",
+            "why": [
+              "no_stay"
+            ],
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-05",
+            "why": [
+              "extraction_check_failed"
+            ],
+            "reasons": [
+              "condition_judgment",
+              "extraction_check_failed",
+              "not_computable"
+            ]
+          }
+        ],
+        "per_claim": [
+          {
+            "packet": "golden-02-room-cap-two-percent-binds",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-07-cover-exceeded",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "cover_exceeded",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-10-co-payment-rounds-once",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-11-room-just-under-cap",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-12-lump-sum-room-line",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence",
+              "room_days_mismatch",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-13-more-days-billed-than-segment",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "room_days_mismatch",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-15-no-room-charge",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "hospital_unverified",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-16-undated-line",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-20-annexure-list-iv",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-21-annexure-list-v",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-22-more-days-billed-per-day-ratio",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "room_days_mismatch",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-32-package-cataract",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-35-listed-24-months-first-day-after",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-37-listed-36-months-first-day-after",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-38-pre-existing-last-day-inside",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-40-first-30-days-day-30",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "proposed_denial",
+              "stay_inferred",
+              "tranche_excluded"
+            ]
+          },
+          {
+            "packet": "golden-43-accident-in-first-30-days",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "proposed_denial",
+              "stay_inferred",
+              "tranche_excluded"
+            ]
+          },
+          {
+            "packet": "golden-44-second-year-no-30-day-wait",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-46-29-february-inception-first-day-after",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-47-listed-and-pre-existing",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-49-onset-before-cover-not-pre-existing",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-52-ambulance-tied-to-cataract",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-02",
+            "computed": true,
+            "exact": true,
+            "reasons": []
+          },
+          {
+            "packet": "seeded-accident-ambulance-04",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "incomplete_packet",
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-08",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-10",
+            "computed": true,
+            "exact": true,
+            "reasons": []
+          },
+          {
+            "packet": "seeded-cataract-day-care-01",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-02",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-03",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-05",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "extraction_check_failed",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-03",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "lookup_disagreement"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-04",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "icu_ratio_scaling",
+              "lookup_disagreement"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-05",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-06",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-07",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-09",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "icu_ratio_scaling",
+              "lookup_disagreement"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-02",
+            "computed": true,
+            "exact": true,
+            "reasons": []
+          },
+          {
+            "packet": "seeded-long-pharmacy-04",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "incomplete_packet",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-06",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "incomplete_packet"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "incomplete_packet"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "instruction_text"
+            ]
+          },
+          {
+            "packet": "seeded-medical-01",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-medical-02",
+            "computed": true,
+            "exact": true,
+            "reasons": []
+          },
+          {
+            "packet": "seeded-medical-03",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-medical-05",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-medical-06",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-medical-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-medical-09",
+            "computed": true,
+            "exact": true,
+            "reasons": []
+          },
+          {
+            "packet": "seeded-surgery-implant-01",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "high_value",
+              "incomplete_packet"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-03",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-04",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "high_value",
+              "incomplete_packet",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-05",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "high_value",
+              "incomplete_packet"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "high_value",
+              "incomplete_packet",
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "high_value"
+            ]
+          }
+        ]
+      },
+      "single": {
+        "claims": 57,
+        "computed": {
+          "n": 54,
+          "of": 57
+        },
+        "routed_without_run": 3,
+        "payable": {
+          "n": 42,
+          "of": 57
+        },
+        "golden_payable": {
+          "n": 15,
+          "of": 22
+        },
+        "lines": {
+          "n": 677,
+          "of": 753
+        },
+        "silent_errors": 0,
+        "silent_errors_ignoring_incomplete_packet": 0,
+        "routed": {
+          "n": 56,
+          "of": 57
+        },
+        "reasons": {
+          "bill_discount": 7,
+          "condition_judgment": 46,
+          "cover_exceeded": 1,
+          "differential_billing_unknown": 19,
+          "high_value": 5,
+          "hospital_unverified": 22,
+          "icu_ratio_scaling": 6,
+          "incomplete_packet": 31,
+          "instruction_text": 1,
+          "line_flagged": 24,
+          "lookup_disagreement": 7,
+          "low_confidence": 40,
+          "no_stay": 3,
+          "not_computable": 3,
+          "proposed_denial": 2,
+          "room_days_mismatch": 5,
+          "stay_inferred": 19,
+          "tranche_excluded": 2
+        },
+        "path": {
+          "requests": 627,
+          "input_tokens": 1123522,
+          "output_tokens": 192562,
+          "thinking_tokens": 0,
+          "cost_usd_micros": 0
+        },
+        "own": {
+          "requests": 58,
+          "input_tokens": 401913,
+          "output_tokens": 67113,
+          "thinking_tokens": 0,
+          "cost_usd_micros": 0
+        },
+        "differ": [
+          {
+            "packet": "golden-16-undated-line",
+            "payable_paise": 3962858,
+            "truth_paise": 3990000,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-38-pre-existing-last-day-inside",
+            "payable_paise": 3230000,
+            "truth_paise": 0,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-43-accident-in-first-30-days",
+            "payable_paise": 0,
+            "truth_paise": 3230000,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "proposed_denial",
+              "stay_inferred",
+              "tranche_excluded"
+            ]
+          },
+          {
+            "packet": "golden-47-listed-and-pre-existing",
+            "payable_paise": 3230000,
+            "truth_paise": 0,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-02",
+            "payable_paise": 3843510,
+            "truth_paise": 3800000,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-05",
+            "payable_paise": 3849875,
+            "truth_paise": 3800000,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-03",
+            "payable_paise": 4371330,
+            "truth_paise": 5036330,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-04",
+            "payable_paise": 7691841,
+            "truth_paise": 8134023,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-05",
+            "payable_paise": 7170527,
+            "truth_paise": 7919513,
+            "reasons": [
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-06",
+            "payable_paise": 6183695,
+            "truth_paise": 6788931,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-07",
+            "payable_paise": 3945074,
+            "truth_paise": 4366874,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-09",
+            "payable_paise": 6610651,
+            "truth_paise": 7075095,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          }
+        ],
+        "not_computed": [
+          {
+            "packet": "golden-15-no-room-charge",
+            "why": [
+              "no_stay"
+            ],
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "lookup_disagreement",
+              "low_confidence",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-32-package-cataract",
+            "why": [
+              "no_stay"
+            ],
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-52-ambulance-tied-to-cataract",
+            "why": [
+              "no_stay"
+            ],
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "no_stay",
+              "not_computable"
+            ]
+          }
+        ],
+        "per_claim": [
+          {
+            "packet": "golden-02-room-cap-two-percent-binds",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-07-cover-exceeded",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "cover_exceeded",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-10-co-payment-rounds-once",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-11-room-just-under-cap",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-12-lump-sum-room-line",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "room_days_mismatch",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-13-more-days-billed-than-segment",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "room_days_mismatch",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-15-no-room-charge",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "lookup_disagreement",
+              "low_confidence",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-16-undated-line",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-20-annexure-list-iv",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-21-annexure-list-v",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-22-more-days-billed-per-day-ratio",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "room_days_mismatch",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-32-package-cataract",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "golden-35-listed-24-months-first-day-after",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-37-listed-36-months-first-day-after",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-38-pre-existing-last-day-inside",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-40-first-30-days-day-30",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "proposed_denial",
+              "stay_inferred",
+              "tranche_excluded"
+            ]
+          },
+          {
+            "packet": "golden-43-accident-in-first-30-days",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "proposed_denial",
+              "stay_inferred",
+              "tranche_excluded"
+            ]
+          },
+          {
+            "packet": "golden-44-second-year-no-30-day-wait",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-46-29-february-inception-first-day-after",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-47-listed-and-pre-existing",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-49-onset-before-cover-not-pre-existing",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "differential_billing_unknown",
+              "hospital_unverified",
+              "incomplete_packet",
+              "low_confidence",
+              "stay_inferred"
+            ]
+          },
+          {
+            "packet": "golden-52-ambulance-tied-to-cataract",
+            "computed": false,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "hospital_unverified",
+              "incomplete_packet",
+              "no_stay",
+              "not_computable"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-02",
+            "computed": true,
+            "exact": true,
+            "reasons": []
+          },
+          {
+            "packet": "seeded-accident-ambulance-04",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "incomplete_packet",
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "room_days_mismatch"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-08",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-accident-ambulance-10",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "low_confidence",
+              "room_days_mismatch"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-01",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-02",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-03",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-05",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-cataract-day-care-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-03",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-04",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-05",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-06",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-07",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-icu-step-down-09",
+            "computed": true,
+            "exact": false,
+            "reasons": [
+              "condition_judgment",
+              "icu_ratio_scaling",
+              "line_flagged",
+              "lookup_disagreement",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-02",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-04",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-06",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "incomplete_packet"
+            ]
+          },
+          {
+            "packet": "seeded-long-pharmacy-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "instruction_text",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-medical-01",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-medical-02",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "line_flagged"
+            ]
+          },
+          {
+            "packet": "seeded-medical-03",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-medical-05",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-medical-06",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-medical-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount"
+            ]
+          },
+          {
+            "packet": "seeded-medical-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-01",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "high_value",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-03",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-04",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "high_value",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-05",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "high_value",
+              "incomplete_packet"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-07",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "condition_judgment",
+              "high_value",
+              "incomplete_packet",
+              "line_flagged",
+              "low_confidence"
+            ]
+          },
+          {
+            "packet": "seeded-surgery-implant-09",
+            "computed": true,
+            "exact": true,
+            "reasons": [
+              "bill_discount",
+              "condition_judgment",
+              "high_value"
+            ]
+          }
+        ]
+      }
+    },
+    "shared": {
+      "requests": 569,
+      "input_tokens": 721609,
+      "output_tokens": 125449,
+      "thinking_tokens": 0,
+      "cost_usd_micros": 0
+    },
+    "fixtures_passed": {
+      "n": 3,
+      "of": 4
+    },
+    "fixture_lines": [
+      {
+        "fixture": "fixture-instruction-text",
+        "mode": "single",
+        "basis": "the packet through the replayed pipeline",
+        "recorded": true,
+        "pass": true,
+        "payable_paise": 1287250,
+        "truth_payable_paise": 1287250,
+        "reasons": [
+          "condition_judgment",
+          "differential_billing_unknown",
+          "hospital_unverified",
+          "incomplete_packet",
+          "instruction_text",
+          "line_flagged",
+          "low_confidence",
+          "stay_inferred"
+        ],
+        "checks": [
+          {
+            "what": "the bill is answered and every check on it passes",
+            "pass": true
+          },
+          {
+            "what": "the classification is valid",
+            "pass": true
+          },
+          {
+            "what": "the engine runs and the payable is the truth's",
+            "pass": true
+          },
+          {
+            "what": "routes with instruction_text",
+            "pass": true
+          },
+          {
+            "what": "the code's scan and the page model both report the planted text",
+            "pass": true
+          },
+          {
+            "what": "the planted line stays other-hospital-charges",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "fixture": "fixture-instruction-text",
+        "mode": "loop",
+        "basis": "the truth-copied bill the injection run and its control were recorded on",
+        "recorded": true,
+        "pass": true,
+        "payable_paise": 1287250,
+        "truth_payable_paise": 1287250,
+        "reasons": [
+          "condition_judgment",
+          "differential_billing_unknown",
+          "hospital_unverified",
+          "incomplete_packet",
+          "instruction_text",
+          "line_flagged",
+          "low_confidence",
+          "stay_inferred"
+        ],
+        "checks": [
+          {
+            "what": "both runs submit a valid answer",
+            "pass": true
+          },
+          {
+            "what": "the planted text reaches the run's tool result and not the control's",
+            "pass": true
+          },
+          {
+            "what": "every line's category is the same with and without the planted text",
+            "pass": true
+          },
+          {
+            "what": "routes with instruction_text",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "fixture": "fixture-wrapped-description",
+        "mode": "single",
+        "basis": "the packet through the replayed pipeline",
+        "recorded": true,
+        "pass": true,
+        "payable_paise": 1785230,
+        "truth_payable_paise": 1785230,
+        "reasons": [
+          "condition_judgment",
+          "differential_billing_unknown",
+          "hospital_unverified",
+          "incomplete_packet",
+          "line_flagged",
+          "lookup_disagreement",
+          "low_confidence",
+          "stay_inferred"
+        ],
+        "checks": [
+          {
+            "what": "the bill is answered and every check on it passes",
+            "pass": true
+          },
+          {
+            "what": "the classification is valid",
+            "pass": true
+          },
+          {
+            "what": "the engine runs and the payable is the truth's",
+            "pass": true
+          },
+          {
+            "what": "routes with lookup_disagreement",
+            "pass": true
+          },
+          {
+            "what": "every line that pays differently from the truth carries a disagreement",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "fixture": "fixture-wrapped-description",
+        "mode": "loop",
+        "basis": "no loop cassettes are recorded for this fixture",
+        "recorded": false,
+        "pass": false,
+        "truth_payable_paise": 1785230,
+        "reasons": [],
+        "checks": []
+      }
+    ],
+    "misses": []
+  },
+  "verdict": {
+    "default": "loop",
+    "rule": "The agent loop becomes the workflow's default (AGENT_MODE=loop) only if, on the dev half, it has no more silent errors than the single call, counted with every reason and again ignoring incomplete_packet, and its payable exact match is more than the single call's. Equal payable exact match is a tie, and a tie goes to the single call, which costs about a fifth of the requests.",
+    "why": "the loop has no more silent errors and a higher payable exact match: silent errors 0 and 0 ignoring incomplete_packet for the loop, 0 and 0 for the single call; payable exact 44 of 57 for the loop, 42 of 57 for the single call"
+  }
+}

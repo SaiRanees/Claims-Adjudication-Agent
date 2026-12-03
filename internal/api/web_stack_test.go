@@ -74,7 +74,7 @@ func TestThePageTakesAPacketToReview(t *testing.T) {
 	mw := worker.New(tc, workflow.ModelTaskQueue(workflow.TaskQueue), worker.Options{})
 	workflow.RegisterModel(mw, &workflow.ModelActivities{
 		Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: model},
-		Extractor:  extractor, Lines: extractor,
+		Extractor:  extractor, Lines: extractor, Loop: extractor,
 	})
 	if err := mw.Start(); err != nil {
 		t.Fatal(err)

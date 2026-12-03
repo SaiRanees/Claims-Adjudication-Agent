@@ -284,18 +284,18 @@ Done when:
 
 ## Session 7: the end-to-end eval and the demo
 
-- [ ] **`go run ./cmd/evalrunner endtoend`** (package `evals/endtoend`): per dev-half packet, preparation through the committed cassettes, normalisation, the classifier (and, separately, the loop), the engine on the truth's cover and register entry, `Route`, and a comparison with the engine run on the truth's facts. Both modes are scored on the same claims. It reports:
+- [x] *(Done, `5b1fde0`; report `2026-12-03-5b1fde07d452`.)* **`go run ./cmd/evalrunner endtoend`** (package `evals/endtoend`): per dev-half packet, preparation through the committed cassettes, normalisation, the classifier (and, separately, the loop), the engine on the truth's cover and register entry, `Route`, and a comparison with the engine run on the truth's facts. Both modes are scored on the same claims. It reports:
   - payable exact match, n of 57, and for the 22 golden packets, against the hand-checked figures in `golden-cases.csv` (read only);
   - **silent errors twice,** once with every reason and once ignoring `incomplete_packet`, each with a target of zero;
   - the share routed, the reasons by count, claims computed and claims routed without a run;
   - per-line payable exact match, requests, tokens and dollars per claim, and each mode's cost beside its result;
   - the two fixtures, each with its own pass-or-fail line;
   - a first-page note that the thresholds were tuned on the dev half.
-- [ ] `thresholds --eval endtoend` writes `evals/thresholds-endtoend.yaml` from a clean-tree report; `--check` and a CI job ("End-to-end eval", replay with no key) fail below it, on a changed pin or on a miss for a worker job; a test builds a deliberately worse report and sees it rejected, as week 4 did.
-- [ ] **CLAUDE.md's rule 9** gains the new file, reports and cassettes, in the words Sai approved in "Decide first".
-- [ ] **The loop's verdict** by the rule in "Decide first", recorded in the report and as an addendum to ADR 0020, and `AGENT_MODE`'s default set in `compose.yaml` to match.
-- [ ] **The runbook,** `docs/demo.md`, and the README's first-run section: from a fresh clone, `dev up`, `migrate`, `seed`, `app` and `web`, `datagen render` and `datagen claim` for the chosen packet, `dev token submitter`, the page, then the status to `in_review`, and `dev db-check`. The fresh clone is run after `dev reset`, which deletes the local data, so Sai agrees before it runs.
-- [ ] **The live run and its video,** with the Playwright test's video on, in `out/demo/`. The worker is live: it spends the day's quota (about 25 requests, at most 45) and leaves no cassette.
+- [x] *(Done, `69f96db` and `1dbeb0c`.)* `thresholds --eval endtoend` writes `evals/thresholds-endtoend.yaml` from a clean-tree report; `--check` and a CI job ("End-to-end eval", replay with no key) fail below it, on a changed pin or on a miss for a worker job; a test builds a deliberately worse report and sees it rejected, as week 4 did.
+- [x] *(Done, `1dbeb0c`.)* **CLAUDE.md's rule 9** gains the new file, reports and cassettes, in the words Sai approved in "Decide first".
+- [x] *(Done, `1dbeb0c`: `loop`.)* **The loop's verdict** by the rule in "Decide first", recorded in the report and as an addendum to ADR 0020, and `AGENT_MODE`'s default set in `compose.yaml` to match.
+- [x] *(Done, `be0738f`; followed from a fresh clone on 3 December.)* **The runbook,** `docs/demo.md`, and the README's first-run section: from a fresh clone, `dev up`, `migrate`, `seed`, `app` and `web`, `datagen render` and `datagen claim` for the chosen packet, `dev token submitter`, the page, then the status to `in_review`, and `dev db-check`. The fresh clone is run after `dev reset`, which deletes the local data, so Sai agrees before it runs.
+- [x] *(Done: 22 live requests, `out/demo/seeded-medical-09.webm`.)* **The live run and its video,** with the Playwright test's video on, in `out/demo/`. The worker is live: it spends the day's quota (about 25 requests, at most 45) and leaves no cassette.
 
 Done when:
 
@@ -303,6 +303,39 @@ Done when:
 - the loop's verdict is recorded and the default matches it;
 - the runbook has been followed from a fresh clone to `in_review`, with the claim's audit chain checked by `dev db-check`, and the video exists;
 - and `go run ./cmd/dev check` passes from a fresh clone.
+
+
+### Session 7's result, 3 December
+
+- **The end-to-end report** is `evals/reports/endtoend/2026-12-03-5b1fde07d452` (replayed on `5b1fde0`), with `evals/thresholds-endtoend.yaml` (13 pinned, 9 floors, 4 ceilings) written from it by `thresholds --eval endtoend`. `endtoend --check` reproduces it, and CI's End-to-end eval job runs the same check. `TestAWorseEndToEndReportIsRejected` builds a worse report (one loop payable fewer, one more single-call silent error, 56 claims, a fixture failing, a loop miss) and sees every one rejected, and `thresholds` refuses to lower anything. Both modes ran on the same 57 claims and the same drafts:
+
+  | | single call | agent loop |
+  | --- | --- | --- |
+  | Payable exact match | 42 of 57 | 44 of 57 |
+  | Golden packets against `golden-cases.csv` | 15 of 22 | 15 of 22 |
+  | Line payable exact match | 677 of 753 | 689 of 753 |
+  | Silent errors, every reason / ignoring `incomplete_packet` | 0 / 0 | 0 / 0 |
+  | Claims computed | 54 | 53 |
+  | Share routed | 56 of 57 (98.2%) | 52 of 57 (91.2%) |
+  | Requests per claim, whole path / own step | 11.0 / 1.0 | 13.7 / 3.7 |
+  | Input tokens per claim, whole path / own step | 19,711 / 7,051 | 43,333 / 30,673 |
+
+  The shared extraction is 569 requests (721,609 input tokens), and every dollar figure is $0 on the free tier. The fixtures are 3 of 4: the instruction-text fixture passes in both modes and the wrapped fixture with the single call; the wrapped fixture has no loop cassettes, so its loop line fails as "not recorded". The first page says the thresholds were tuned on the dev half.
+- **The verdict: `AGENT_MODE=loop`.** By the rule in "Decide first", the loop has no more silent errors on either count and a higher payable exact match (44 against 42). It is recorded in the report and in ADR 0020's addendum of 3 December. compose.yaml passes `AGENT_MODE=${AGENT_MODE:-loop}` to the worker and `.env.example` sets it; the worker's own default when the variable is absent stays `single`.
+- **Rule 9** in CLAUDE.md has Sai's sentence word for word.
+- **The runbook** (`docs/demo.md`, and the README's first run) was followed from a fresh clone of the branch after `dev reset`: `dev up`, `migrate`, `seed`, `app`, `datagen render -only seeded-medical-09 -check`, `datagen claim`, `dev token submitter`, then `dev demo -replay` (a rehearsal: 22 requests from the cassettes, no live call) and the live `dev demo`. `dev db-check` passed every check, the claim's 18-event audit chain among them.
+- **The live demo:** `seeded-medical-09` went from the page's form to `in_review` in just over two minutes, in loop mode (4 turns), with a proposed payable of ₹44,288.90 of ₹51,652.50: exactly the engine's figure on the truth's facts. It had no review reason, as in the replay, and its task is open for a person. The video is `out/demo/seeded-medical-09.webm` (git-ignored). The bearer-token field is `type="password"` (the test asserts it), and frames taken from the video show only dots. No signed URL, token, JWT secret or API key appears in the containers' logs, the dev tool's output or the Playwright output. Playwright keeps no trace or screenshot, and the api logs no requests.
+- **The day's model calls:** 22 live `gemini-3.5-flash-lite` requests on the Pacific date 3 December (15 page classifications, 2 line-item ranges, 1 claim-facts request and 4 agent turns), against a budget of about 25 and at most 45. 19 of the 22 request hashes equal a committed cassette's. The other 3 are the loop's later turns, where the live answers took a different path from the recording. Everything else this session replayed from cassettes.
+
+## Open items from session 7
+
+- **The loop's errors reach a person by accident.** `golden-38`, `-43` and `-47` are ₹32,300 off in both modes. The single call routes them with `condition_judgment` and `low_confidence`, but the loop gives neither: they reach a person only through `incomplete_packet`, `differential_billing_unknown` and `stay_inferred`, which are unrelated to the error. Every claim stops at a person anyway (ADR 0022), so nothing is paid wrongly. But a test-half run, or a packet with a summary and a registered hospital, could turn these into silent errors. The loop's own floor and what it reports as `condition_judgment` need a look before the `--release` run.
+- **`seeded-cataract-day-care-05` isn't computed in loop mode** (`extraction_check_failed`, `not_computable`); with the single call it is computed and over by the eye-drop miss.
+- **The wrapped fixture has no loop cassettes.** Recording them takes a few live turns, under rule 9's recorder.
+- **The status timeline shows two entries** (created and current), as session 4 built it; the audit chain has every change. A full timeline would need the API to read the status events.
+- **The demo video shows the form while the claim is processed:** the status line is below the fold until the result appears. Scrolling it into view after the click is a one-line change to `web/demo/demo.spec.mjs`, for the next recording.
+- **`dev down` and `dev reset` leave the `app` profile's containers running** (Compose skips services in a profile that isn't named), so the fresh-clone run needed `docker compose --profile app down` first.
+- ICU equipment charges and the cataract eye-drop miss stay open, as below.
 
 ## Open items carried from week 4
 

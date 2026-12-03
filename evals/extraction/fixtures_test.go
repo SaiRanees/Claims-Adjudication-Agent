@@ -13,8 +13,6 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
-const wrappedFixture = "fixture-wrapped-description"
-
 func fixtureSpec(t *testing.T, id string) datagen.Spec {
 	t.Helper()
 	specs, err := Fixtures()

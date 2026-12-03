@@ -39,6 +39,18 @@
 // its numerator and caps silent errors and the like, from a report that ran on
 // a clean tree. It refuses to write thresholds that would lower a floor or
 // change a pinned denominator (CLAUDE.md, rule 9).
+//
+// Week 5 adds the end-to-end eval (evals/endtoend):
+//
+//	go run ./cmd/evalrunner endtoend                        replay the dev half in both agent modes, write a report
+//	go run ./cmd/evalrunner endtoend --check                replay and compare with the latest report and its thresholds
+//	go run ./cmd/evalrunner thresholds --eval endtoend      write evals/thresholds-endtoend.yaml from the latest report
+//
+// endtoend takes every dev-half packet through the extraction, then the line
+// classifier and, separately, the agent loop, the engine on the truth's cover
+// and routing, from the committed cassettes only, and scores both modes on the
+// same claims, with the two fixtures' pass-or-fail lines and the loop's verdict.
+// Reports go to evals/reports/endtoend.
 package main
 
 import (
@@ -72,7 +84,10 @@ const usage = `Usage:
       --release                    allow the test half
       --check                      replay, compare with the latest report, write nothing
       --max-usd N                  the cost cap for record and live, default 10
-  evalrunner thresholds [--check]  Write evals/thresholds.yaml from the latest dev report (a clean-tree run),
+  evalrunner endtoend [--check]    Replay the end-to-end eval on the dev half, both agent modes, and write its report,
+                                   or with --check compare with the latest report and its thresholds, writing nothing
+  evalrunner thresholds [--eval extraction|endtoend] [--check]
+                                   Write evals/thresholds.yaml (or thresholds-endtoend.yaml) from the latest dev report (a clean-tree run),
                                    or with --check fail unless the file is what that report makes
 `
 
@@ -97,6 +112,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case cmd == "extraction":
 		var ok bool
 		ok, err = extractionCommand(context.Background(), args[1:], stdout, stderr)
+		if errors.Is(err, errUsage) {
+			fmt.Fprintln(stderr, "evalrunner:", err)
+			fmt.Fprint(stderr, usage)
+			return exitUsage
+		}
+		if err == nil && !ok {
+			return exitFail
+		}
+	case cmd == "endtoend":
+		var ok bool
+		ok, err = endtoendCommand(context.Background(), args[1:], stdout, stderr)
 		if errors.Is(err, errUsage) {
 			fmt.Fprintln(stderr, "evalrunner:", err)
 			fmt.Fprint(stderr, usage)

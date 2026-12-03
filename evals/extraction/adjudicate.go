@@ -38,9 +38,52 @@ type ClaimAdjudication struct {
 	Missing []string
 }
 
+// ModeAnswers is one agent mode's classification of each claim, by packet: the
+// single call's answer or the loop's submission, and for the loop whether the
+// run ended at its turn limit or token budget with no answer (ADR 0020).
+type ModeAnswers struct {
+	// Source is review.SourceSingle or review.SourceLoop; routing reads each
+	// source's own confidence floor.
+	Source string
+	// Answers is each packet's classification; a packet with none (a cassette
+	// miss) is adjudicated with no classification.
+	Answers map[string]*jobs.Classification
+	// StepLimit marks the loop runs that ended at a limit.
+	StepLimit map[string]bool
+}
+
+// SingleAnswers are the single call's answers in a run.
+func SingleAnswers(res Result) ModeAnswers {
+	m := ModeAnswers{Source: review.SourceSingle, Answers: map[string]*jobs.Classification{}, StepLimit: map[string]bool{}}
+	for _, r := range res.ClassifierRun.Results {
+		got := r.Got
+		m.Answers[r.Item.Packet] = &got
+	}
+	return m
+}
+
+// LoopAnswers are the loop's submissions in a run, as the workflow's
+// AdjudicateClaim reads them.
+func LoopAnswers(ev LoopEval) ModeAnswers {
+	m := ModeAnswers{Source: review.SourceLoop, Answers: map[string]*jobs.Classification{}, StepLimit: map[string]bool{}}
+	for _, r := range ev.Results {
+		got := r.Run.Classification
+		m.Answers[r.Item.Packet] = &got
+		m.StepLimit[r.Item.Packet] = r.Run.End.StepLimit()
+	}
+	return m
+}
+
 // AdjudicateAll adjudicates and routes every claim the replay made a draft
-// for, on the truth's cover, with the pack the truth's policy period selects.
+// for, on the single call's answers.
 func AdjudicateAll(res Result, packets []Packet, cfg review.Config) ([]ClaimAdjudication, error) {
+	return AdjudicateMode(res, packets, cfg, SingleAnswers(res))
+}
+
+// AdjudicateMode adjudicates and routes every claim the replay made a draft
+// for on one mode's answers, on the truth's cover, with the pack the truth's
+// policy period selects, as the workflow's AdjudicateClaim does.
+func AdjudicateMode(res Result, packets []Packet, cfg review.Config, mode ModeAnswers) ([]ClaimAdjudication, error) {
 	reg, err := rulepacks.Registry()
 	if err != nil {
 		return nil, err
@@ -56,11 +99,6 @@ func AdjudicateAll(res Result, packets []Packet, cfg review.Config) ([]ClaimAdju
 	classified := map[string]ClassifiedPacket{}
 	for _, c := range res.Classified {
 		classified[c.Packet.ID] = c
-	}
-	answers := map[string]*jobs.Classification{}
-	for _, r := range res.ClassifierRun.Results {
-		got := r.Got
-		answers[r.Item.Packet] = &got
 	}
 	var out []ClaimAdjudication
 	for _, pd := range res.Drafts {
@@ -85,8 +123,8 @@ func AdjudicateAll(res Result, packets []Packet, cfg review.Config) ([]ClaimAdju
 			return len(p.CodeInstructionLike) > 0 || len(p.ModelInstructionLike) > 0
 		})
 		claim := agent.Claim{
-			ClaimedPaise: pd.Input.Claim.ClaimedPaise, Draft: pd.Draft, Classification: answers[pd.Packet],
-			Source:               review.SourceSingle,
+			ClaimedPaise: pd.Input.Claim.ClaimedPaise, Draft: pd.Draft, Classification: mode.Answers[pd.Packet],
+			Source: mode.Source, StepLimit: mode.StepLimit[pd.Packet],
 			MissingDocuments:     pageTypeNames(jobs.Missing(jobs.Checklist(jobs.PartTypes(pd.Input.Parts), pd.Context))),
 			PagesInstructionText: pagesInstruction,
 		}
@@ -99,7 +137,7 @@ func AdjudicateAll(res Result, packets []Packet, cfg review.Config) ([]ClaimAdju
 			names[label] = w.fact.ID
 		}
 		out = append(out, ClaimAdjudication{
-			Packet: pd.Packet, Group: pd.Group, Draft: pd, Classification: answers[pd.Packet],
+			Packet: pd.Packet, Group: pd.Group, Draft: pd, Classification: mode.Answers[pd.Packet],
 			Outcome: o, Truth: truth, TruthFacts: e.Facts.Lines, TruthLine: names, Missing: claim.MissingDocuments,
 		})
 	}

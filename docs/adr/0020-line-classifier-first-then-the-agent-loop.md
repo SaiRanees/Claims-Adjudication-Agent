@@ -60,3 +60,28 @@ Four facts shape how it's built for the demo ([week-4.md](../plan/week-4.md)):
 **Decision.** `tool_choice` joins the hash under the same rule as `tools` and `turns`. It is encoded with `omitempty`, so a request that leaves it at its zero value (no required call, as every job before the loop sends) encodes exactly as before, and `HashVersion` stays 1. `TestToolsAndTurnsJoinTheHash` holds that a change to the tool choice alone moves the hash, and `TestEveryCommittedCassetteStillHashesToItsName` that every committed cassette still hashes to its name.
 
 **Consequences.** "A future field must follow it" (above) now covers three fields, not two. A request's earlier turns must also end in the tools' results: request validation refuses a conversation whose last turn is the model's, since its calls have no answer.
+
+## Addendum, 3 December 2026: the loop is the default, by the end-to-end eval
+
+**Why.** The decision above keeps the single call as the baseline the loop has to beat, and week 5's plan fixed how before the loop ran ("Decide first", accepted 1 December): on the dev half, in the end-to-end report, "the loop becomes the default only if it has **no more silent errors** and a **payable exact match at least the single call's**; a tie goes to the single call, which costs about a fifth of the requests." Silent errors are counted twice, with every reason and ignoring `incomplete_packet`, and the loop must have no more on both counts; an equal payable exact match is the tie. `evals/endtoend`'s `Decide` applies the rule, with a table test, and every end-to-end report records the verdict, which CI compares with the latest committed report.
+
+**Result.** The first end-to-end report (`evals/reports/endtoend/2026-12-03-5b1fde07d452`, on the 57 dev claims, replayed from the committed cassettes, both modes on the same drafts):
+
+| | single call | agent loop |
+| --- | --- | --- |
+| Payable exact match | 42 of 57 | 44 of 57 |
+| Golden packets against `golden-cases.csv` | 15 of 22 | 15 of 22 |
+| Line payable exact match | 677 of 753 | 689 of 753 |
+| Silent errors, every reason / ignoring `incomplete_packet` | 0 / 0 | 0 / 0 |
+| Claims computed | 54 | 53 |
+| Share routed (one reason or more) | 56 of 57 | 52 of 57 |
+| Requests per claim, whole path / its own step | 11.0 / 1.0 | 13.7 / 3.7 |
+| Input tokens per claim, its own step | 7,051 | 30,673 |
+
+**Decision.** The loop has no more silent errors and a higher payable exact match, so it is the default: compose.yaml passes `AGENT_MODE=${AGENT_MODE:-loop}` to the worker, and `.env.example` sets `AGENT_MODE=loop`. The worker's own default when the variable is absent stays `single`, so a worker run outside Compose doesn't change mode silently. `single` remains supported and tested, and `.env` can set it.
+
+**Consequences.**
+
+- A claim costs about 3.7 times the model requests and 4.3 times the input tokens of its own step (13.7 against 11.0 requests over the whole path). On the free tier that is still well inside 500 a day for a demo.
+- The loop routes fewer claims and gives fewer `condition_judgment` (23 against 46) and `low_confidence` (10 against 40) reasons. Its two silent-error counts are zero on the dev half, but three of its wrong payables (`golden-38`, `-43` and `-47`) reach a person only through reasons unrelated to that error (`incomplete_packet`, `differential_billing_unknown`, `stay_inferred`). The routing thresholds were tuned on this dev half, so these figures are the best case; the honest comparison is a `--release` run on the test half, after the demo and with Sai's go-ahead, and the verdict is revisited then.
+- The wrapped-description fixture has no loop cassettes: its loop line in the report fails as "not recorded". The instruction fixture's loop line is the injection run and its control, on the truth-copied bill.
