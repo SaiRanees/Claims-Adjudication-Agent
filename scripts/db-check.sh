@@ -34,6 +34,8 @@ ADJ1=ffffffff-0000-7000-8000-0000000000b2
 ADJ2=ffffffff-0000-7000-8000-0000000000b3
 TASK1=ffffffff-0000-7000-8000-0000000000b4
 TASK2=ffffffff-0000-7000-8000-0000000000b5
+RUN1=ffffffff-0000-7000-8000-0000000000b6
+RUN2=ffffffff-0000-7000-8000-0000000000b7
 
 # claims_app's privileges, one table per line, sorted by name. The letters are Postgres ACL
 # letters: r SELECT, a INSERT, w UPDATE, d DELETE, D TRUNCATE, x REFERENCES, t TRIGGER.
@@ -41,6 +43,8 @@ TASK2=ffffffff-0000-7000-8000-0000000000b5
 EXPECTED_GRANTS='adjudication_lines=ra
 adjudications=ra
 adjustments=ra
+agent_messages=ra
+agent_runs=ra
 audit_events=ra
 claim_drafts=ra
 claims=ra+w(decided_at,status,submitted_at)
@@ -221,6 +225,28 @@ adjudicated() {
 	printf "%s; %s; %s; %s; %s; %s; %s; %s; %s" "$(new_claim)" "$(accepted "$DOC1" file-a 2)" "$(pages "$DOC1" 2)" \
 		"$(claim_draft)" "$(line_item "$LINE1" B1-L001 "$DOC1" 1)" "$(line_item "$LINE2" B1-L002 "$DOC1" 2)" \
 		"$(model_call "$MODEL1" "$CLAIM")" "$(classification "$CLS1" "$MODEL1" req-1)" "$(adjudication "$ADJ1" 1)"
+}
+
+# The agent loop's rows (migration 000005).
+agent_run() { # agent_run ID CLAIM_ID
+	printf "INSERT INTO agent_runs (id, claim_id, model, prompt_version, tools_version, max_turns, token_budget)
+		VALUES ('%s', '%s', 'test-model', 'v1', 'v1', 12, 0)" "$1" "$2"
+}
+
+agent_message() { # agent_message RUN_ID TURN ROLE CALL_INDEX MODEL_CALL_LITERAL CONTENT [TOKENS_LITERAL]
+	printf "INSERT INTO agent_messages (run_id, claim_id, turn, role, call_index, model_call_id, content, input_tokens)
+		VALUES ('%s', '%s', %s, '%s', %s, %s, '%s', %s)" "$1" "$CLAIM" "$2" "$3" "$4" "$5" "$6" "${7:-NULL}"
+}
+
+loop_classification() { # loop_classification ID MODEL_CALL_ID RUN_LITERAL [SOURCE]
+	printf "INSERT INTO line_classifications (id, claim_id, source, schema_version, request_hash,
+		model_call_id, output, checks, validity, agent_run_id)
+		VALUES ('%s', '%s', '%s', 'line_classifier.v1', sha256('loop'), '%s', '{}', '{}', 'valid', %s)" 		"$1" "$CLAIM" "${4:-loop}" "$2" "$3"
+}
+
+# looped: $CLAIM with a run, its first model turn and that turn's one result.
+looped() {
+	printf "%s; %s; %s; %s; %s" "$(new_claim)" "$(model_call "$MODEL1" "$CLAIM")" "$(agent_run "$RUN1" "$CLAIM")" 		"$(agent_message "$RUN1" 1 model 0 "'$MODEL1'" '[]' 9000)" "$(agent_message "$RUN1" 1 tool 0 NULL '{}')"
 }
 
 idempotency_key() { # idempotency_key REQUEST
@@ -486,7 +512,19 @@ must_fail "a decided task has its outcome" "$APP_URL" 23514 "$(new_claim); $(rev
 must_fail "a task can't name another claim's adjudication" "$APP_URL" 23503 \
 	"$(adjudicated); $(other_claim);
 	 INSERT INTO review_tasks (id, claim_id, adjudication_id) VALUES ('$TASK1', '$CLAIM2', '$ADJ1')"
-for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks; do
+must_pass "a run stores its turns and results" "$APP_URL" "$(looped)"
+must_fail "a claim runs the loop once" "$APP_URL" 23505 "$(looped); $(agent_run "$RUN2" "$CLAIM")"
+must_fail "a turn's message is stored once" "$APP_URL" 23505 	"$(looped); $(model_call "$MODEL2" "$CLAIM"); $(agent_message "$RUN1" 1 model 0 "'$MODEL2'" '[]' 9000)"
+must_fail "a model message names its model call" "$APP_URL" 23514 	"$(looped); $(agent_message "$RUN1" 2 model 0 NULL '[]' 9000)"
+must_fail "a tool message names no model call" "$APP_URL" 23514 	"$(looped); $(model_call "$MODEL2" "$CLAIM"); $(agent_message "$RUN1" 1 tool 1 "'$MODEL2'" '{}')"
+must_fail "a model message is a list of calls" "$APP_URL" 23514 	"$(looped); $(model_call "$MODEL2" "$CLAIM"); $(agent_message "$RUN1" 2 model 0 "'$MODEL2'" '{}' 9000)"
+must_fail "a model call makes one turn" "$APP_URL" 23505 	"$(looped); $(agent_message "$RUN1" 2 model 0 "'$MODEL1'" '[]' 9000)"
+must_fail "a message can't use another claim's model call" "$APP_URL" 23503 	"$(looped); $(other_claim); $(model_call "$MODEL2" "$CLAIM2"); $(agent_message "$RUN1" 2 model 0 "'$MODEL2'" '[]' 9000)"
+must_pass "a loop classification names its run" "$APP_URL" "$(looped); $(loop_classification "$CLS1" "$MODEL1" "'$RUN1'")"
+must_fail "a loop classification can't name no run" "$APP_URL" 23514 	"$(looped); $(loop_classification "$CLS1" "$MODEL1" NULL)"
+must_fail "a single call's classification names no run" "$APP_URL" 23514 	"$(looped); $(loop_classification "$CLS1" "$MODEL1" "'$RUN1'" single)"
+must_fail "a classification can't name another claim's run" "$APP_URL" 23503 	"$(looped); $(other_claim); $(agent_run "$RUN2" "$CLAIM2"); $(loop_classification "$CLS1" "$MODEL1" "'$RUN2'")"
+for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages; do
 	must_fail "claims_app cannot UPDATE $t" "$APP_URL" 42501 "UPDATE $t SET created_at = created_at"
 	must_fail "claims_app cannot DELETE from $t" "$APP_URL" 42501 "DELETE FROM $t"
 done
