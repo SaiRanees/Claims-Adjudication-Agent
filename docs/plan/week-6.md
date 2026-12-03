@@ -167,13 +167,13 @@ Order matters: the measure lands and is reported before anything that could move
 - Written only by runs: `evals/reports/endtoend/` and `evals/thresholds-endtoend.yaml`.
 - Only if the default changes: `docs/adr/0020-…`, `compose.yaml` and `.env.example`.
 
-- [ ] **The causes:** `evals/endtoend/causes.go` diffs the run's engine input against the truth's, per item 1's table, pairing lines through the existing label map. It runs the engine once per difference with the truth's value put in, to find the causes that move the payable.
-- [ ] **The attribution:** for each cause, the related reasons the claim actually has, read from the line-level evidence: the classified line's review flag and confidence against the mode's floor, disagreements by label, draft line flags, and engine flags by `LineID`. `Route`, the contract and ADR 0022 don't change.
-- [ ] **The report:** each mode gains "Silent errors, strict (target 0)". The table of wrong payables gains each cause and whether it was caught, and a new list shows every uncaught cause with the reasons the claim did have. The first page defines both measures.
-- [ ] **The gate:** the writer's `ceilings` gain `silent_errors_strict` (an addition, every existing key unchanged), and `TestAWorseEndToEndReportIsRejected` gains a report with one more strict error.
-- [ ] **The verdict:** `evals/endtoend/verdict.go` takes the stricter count by item 3's rule, with table tests for a tie, a loss on the stricter count alone, and a win. The verdict is applied to this session's report. If the default changes, this session writes ADR 0020's addendum and changes `compose.yaml` and `.env.example` in the same PR.
-- [ ] **The investigation,** in this plan's result: for `golden-38`, `-43` and `-47` in each mode, what was answered (pre-existing, listed group, accident, the condition's confidence), whether the loop called `check_waiting_period` and with what, what the truth holds, and which reasons the claim had and why. Then the per-claim count of the loop's "no" answers on packets with no printed history. Read only from the replayed runs, with no model call.
-- [ ] **A fresh report and thresholds, by runs:** `go run ./cmd/evalrunner endtoend` on a clean tree, then `thresholds --eval endtoend`.
+- [x] **The causes:** `evals/endtoend/causes.go` diffs the run's engine input against the truth's, per item 1's table, pairing lines through the existing label map. It runs the engine once per difference with the truth's value put in, to find the causes that move the payable.
+- [x] **The attribution:** for each cause, the related reasons the claim actually has, read from the line-level evidence: the classified line's review flag and confidence against the mode's floor, disagreements by label, draft line flags, and engine flags by `LineID`. `Route`, the contract and ADR 0022 don't change.
+- [x] **The report:** each mode gains "Silent errors, strict (target 0)". The table of wrong payables gains each cause and whether it was caught, and a new list shows every uncaught cause with the reasons the claim did have. The first page defines both measures.
+- [x] **The gate:** the writer's `ceilings` gain `silent_errors_strict` (an addition, every existing key unchanged), and `TestAWorseEndToEndReportIsRejected` gains a report with one more strict error.
+- [x] **The verdict:** `evals/endtoend/verdict.go` takes the stricter count by item 3's rule, with table tests for a tie, a loss on the stricter count alone, and a win. The verdict is applied to this session's report. If the default changes, this session writes ADR 0020's addendum and changes `compose.yaml` and `.env.example` in the same PR.
+- [x] **The investigation,** in this plan's result: for `golden-38`, `-43` and `-47` in each mode, what was answered (pre-existing, listed group, accident, the condition's confidence), whether the loop called `check_waiting_period` and with what, what the truth holds, and which reasons the claim had and why. Then the per-claim count of the loop's "no" answers on packets with no printed history. Read only from the replayed runs, with no model call.
+- [x] **A fresh report and thresholds, by runs:** `go run ./cmd/evalrunner endtoend` on a clean tree, then `thresholds --eval endtoend`.
 
 Done when:
 
@@ -183,6 +183,68 @@ Done when:
 - the verdict is applied and recorded in the report (and in ADR 0020, `compose.yaml` and `.env.example` if it changed);
 - `endtoend --check` and `dev eval-extraction --check` pass, and no cassette, truth or golden case changed;
 - and `go run ./cmd/dev check` passes.
+
+### Session 1's result (3 December)
+
+Report `evals/reports/endtoend/2026-12-03-cd412ea52718` (commit `cd412ea`, clean tree), then `evals/thresholds-endtoend.yaml` from it. The thresholds file adds two ceilings, single 2 and loop 7, and every existing key is unchanged. `endtoend --check` reproduces the report and holds the thresholds. `dev eval-extraction --check` still reproduces `2026-12-02-38dd46b00d56`. No cassette, truth, golden case or `internal/rules` file changed, and no model was called.
+
+| | single call | agent loop |
+| --- | --- | --- |
+| Payable exact match | 42 of 57 | 44 of 57 |
+| Silent errors, every reason / ignoring `incomplete_packet` | 0 / 0 | 0 / 0 |
+| **Silent errors, strict** | **2** | **7** |
+
+**The uncaught causes.** Every one was found by `moves`: none was refused, together or unexplained.
+
+| Mode | Claim | Cause | The claim's reasons |
+| --- | --- | --- | --- |
+| single | `seeded-cataract-day-care-02`, `-05` | `B2-L001` to `B2-L003` (pharmacy eye drops): treatment and eye. The truth ties them to the cataract, and the single call doesn't. | `condition_judgment` only |
+| loop | `golden-38`, `-47` | the condition: pre-existing | `differential_billing_unknown`, `hospital_unverified`, `incomplete_packet`, `stay_inferred` |
+| loop | `golden-43` | the condition: accident | the same, with `proposed_denial` and `tranche_excluded` |
+| loop | `seeded-icu-step-down-03`, `-04`, `-06`, `-09` | `B1-L003` ("Equipment Charges"): category | `icu_ratio_scaling`, `lookup_disagreement` (on `B1-L002`), and on some `condition_judgment`, `bill_discount`, or `low_confidence` (on `B1-L012`) |
+
+**Checking the ICU attribution.** On `seeded-icu-step-down-06` in loop mode, `B1-L003` has `review` false and a confidence of 90, which is at the floor, not under it. The only disagreement names `B1-L002` (Definition 24), and the claim's `low_confidence` comes from `B1-L012` at 85, so the cause is rightly uncaught. The single call misreads the same line on six ICU claims and flags it on all six (`line_flagged`, `low_confidence`). The loop flags it on one of its five (`-07`).
+
+**These four rest on a truth Sai has ruled wrong (item 11(a)).** Definition 24 makes ICU equipment `icu-charges`, which is what both modes answered. Week 7's day 1 corrects the truth, and these four are then no longer wrong payables.
+
+**The verdict: the single call.** The loop has more strict silent errors (7 against 2), so by item 3's rule the default flips:
+
+- ADR 0020 has an addendum for the change.
+- `compose.yaml` now has `AGENT_MODE: ${AGENT_MODE:-single}`, and `.env.example` has `AGENT_MODE=single` (`fd53211`).
+- `docs/demo.md` and the README now say so.
+- An existing `.env` keeps `AGENT_MODE=loop` until it is edited, because `dev up` adds only new variables.
+- Nothing pinned the compose default. `dev web-test`'s and the demo's packets are exact in both modes, and their assertions read the API's own adjudication.
+
+**The investigation: `golden-38`, `-43` and `-47`.** Read from the replayed runs, with no model call. None of the three packets prints a discharge summary: the golden packets print bills only, so no page states a history, an onset or an accident.
+
+| Claim | Truth | Single call: pre-existing / listed / accident / confidence | Loop: pre-existing / listed / accident / confidence | Payable, both modes, against the truth |
+| --- | --- | --- | --- | --- |
+| `golden-38` | pre-existing, inside the 36-month wait | unknown / none / unknown / 0 | no / none / no / 95 | ₹32,300.00 against ₹0.00 |
+| `golden-43` | an accident (onset 2025-05-10), in the first 30 days | unknown / none / unknown / 0 | no / none / no / 90 | ₹0.00 against ₹32,300.00 |
+| `golden-47` | listed (24 months) and pre-existing | unknown / none / unknown / 50 | no / none / no / 100 | ₹32,300.00 against ₹0.00 |
+
+- **The single call's "unknown" routes all three.** `ConditionNeedsJudgment` adds `condition_judgment`, and the confidence under 90 adds `low_confidence`. The single call pays the same wrong amounts, but under the stricter count all three are caught.
+- **The loop's answers raise neither reason.** It answered "no" with high confidence and named no item, and with no accident printed an accident answer of "no" raises nothing. So it gets neither `condition_judgment` nor `low_confidence`.
+- **The loop never called `check_waiting_period` on these three.**
+  - `golden-38`: `get_claim_facts` (all), then `submit_adjudication`.
+  - `golden-43`: `get_claim_facts` three times (all, condition and stay, lines), then `submit_adjudication`.
+  - `golden-47`: `get_claim_facts` (all), then `submit_adjudication` twice. The two submissions differ only in clause IDs: the first cited `C.I.4` on the room line.
+- **Item 4's no-summary rule (session 2) adds `condition_judgment` to all three.**
+
+**The loop's pre-existing answers per claim.** On the 22 dev packets that print no history (all 22 golden packets, none with a discharge summary):
+
+- **The single call** answers "unknown" on all 22.
+- **The loop** answers "no" on 18 and "unknown" on 4.
+- **The 18 "no"s are on:** `golden-02`, `-07`, `-10`, `-11`, `-13`, `-15`, `-16`, `-20`, `-22`, `-32`, `-37`, `-38`, `-40`, `-43`, `-44`, `-47`, `-49` and `-52`. Only `-38`, `-43` and `-47` have a truth where the answer moves the payable.
+- **On the 35 packets that print a history,** the single call answers no 16, unknown 14 and yes 5, and the loop answers no 25, unknown 3 and yes 7.
+
+**Found ahead of session 2.** `seeded-cataract-day-care-05` is the hypothesis in item 5. The loop tied `B1-L001`, a room-rent line, to the cataract with no eye. The engine refuses it with `Facts.Lines[0].Treatment.Eye: a cataract line needs left or right, got ""`, which `engineRefusal` maps to `extraction_check_failed`.
+
+**What I expect from session 2,** written before it runs:
+
+- The no-summary rule catches `golden-38`, `-43` and `-47` in loop mode.
+- The loop's strict count then falls to 4, the ICU claims, plus whatever `cataract-day-care-05` becomes once it is computed.
+- The single call stays at 2, so the default stays single, resting on the four ICU claims until week 7 corrects their truth.
 
 ## Session 2: the loop's gaps
 
