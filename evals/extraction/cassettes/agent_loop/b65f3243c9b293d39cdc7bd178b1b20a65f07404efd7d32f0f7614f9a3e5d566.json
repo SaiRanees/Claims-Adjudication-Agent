@@ -1,0 +1,116 @@
+{
+  "format": 1,
+  "hash": "b65f3243c9b293d39cdc7bd178b1b20a65f07404efd7d32f0f7614f9a3e5d566",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v1",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "db447eba68d927a1d394d5915367b4dd7290297ca8b78edeecb2446e4f46f5cb"
+      },
+      {
+        "role": "tool",
+        "sha256": "93b5d57cc6274371e8ad773e2609c427b7407e8ea187c86f9a016a91e860d1f8"
+      },
+      {
+        "role": "model",
+        "sha256": "79e7cffe5f49c529ec7f3579bafd79a6a8028d329582e8fca81fb50d939e6644"
+      },
+      {
+        "role": "tool",
+        "sha256": "c02650c70403f97d2f2c4f26e2683758eeda75a74b81e27d95013ae65788310d"
+      },
+      {
+        "role": "model",
+        "sha256": "1d2c2d035075e2244c821ac4fcac56d6d37184375932dd4de61857cc4d9493a6"
+      },
+      {
+        "role": "tool",
+        "sha256": "6e8436c82d9d23ed9ae48d123a7b1ffe21f1a2506f899c1b388f5b40ddaa9463"
+      },
+      {
+        "role": "model",
+        "sha256": "c6b02ff87821578001445ac87c48307957e825bcb2dbba67692ff35f985f5d70"
+      },
+      {
+        "role": "tool",
+        "sha256": "fa2dbd099efa9752f9a61f59ff616bbbc27aad4a0e5f1e050a0e97b8a9b71421"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 8546,
+    "cached_input_tokens": 6075,
+    "output_tokens": 35,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-03T06:03:43Z",
+  "calls": [
+    {
+      "id": "call_17687282093721855386",
+      "name": "lookup_item_list",
+      "arguments": {
+        "list": "annexure-a",
+        "text": "Inj. Tramadol 50 mg"
+      },
+      "signature": "EqQBCqEBAVjVB3vM27yAxn8thNYkere5No3hA+cMRnbSEjTdlKlgkt/cIl0en6bxfClyhJKAMZ77hSgFQSafQOMhNY/eVLPl+8v9odxw6aM27b72c2K2rTjjzpRSFruy+DgekkxkMJWJYsdBUQaR3JYn5UOl8us7Cyl4TVE/gtBSV70yHAlu7x/7RC4H8/qU0qadE71T1xf1CV46a4R4baMA9Wzhi1I="
+    }
+  ]
+}

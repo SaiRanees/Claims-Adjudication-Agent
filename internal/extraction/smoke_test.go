@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
@@ -135,11 +136,18 @@ func smokeCases(t *testing.T) []smokeCase {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The agent loop's first turn is the same for every claim: the vocabulary, the task and the
+	// tools, with no history. Its answer must be a call the declarations accept.
+	loopTurn, err := agent.LoopRequest(cfg, vocab, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return []smokeCase{
 		{job: jobs.JobPageClassification, req: classify, packet: p, billNum: billNum},
 		{job: jobs.JobLineItems, req: extract, packet: p, billNum: billNum},
 		{job: jobs.JobClaimFacts, req: facts, packet: p, billNum: billNum},
 		{job: jobs.JobLineClassifier, req: classifier, packet: p, billNum: billNum},
+		{job: agent.JobAgentLoop, req: loopTurn, packet: p, billNum: billNum},
 	}
 }
 
@@ -195,6 +203,16 @@ func checkAnswer(t *testing.T, c smokeCase, res llm.Result) {
 		}
 		if len(out.Lines) != 2 || out.Lines[0].Label != "B1-L001" || out.Lines[1].Label != "B1-L002" {
 			t.Errorf("%s: want the two lines in order, got %+v", c.job, out.Lines)
+		}
+	case agent.JobAgentLoop:
+		if len(res.Calls) == 0 {
+			t.Fatalf("%s: the first turn made no call", c.job)
+		}
+		if err := llm.CheckCalls(c.req, res.Calls); err != nil {
+			t.Fatalf("%s: %v", c.job, err)
+		}
+		if res.Calls[0].Name != agent.ToolGetClaimFacts {
+			t.Errorf("%s: the first call is %s, not %s", c.job, res.Calls[0].Name, agent.ToolGetClaimFacts)
 		}
 	default:
 		t.Fatalf("no check for job %s", c.job)

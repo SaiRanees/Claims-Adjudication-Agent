@@ -68,8 +68,8 @@ type WorkerConfig struct {
 	// LLMMode is LLM_MODE, and only live is accepted (ADR 0014): the worker
 	// never writes a cassette from real data or replays one into a claim.
 	LLMMode llm.Mode
-	// AgentMode is AGENT_MODE: how a claim's lines are classified. Only "single", the default,
-	// is accepted until the agent loop is built (week 5, session 6).
+	// AgentMode is AGENT_MODE: how a claim's lines are classified, "single" (the default) or
+	// "loop" (ADR 0020).
 	AgentMode string
 	// GeminiAPIKey is GEMINI_API_KEY. Without one the worker still serves the claims queue,
 	// but doesn't poll the model queue, so a claim waits at classification until a worker
@@ -190,19 +190,21 @@ func workerLLMMode(getenv func(string) string) (llm.Mode, error) {
 	return m, nil
 }
 
-// AgentModeSingle is the single-call line classifier, the only agent mode the worker runs today.
-const AgentModeSingle = "single"
+// The agent modes the worker runs: the single-call line classifier, and the agent loop (ADR 0020).
+const (
+	AgentModeSingle = "single"
+	AgentModeLoop   = "loop"
+)
 
-// workerAgentMode reads AGENT_MODE, default single, and refuses any other mode: the loop waits
-// for week 5's session 6.
+// workerAgentMode reads AGENT_MODE, single by default or loop, and refuses any other mode.
 func workerAgentMode(getenv func(string) string) (string, error) {
 	switch v := getenv("AGENT_MODE"); v {
 	case "", AgentModeSingle:
 		return AgentModeSingle, nil
-	case "loop":
-		return "", errors.New("AGENT_MODE: loop isn't built yet; use single")
+	case AgentModeLoop:
+		return AgentModeLoop, nil
 	default:
-		return "", fmt.Errorf("AGENT_MODE: %q is not single", v)
+		return "", fmt.Errorf("AGENT_MODE: %q is neither single nor loop", v)
 	}
 }
 

@@ -57,18 +57,22 @@ func TestLoadConfig(t *testing.T) {
 }
 
 func TestParseConfigRefuses(t *testing.T) {
-	ok := "single:\n  confidence_floor: 90\n  source: a run\nhigh_value:\n  paise: 100\n  source: a run\n"
+	loop := "loop:\n  confidence_floor: 80\n  source: a loop run\n"
+	ok := "single:\n  confidence_floor: 90\n  source: a run\n" + loop + "high_value:\n  paise: 100\n  source: a run\n"
 	if _, err := ParseConfig([]byte(ok)); err != nil {
 		t.Fatalf("a good file: %v", err)
 	}
 	for name, src := range map[string]string{
-		"an unknown field":  ok + "extra: 1\n",
-		"a floor above 100": strings.Replace(ok, "90", "101", 1),
-		"a negative floor":  strings.Replace(ok, "90", "-1", 1),
-		"no floor source":   strings.Replace(ok, "  source: a run\nhigh", "  source: ''\nhigh", 1),
-		"a zero amount":     strings.Replace(ok, "paise: 100", "paise: 0", 1),
-		"a float amount":    strings.Replace(ok, "paise: 100", "paise: 1.5", 1),
-		"no amount source":  strings.TrimSuffix(ok, "  source: a run\n") + "  source: ' '\n",
+		"an unknown field":    ok + "extra: 1\n",
+		"a floor above 100":   strings.Replace(ok, "90", "101", 1),
+		"a negative floor":    strings.Replace(ok, "90", "-1", 1),
+		"no floor source":     strings.Replace(ok, "  source: a run\nloop", "  source: ''\nloop", 1),
+		"no loop floor":       strings.Replace(ok, loop, "", 1),
+		"a loop floor of 101": strings.Replace(ok, "80", "101", 1),
+		"no loop source":      strings.Replace(ok, "a loop run", "' '", 1),
+		"a zero amount":       strings.Replace(ok, "paise: 100", "paise: 0", 1),
+		"a float amount":      strings.Replace(ok, "paise: 100", "paise: 1.5", 1),
+		"no amount source":    strings.TrimSuffix(ok, "  source: a run\n") + "  source: ' '\n",
 	} {
 		if _, err := ParseConfig([]byte(src)); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -77,7 +81,7 @@ func TestParseConfigRefuses(t *testing.T) {
 }
 
 func cfg() Config {
-	return Config{Single: Floor{ConfidenceFloor: 90, Source: "test"}, HighValue: Amount{Paise: 1_000_000, Source: "test"}}
+	return Config{Single: Floor{ConfidenceFloor: 90, Source: "test"}, Loop: Floor{ConfidenceFloor: 80, Source: "test"}, HighValue: Amount{Paise: 1_000_000, Source: "test"}}
 }
 
 // clean is a valid classification with nothing to look at: every confidence
@@ -179,10 +183,42 @@ func TestRouteRefuses(t *testing.T) {
 	if _, err := Route(cfg(), Input{Source: SourceSingle, Classification: clean(), DraftFlags: []string{"a_new_flag"}}); err == nil {
 		t.Error("an unknown draft flag was routed")
 	}
-	if _, err := Route(cfg(), Input{Source: SourceLoop, Classification: clean()}); err == nil {
-		t.Error("the loop has no floor yet, but was routed")
-	}
 	if _, err := Route(cfg(), Input{Source: "agent", Classification: clean()}); err == nil {
 		t.Error("an unknown source was routed")
+	}
+}
+
+// TestALoopRoutesWithItsOwnFloor: the loop's answers are held to the loop's floor, and a loop
+// that ended at a limit routes with step_limit and no classification reason.
+func TestALoopRoutesWithItsOwnFloor(t *testing.T) {
+	at := func(conf int64) *extraction.Classification {
+		c := clean()
+		c.Lines[0].Confidence = conf
+		return c
+	}
+	tests := []struct {
+		name string
+		in   Input
+		want []string
+	}{
+		{"single at 85 is under its floor", Input{Source: SourceSingle, Classification: at(85)}, []string{ReasonLowConfidence}},
+		{"loop at 85 is over its floor", Input{Source: SourceLoop, Classification: at(85)}, []string{}},
+		{"loop at 79 is under its floor", Input{Source: SourceLoop, Classification: at(79)}, []string{ReasonLowConfidence}},
+		{"a loop at its step limit", Input{Source: SourceLoop, StepLimit: true, NotComputable: []string{ReasonStepLimit}},
+			[]string{ReasonNotComputable, ReasonStepLimit}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Route(cfg(), tt.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got == nil {
+				got = []string{}
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

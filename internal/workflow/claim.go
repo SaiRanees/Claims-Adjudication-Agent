@@ -51,6 +51,11 @@ const (
 	activityCheckPacket       = "CheckPacket"
 	activityClassifyLines     = "ClassifyLines"
 	activityAdjudicateClaim   = "AdjudicateClaim"
+	activityAgentMode         = "AgentMode"
+	activityStartAgent        = "StartAgent"
+	activityAgentTurn         = "AgentTurn"
+	activityAgentTool         = "AgentTool"
+	activityFinishAgent       = "FinishAgent"
 
 	// The application error types a step gives up with, which decide a failed claim's reason.
 	errorTypeDailyLimit = "daily_limit"
@@ -131,6 +136,15 @@ type PartRef struct {
 	ClaimID string `json:"claimId"`
 	PartID  string `json:"partId"`
 	Kind    string `json:"kind"`
+}
+
+// AgentRef names a step of a claim's agent loop: the claim, its run, and the turn and call it
+// is about. IDs and counts only (ADR-0004).
+type AgentRef struct {
+	ClaimID string `json:"claimId"`
+	RunID   string `json:"runId"`
+	Turn    int    `json:"turn,omitempty"`
+	Call    int    `json:"call,omitempty"`
 }
 
 // FailInput is FailClaim's input: the claim and a reason code, a small enum.
@@ -351,12 +365,12 @@ func readPacket(ctx sdkworkflow.Context, claimID string) error {
 	}
 	log.Info("the packet is checked", "claimId", claimID, "missing", packet.Missing)
 
-	// The agent step (week 5, session 3): the line classifier reads the stored draft on the model
-	// queue, then the engine and routing run on what is stored and the claim moves to in_review
+	// The agent step (week 5, sessions 3 and 6): the line classifier, or the agent loop when the
+	// worker runs AGENT_MODE=loop, reads the stored draft on the model queue, then the engine and routing run on what is stored and the claim moves to in_review
 	// in one transaction. A claim the engine can't run is routed, never failed; only
 	// infrastructure that runs out of retries fails it. The workflow ends at in_review.
-	if err := sdkworkflow.ExecuteActivity(modelCtx, activityClassifyLines, ref).Get(ctx, nil); err != nil {
-		return fail(activityClassifyLines, err)
+	if step, err := classifyLines(ctx, stepCtx, modelCtx, ref); err != nil {
+		return fail(step, err)
 	}
 	var adjudicated pipeline.AdjudicationSummary
 	if err := sdkworkflow.ExecuteActivity(stepCtx, activityAdjudicateClaim, ref).Get(ctx, &adjudicated); err != nil {
@@ -419,6 +433,8 @@ type Extractor interface {
 type Activities struct {
 	Checker Checker
 	Steps   Steps
+	// Agent runs the agent loop's steps; nil means the worker runs only the single call.
+	Agent AgentSteps
 }
 
 // LineClassifier asks the line classifier about a claim's stored draft; pipeline.Extractor
@@ -432,6 +448,8 @@ type ModelActivities struct {
 	Classifier Classifier
 	Extractor  Extractor
 	Lines      LineClassifier
+	// Loop makes the agent loop's model turns; nil when the worker runs only the single call.
+	Loop AgentTurner
 }
 
 // CheckDocument checks one uploaded file and commits its verdict (documents.Checker). A
@@ -684,7 +702,8 @@ func stepError(err error) error {
 		errors.Is(err, claims.ErrDraftDiffers), errors.Is(err, claims.ErrNoDraft),
 		errors.Is(err, pipeline.ErrStoredDraftDiffers),
 		errors.Is(err, claims.ErrNoClassification), errors.Is(err, pipeline.ErrNoReviewConfig),
-		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported):
+		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported),
+		errors.Is(err, pipeline.ErrLoopOutOfStep), errors.Is(err, claims.ErrNoAgentRun):
 		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
 	}
 	return err
@@ -732,4 +751,150 @@ func Register(r worker.Registry, activities *Activities) {
 // queue (ModelTaskQueue).
 func RegisterModel(r worker.Registry, activities *ModelActivities) {
 	r.RegisterActivity(activities)
+}
+
+// agentModeChange marks the workflow version that asks the worker which agent mode it runs.
+// Histories from before it classify lines with the single call, as they did.
+const agentModeChange = "agent-mode"
+
+// classifyLines classifies the claim's lines in the worker's agent mode, and returns the step
+// that gave up, if one did. The single call is one activity. The loop runs a turn at a time: an
+// AgentTurn on the model queue makes the model call, one AgentTool per call answers it, and the
+// last call's answer says whether the run ends there (a submission, the turn limit or the token
+// budget); a turn the loop can't go on from ends it too. FinishAgent then stores the run's
+// classification. Only IDs and counts pass through here (ADR-0004), and the loop is bounded by
+// the run's turn limit, which the activities enforce and the workflow checks again.
+func classifyLines(ctx, stepCtx, modelCtx sdkworkflow.Context, ref ClaimRef) (string, error) {
+	mode := pipeline.AgentModeSingle
+	if sdkworkflow.GetVersion(ctx, agentModeChange, sdkworkflow.DefaultVersion, 1) == 1 {
+		if err := sdkworkflow.ExecuteActivity(stepCtx, activityAgentMode, ref).Get(ctx, &mode); err != nil {
+			return activityAgentMode, err
+		}
+	}
+	if mode != pipeline.AgentModeLoop {
+		return activityClassifyLines, sdkworkflow.ExecuteActivity(modelCtx, activityClassifyLines, ref).Get(ctx, nil)
+	}
+	var start pipeline.AgentStart
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityStartAgent, ref).Get(ctx, &start); err != nil {
+		return activityStartAgent, err
+	}
+	if start.RunID == "" {
+		// No policy year covers the admission: nothing to ask, and AdjudicateClaim routes it.
+		return "", nil
+	}
+	for turn := 1; ; turn++ {
+		if turn > start.MaxTurns {
+			return activityAgentTurn, temporal.NewNonRetryableApplicationError(
+				fmt.Sprintf("the run went past its %d turns", start.MaxTurns), errorTypePermanent, nil)
+		}
+		var t pipeline.AgentTurnSummary
+		at := AgentRef{ClaimID: ref.ClaimID, RunID: start.RunID, Turn: turn}
+		if err := sdkworkflow.ExecuteActivity(modelCtx, activityAgentTurn, at).Get(ctx, &t); err != nil {
+			return activityAgentTurn, err
+		}
+		if t.Malformed {
+			break
+		}
+		var answer pipeline.AgentToolSummary
+		for i := range t.Calls {
+			at.Call = i
+			if err := sdkworkflow.ExecuteActivity(stepCtx, activityAgentTool, at).Get(ctx, &answer); err != nil {
+				return activityAgentTool, err
+			}
+		}
+		if answer.End != "" {
+			break
+		}
+	}
+	return activityFinishAgent, sdkworkflow.ExecuteActivity(stepCtx, activityFinishAgent, AgentRef{ClaimID: ref.ClaimID, RunID: start.RunID}).Get(ctx, nil)
+}
+
+// AgentSteps are the agent loop's steps on the claims queue; pipeline.Pipeline provides them.
+type AgentSteps interface {
+	Mode(ctx context.Context) (string, error)
+	StartAgent(ctx context.Context, claimID uuid.UUID) (pipeline.AgentStart, error)
+	AgentTool(ctx context.Context, claimID, runID uuid.UUID, turn, call int) (pipeline.AgentToolSummary, error)
+	FinishAgent(ctx context.Context, claimID, runID uuid.UUID) error
+}
+
+// AgentTurner makes one turn of the agent loop; pipeline.Extractor provides it.
+type AgentTurner interface {
+	AgentTurn(ctx context.Context, claimID, runID uuid.UUID, turn int) (pipeline.AgentTurnSummary, error)
+}
+
+// AgentMode says which agent mode the worker runs: single, unless its Agent steps say loop.
+func (a *Activities) AgentMode(ctx context.Context, _ ClaimRef) (string, error) {
+	if a.Agent == nil {
+		return pipeline.AgentModeSingle, nil
+	}
+	mode, err := a.Agent.Mode(ctx)
+	if err != nil {
+		return "", temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
+	}
+	return mode, nil
+}
+
+// StartAgent stores the claim's run of the loop, once, and returns its ID and turn limit.
+func (a *Activities) StartAgent(ctx context.Context, ref ClaimRef) (pipeline.AgentStart, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return pipeline.AgentStart{}, err
+	}
+	if a.Agent == nil {
+		return pipeline.AgentStart{}, temporal.NewNonRetryableApplicationError("the worker runs no agent loop", errorTypePermanent, nil)
+	}
+	s, err := a.Agent.StartAgent(ctx, claimID)
+	return s, stepError(err)
+}
+
+// AgentTool answers one call of a turn and stores the result.
+func (a *Activities) AgentTool(ctx context.Context, ref AgentRef) (pipeline.AgentToolSummary, error) {
+	claimID, runID, err := ref.ids()
+	if err != nil {
+		return pipeline.AgentToolSummary{}, err
+	}
+	if a.Agent == nil {
+		return pipeline.AgentToolSummary{}, temporal.NewNonRetryableApplicationError("the worker runs no agent loop", errorTypePermanent, nil)
+	}
+	s, err := a.Agent.AgentTool(ctx, claimID, runID, ref.Turn, ref.Call)
+	return s, stepError(err)
+}
+
+// FinishAgent stores the finished run's classification.
+func (a *Activities) FinishAgent(ctx context.Context, ref AgentRef) error {
+	claimID, runID, err := ref.ids()
+	if err != nil {
+		return err
+	}
+	if a.Agent == nil {
+		return temporal.NewNonRetryableApplicationError("the worker runs no agent loop", errorTypePermanent, nil)
+	}
+	return stepError(a.Agent.FinishAgent(ctx, claimID, runID))
+}
+
+// AgentTurn makes one model turn of the loop. It heartbeats as the other model steps do.
+func (a *ModelActivities) AgentTurn(ctx context.Context, ref AgentRef) (pipeline.AgentTurnSummary, error) {
+	claimID, runID, err := ref.ids()
+	if err != nil {
+		return pipeline.AgentTurnSummary{}, err
+	}
+	if a.Loop == nil {
+		return pipeline.AgentTurnSummary{}, temporal.NewNonRetryableApplicationError("the model worker runs no agent loop", errorTypePermanent, nil)
+	}
+	stop := heartbeats(ctx, modelHeartbeatEvery)
+	defer stop()
+	s, err := a.Loop.AgentTurn(ctx, claimID, runID, ref.Turn)
+	return s, stepError(err)
+}
+
+func (r AgentRef) ids() (uuid.UUID, uuid.UUID, error) {
+	claimID, err := uuid.Parse(r.ClaimID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("claim ID %q", r.ClaimID), "input", err)
+	}
+	runID, err := uuid.Parse(r.RunID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("run ID %q", r.RunID), "input", err)
+	}
+	return claimID, runID, nil
 }

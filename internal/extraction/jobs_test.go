@@ -26,6 +26,11 @@ func TestSchemaBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, job := range slices.Sorted(maps.Keys(cfg.Jobs)) {
+		if job == "agent_loop" {
+			// The loop answers through tool calls, with no response schema; internal/agent
+			// holds its declarations to the same bounds.
+			continue
+		}
 		s, err := Schema(job, cfg.Jobs[job].SchemaVersion)
 		if err != nil {
 			t.Fatal(err)

@@ -171,6 +171,8 @@ type ClassificationRow struct {
 	Output        json.RawMessage
 	Checks        json.RawMessage
 	Valid         bool
+	// AgentRunID names the loop's run on a row whose source is loop, and is nil otherwise.
+	AgentRunID *uuid.UUID
 }
 
 // SaveClassification stores one classifier answer, once per (claim, source,
@@ -223,11 +225,11 @@ func insertClassification(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, c C
 	var got uuid.UUID
 	err = tx.QueryRow(ctx, `
 		INSERT INTO line_classifications (id, claim_id, source, schema_version, request_hash, model_call_id,
-		                                  output, checks, validity)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		                                  output, checks, validity, agent_run_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		ON CONFLICT (claim_id, source, request_hash) DO NOTHING
 		RETURNING id`,
-		id, claimID, c.Source, c.SchemaVersion, c.RequestHash[:], c.ModelCallID, c.Output, c.Checks, validity).Scan(&got)
+		id, claimID, c.Source, c.SchemaVersion, c.RequestHash[:], c.ModelCallID, c.Output, c.Checks, validity, c.AgentRunID).Scan(&got)
 	wrote := true
 	if errors.Is(err, pgx.ErrNoRows) {
 		wrote = false
@@ -250,6 +252,8 @@ type StoredClassification struct {
 	ID     uuid.UUID
 	Output json.RawMessage
 	Valid  bool
+	// Checks are what the row records about its request: for the loop, how the run ended.
+	Checks json.RawMessage
 }
 
 // Classification reads the claim's deciding classification for a source: the
@@ -259,9 +263,9 @@ func (s *Store) Classification(ctx context.Context, claimID uuid.UUID, source st
 	var c StoredClassification
 	var validity string
 	err := s.db.QueryRow(ctx, `
-		SELECT id, output, validity FROM line_classifications
+		SELECT id, output, validity, checks FROM line_classifications
 		WHERE claim_id = $1 AND source = $2 AND checks->>'decisive' = 'true'
-		ORDER BY created_at DESC, id DESC LIMIT 1`, claimID, source).Scan(&c.ID, &c.Output, &validity)
+		ORDER BY created_at DESC, id DESC LIMIT 1`, claimID, source).Scan(&c.ID, &c.Output, &validity, &c.Checks)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return StoredClassification{}, fmt.Errorf("%w: claim %s, source %s", ErrNoClassification, claimID, source)
 	}

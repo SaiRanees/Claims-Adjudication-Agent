@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
@@ -39,6 +40,10 @@ type Pipeline struct {
 	Config llm.Config
 	// Log receives the operator's note when a claim fails. Nil means slog's default.
 	Log *slog.Logger
+	// AgentMode is AGENT_MODE: how a claim's lines are classified, single (the default) or loop.
+	AgentMode string
+	// AgentLimits bound a loop run; zero means agent.DefaultLimits. Tests shorten them.
+	AgentLimits agent.LoopLimits
 }
 
 // Errors the steps return for states a retry can't fix.

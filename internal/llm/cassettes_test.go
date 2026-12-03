@@ -10,21 +10,31 @@ import (
 	"testing"
 )
 
-// cassetteDirs are every place the repository commits cassettes: the dev half's, the fixtures'
-// and the smoke cassettes.
-var cassetteDirs = []string{
-	"../../evals/extraction/cassettes",
-	"../../evals/extraction/fixtures/cassettes",
-	"../extraction/testdata/cassettes",
+// cassetteDirs are every place the repository commits cassettes (the dev half's, the
+// fixtures' and the smoke cassettes) and how many each holds. The test counts them, so a
+// figure quoted in a plan or an ADR comes from here, not from counting by hand: a recording
+// changes the count here in the same commit as its cassettes.
+var cassetteDirs = []struct {
+	dir   string
+	count int
+}{
+	{"../../evals/extraction/cassettes", 789},
+	{"../../evals/extraction/fixtures/cassettes", 19},
+	{"../extraction/testdata/cassettes", 5},
 }
+
+// committedCassettes is the sum of the counts above.
+const committedCassettes = 813
 
 // TestEveryCommittedCassetteStillHashesToItsName: each committed cassette's recorded request
 // summary, decoded into today's RequestSummary (unknown fields refused) and encoded again,
 // is the same bytes as recorded and hashes to the cassette's file name. So adding tools and
 // turns to the summary moved no recorded request (ADR 0020), whatever the count is today.
 func TestEveryCommittedCassetteStillHashesToItsName(t *testing.T) {
-	total := 0
-	for _, dir := range cassetteDirs {
+	total, want := 0, 0
+	for _, cd := range cassetteDirs {
+		dir := cd.dir
+		want += cd.count
 		n := 0
 		fsys := os.DirFS(dir)
 		err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
@@ -75,11 +85,14 @@ func TestEveryCommittedCassetteStillHashesToItsName(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", dir, err)
 		}
-		if n == 0 {
-			t.Errorf("%s holds no cassette", dir)
+		if n != cd.count {
+			t.Errorf("%s holds %d cassettes, want %d: a recording updates the count here with its cassettes", dir, n, cd.count)
 		}
 		t.Logf("%s: %d cassettes re-hashed", dir, n)
 		total += n
+	}
+	if want != committedCassettes || total != committedCassettes {
+		t.Errorf("%d committed cassettes, the counts sum to %d, want committedCassettes = %d", total, want, committedCassettes)
 	}
 	t.Logf("%d committed cassettes in all, each hashing to its own name", total)
 }

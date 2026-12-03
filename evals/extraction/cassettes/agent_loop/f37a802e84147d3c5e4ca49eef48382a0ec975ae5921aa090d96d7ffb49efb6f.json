@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "hash": "f37a802e84147d3c5e4ca49eef48382a0ec975ae5921aa090d96d7ffb49efb6f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v1",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "db447eba68d927a1d394d5915367b4dd7290297ca8b78edeecb2446e4f46f5cb"
+      },
+      {
+        "role": "tool",
+        "sha256": "7813ebae90b215b8fa5a6d7aae241fec409e87f69ee855c4c9a2d806bd369e9c"
+      },
+      {
+        "role": "model",
+        "sha256": "7cc0a4b0604a00311574fa66235248a195e8b4526b60e2be53c223bf676de7d7"
+      },
+      {
+        "role": "tool",
+        "sha256": "0ff93d579f1d948a686da8d15cf45b22f48b7205665ad8cce7f5384cce822329"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 7808,
+    "cached_input_tokens": 4056,
+    "output_tokens": 30,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-03T05:56:12Z",
+  "calls": [
+    {
+      "id": "call_10061339304346786298",
+      "name": "lookup_item_list",
+      "arguments": {
+        "list": "annexure-a",
+        "text": "Operation Theatre Charges"
+      },
+      "signature": "EqQBCqEBAVjVB3v4+mH4oyV2YZsclVXm5KieXlSkZSsHmTFTLbzg0oPioRp0v4i1YqKzoMmoMbS83ILNPAj/dlFDOUj6zzF3P5qnkVCJxVkUD5JkgQNwSLUIVx/HUe0nevf0RBbT+g91ANzbGHPAStHNvwdgCzHAxkCPmWBOfEKNr32lY+U8R9AFs53S0SUXysU/3RoCWEP3WpcvxNSjjBTSWypcE0c="
+    }
+  ]
+}

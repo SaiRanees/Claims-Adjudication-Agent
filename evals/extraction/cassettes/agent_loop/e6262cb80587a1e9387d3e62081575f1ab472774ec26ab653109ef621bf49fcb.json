@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "hash": "e6262cb80587a1e9387d3e62081575f1ab472774ec26ab653109ef621bf49fcb",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v1",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "db447eba68d927a1d394d5915367b4dd7290297ca8b78edeecb2446e4f46f5cb"
+      },
+      {
+        "role": "tool",
+        "sha256": "437bdf65191dfb4e32680ded83c44dc3c69e48a965ff6efe1bea91f982577928"
+      },
+      {
+        "role": "model",
+        "sha256": "18f1e7276b02b39c1542431f0f63c72b618caeb3887bd1ddc71bd2f3aa469fd3"
+      },
+      {
+        "role": "tool",
+        "sha256": "0869eb7d2a102ae311f015b4cf96dff589cf1b8ffbfdecb55a48ad471c840fcc"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 9290,
+    "cached_input_tokens": 6094,
+    "output_tokens": 31,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-03T06:02:16Z",
+  "calls": [
+    {
+      "id": "call_6952052641837322169",
+      "name": "lookup_item_list",
+      "arguments": {
+        "list": "annexure-a",
+        "text": "Bedside Procedure Charges"
+      },
+      "signature": "EqQBCqEBAVjVB3s+YydPl9EubRdWuhT3UUuHLInRjHl0IiXpBlXALSo+K7LAvRXQwvfi+84Taxkb5Hpb+NihlI/sa3FoLqXYvhsNZi8L05JO6aFwmCB5c2x8tTZXr6Y66yOAI4Zdtai3TmdPtcvDRc1AY1FcTt86/L0GFII+skqGBJdSPsS8P/aPV0wUK735EsG8jep5VybP7lKi0+aV9v/snlVrqKw="
+    }
+  ]
+}

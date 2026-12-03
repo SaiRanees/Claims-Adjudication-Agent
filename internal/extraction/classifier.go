@@ -332,6 +332,13 @@ func validateClassifier(job ClassifierJob, a LineClassification) []string {
 	return errs
 }
 
+// ValidateClassification checks an answer against the claim's lines and the vocabulary, as
+// ClassifyLines does, and returns every error it finds. The agent loop's submit_adjudication
+// takes the same answer, so it is held to the same checks (ADR 0020).
+func ValidateClassification(job ClassifierJob, a LineClassification) []string {
+	return validateClassifier(job, a)
+}
+
 // AssembleClassification turns a valid answer into a Classification. It puts
 // the lines in the claim's order, derives each item's list and the condition's
 // group, applies the two code-side rules (Definition 24 sets the category, and

@@ -3,6 +3,7 @@ package extraction
 import (
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
@@ -27,6 +28,36 @@ func fixtureSpec(t *testing.T, id string) datagen.Spec {
 	}
 	t.Fatalf("no fixture %s", id)
 	return datagen.Spec{}
+}
+
+var (
+	fixtureMu      sync.Mutex
+	fixturePackets = map[string]Packet{}
+)
+
+// preparedFixture is a fixture's packet as PrepareSpec makes it, prepared once per test binary
+// and shared. Rendering it and reading every page with PDFium is most of a fixture test's time,
+// and the fixture tests ask for the same two packets nine times between them. Every caller
+// only reads the packet; a test that checks rendering itself (TestWrappedFixture,
+// TestInstructionFixture) still renders and self-checks its own copy.
+func preparedFixture(t *testing.T, id string) Packet {
+	t.Helper()
+	fixtureMu.Lock()
+	defer fixtureMu.Unlock()
+	if pk, ok := fixturePackets[id]; ok {
+		return pk
+	}
+	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = pdfium.Close() }()
+	pk, err := PrepareSpec(t.Context(), pdfium, fixtureSpec(t, id), GroupFixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixturePackets[id] = pk
+	return pk
 }
 
 // TestFixturesAreOutsideTheSplit: a fixture is not a scenario. The scenarios
@@ -119,10 +150,7 @@ func TestWrappedFixture(t *testing.T) {
 		t.Errorf("the fixture doesn't adjudicate: %v", err)
 	}
 
-	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pk := preparedFixture(t, s.ID)
 	ins, err := BillInputs(pk, TruthParts(pk.Truth))
 	if err != nil {
 		t.Fatal(err)
@@ -195,15 +223,7 @@ func TestWrappedFixtureReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = pdfium.Close() }()
-	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pk := preparedFixture(t, s.ID)
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		t.Fatal(err)

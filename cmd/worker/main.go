@@ -101,14 +101,12 @@ func run() error {
 	}
 	store := claims.NewStore(pool)
 	w := worker.New(tc, workflow.TaskQueue, worker.Options{WorkerStopTimeout: stopGrace})
-	workflow.Register(w, &workflow.Activities{
-		Checker: documents.NewChecker(store, objects, pdfium),
-		Steps:   &pipeline.Pipeline{Store: store, Objects: objects, PDFium: pdfium, Config: models, Log: log},
-	})
+	steps := &pipeline.Pipeline{Store: store, Objects: objects, PDFium: pdfium, Config: models, Log: log, AgentMode: cfg.AgentMode}
+	workflow.Register(w, &workflow.Activities{Checker: documents.NewChecker(store, objects, pdfium), Steps: steps, Agent: steps})
 	if err := w.Start(); err != nil {
 		return fmt.Errorf("starting the worker: %w", err)
 	}
-	log.Info("worker running", "temporalNamespace", cfg.Temporal.Namespace, "taskQueue", workflow.TaskQueue)
+	log.Info("worker running", "temporalNamespace", cfg.Temporal.Namespace, "taskQueue", workflow.TaskQueue, "agentMode", cfg.AgentMode)
 
 	// The model queue has a worker of its own: its activities wait on the model's limits, and
 	// a long classification must not hold up the claims queue. Without a key it isn't polled.
@@ -128,7 +126,7 @@ func run() error {
 			MaxConcurrentActivityExecutionSize: modelConcurrency,
 			TaskQueueActivitiesPerSecond:       modelStartsPerSecond,
 		})
-		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor, Lines: extractor})
+		workflow.RegisterModel(mw, &workflow.ModelActivities{Classifier: classifier, Extractor: extractor, Lines: extractor, Loop: extractor})
 		if err := mw.Start(); err != nil {
 			w.Stop()
 			return fmt.Errorf("starting the model worker: %w", err)
