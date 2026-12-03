@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
@@ -84,6 +85,10 @@ func logLoopRuns(t *testing.T, ev LoopEval) {
 			var names []string
 			for j, c := range r.Run.Turns[i].Calls {
 				n := c.Name
+				if c.Name == agent.ToolCheckWaitingPeriod {
+					// An item ID and two booleans: no document text.
+					n += string(c.Arguments)
+				}
 				if r.Run.Turns[i+1].Results[j].IsError {
 					n += "(refused: " + string(r.Run.Turns[i+1].Results[j].Content) + ")"
 				}
