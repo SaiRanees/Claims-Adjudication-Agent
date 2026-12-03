@@ -101,7 +101,7 @@ func (e callEnv) respondOnce(ctx context.Context, claimID uuid.UUID, step string
 
 	// Durable first: the response object, then the row marked succeeded. The answer is
 	// committed after both.
-	stored := storedResponse{Output: res.Output, Stop: res.Stop, StopDetail: res.StopDetail,
+	stored := storedResponse{Output: res.Output, Stop: res.Stop, StopDetail: res.StopDetail, Calls: res.Calls,
 		Usage: res.Usage, ModelVersion: res.ModelVersion}
 	body, err := json.Marshal(stored)
 	if err != nil {
@@ -183,10 +183,15 @@ type storedResponse struct {
 	StopDetail   string         `json:"stop_detail"`
 	Usage        llm.Usage      `json:"usage"`
 	ModelVersion string         `json:"model_version"`
+	// Calls are an agent turn's tool calls, thought signatures included, so a turn read back
+	// feeds the next request what the live one did. Left out when empty, so every response
+	// stored before the loop reads as before.
+	Calls []llm.ToolCall `json:"calls,omitempty"`
 }
 
 func (s storedResponse) response() llm.Response {
-	return llm.Response{Output: s.Output, Stop: s.Stop, StopDetail: s.StopDetail, Usage: s.Usage, ModelVersion: s.ModelVersion}
+	return llm.Response{Output: s.Output, Stop: s.Stop, StopDetail: s.StopDetail, Usage: s.Usage, ModelVersion: s.ModelVersion,
+		Calls: s.Calls}
 }
 
 // responseKey is where an attempt keeps a call's response: by claim, step, request hash and
