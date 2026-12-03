@@ -179,6 +179,9 @@ func submit(job LoopJob, s *LoopState, res llm.ToolResult, args json.RawMessage)
 		s.Errors = []string{"the arguments don't fit submit_adjudication's parameters: " + strings.TrimPrefix(err.Error(), "llm: ")}
 	} else {
 		s.Errors = extraction.ValidateClassification(cj, ans)
+		if len(s.Errors) == 0 {
+			s.Errors = eyeless(ans)
+		}
 	}
 	if len(s.Errors) > 0 {
 		b, err := json.Marshal(struct {
@@ -195,6 +198,20 @@ func submit(job LoopJob, s *LoopState, res llm.ToolResult, args json.RawMessage)
 	}{true})
 	res.Content = b
 	return res, err
+}
+
+// eyeless lists the submission's cataract lines with no eye, which the engine refuses to run:
+// the loop is told, as for an unknown clause ID, and may correct them once (week 6, item
+// 5(b)). The single call's validation doesn't have this check, so its answers and re-asks
+// stay as recorded.
+func eyeless(ans extraction.LineClassification) []string {
+	var out []string
+	for _, l := range ans.Lines {
+		if l.Treatment == string(rules.TreatmentCataract) && l.Eye == "none" {
+			out = append(out, fmt.Sprintf("%s: a cataract line needs its eye, left or right; if the line isn't part of the cataract, its treatment is none", l.Label))
+		}
+	}
+	return out
 }
 
 // LookupMatch is one entry lookup_item_list found.

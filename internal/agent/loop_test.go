@@ -137,6 +137,39 @@ func TestALoopSubmitsWithItsFlags(t *testing.T) {
 	}
 }
 
+// TestACataractLineWithNoEyeIsRefusedOnce: the engine can't run a cataract line with no eye, so
+// submit_adjudication refuses it as it refuses an unknown clause ID, and a corrected second
+// submission is accepted (docs/plan/week-6.md, "Decide first" item 5(b)).
+func TestACataractLineWithNoEyeIsRefusedOnce(t *testing.T) {
+	noEye := strings.Replace(validSubmission, `"label":"B1-L001","category":"room-rent","item_id":null,"treatment":"none"`,
+		`"label":"B1-L001","category":"room-rent","item_id":null,"treatment":"cataract"`, 1)
+	if noEye == validSubmission {
+		t.Fatal("the submission wasn't changed")
+	}
+	s := &scripted{turns: [][]llm.ToolCall{
+		{call("c1", ToolSubmitAdjudication, noEye)},
+		{call("c2", ToolSubmitAdjudication, validSubmission)},
+	}}
+	run := runScript(t, s, unlimited)
+	if run.End != LoopSubmitted || !run.Classification.Valid {
+		t.Fatalf("ended %q, valid %v, errors %v", run.End, run.Classification.Valid, run.Classification.Errors)
+	}
+	first := run.Turns[1].Results[0]
+	if !first.IsError || !strings.Contains(string(first.Content), `"submissions_left":1`) ||
+		!strings.Contains(string(first.Content), "B1-L001: a cataract line needs its eye") {
+		t.Errorf("the refusal: %s", first.Content)
+	}
+	// The same answer is valid to the single call's validation: only the loop refuses it.
+	cj := loopJob(t).classifierJob()
+	var ans extraction.LineClassification
+	if err := json.Unmarshal([]byte(noEye), &ans); err != nil {
+		t.Fatal(err)
+	}
+	if errs := extraction.ValidateClassification(cj, ans); len(errs) != 0 {
+		t.Errorf("the single call's validation now refuses it: %v", errs)
+	}
+}
+
 func TestASecondRefusedSubmissionEndsInvalid(t *testing.T) {
 	// The first names an item ID as a clause, which validation refuses; the second has a
 	// category outside the schema's enum, which the schema refuses. Both count.
