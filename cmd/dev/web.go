@@ -222,3 +222,90 @@ func bucketCORS(ctx context.Context, _ []string) error {
 	fmt.Fprintf(os.Stdout, "bucket %s: %s may PUT uploads\n", bucket, webOrigin)
 	return nil
 }
+
+// demo is week 5's demo (session 7): TestTheDemo drives seeded-medical-09 through the page to
+// in_review in Playwright's pinned image with video on, into out/demo/. The worker runs live in
+// compose.yaml's agent mode, so the run spends the day's model quota (about 25 requests) and
+// leaves no cassette. With -replay the worker is started keyless and the test serves the model
+// queue from the committed cassettes: a rehearsal with no live call. The token is minted here
+// and passed through the environment only; nothing prints it.
+func demo(ctx context.Context, args []string) error {
+	replay := false
+	switch {
+	case len(args) == 1 && args[0] == "-replay":
+		replay = true
+	case len(args) > 0:
+		return fmt.Errorf("demo takes only -replay, not %q", strings.Join(args, " "))
+	}
+	env, err := readEnvFile(".env")
+	if err != nil {
+		return err
+	}
+	if !replay && env[modelKeyVar] == "" {
+		return fmt.Errorf("%s isn't set in .env, so the worker can't run live; use -replay to rehearse", modelKeyVar)
+	}
+	if replay {
+		// As web-test: an empty key here starts the worker without one. The key is never read or printed.
+		if err := os.Setenv(modelKeyVar, ""); err != nil {
+			return err
+		}
+	}
+	started := time.Now()
+	if err := composeIn(ctx, nil, "--profile", "app", "up", "--build", "--detach", "api", "relay", "worker", "web"); err != nil {
+		return err
+	}
+	if err := bucketCORS(ctx, nil); err != nil {
+		return err
+	}
+	// Recreated either way, so a worker left keyless by web-test gets the key back from .env.
+	if err := composeIn(ctx, nil, "--profile", "app", "up", "--detach", "--force-recreate", "--no-deps", "worker"); err != nil {
+		return err
+	}
+	if replay {
+		if err := awaitKeylessWorker(ctx, started); err != nil {
+			return err
+		}
+	} else if err := awaitWorkerLog(ctx, started, liveWorker); err != nil {
+		return err
+	}
+	if err := awaitHTTP(ctx, webOrigin, 10*time.Minute); err != nil {
+		return fmt.Errorf("the web page: %w (go run ./cmd/dev logs web)", err)
+	}
+	for name, v := range localTestEnv(env, func(string) bool { return false }) {
+		if err := os.Setenv(name, v); err != nil {
+			return err
+		}
+	}
+	var tok strings.Builder
+	if err := mintToken(".env", []string{"submitter", "demo"}, &tok, time.Now); err != nil {
+		return err
+	}
+	vars := map[string]string{"TEST_WEB_DEMO": "1", "TEST_WEB_TOKEN": strings.TrimSpace(tok.String()), "TEST_PLAYWRIGHT_IMAGE": playwrightImage}
+	if replay {
+		vars["TEST_DEMO_REPLAY"] = "1"
+	}
+	for name, v := range vars {
+		if err := os.Setenv(name, v); err != nil {
+			return err
+		}
+	}
+	return run(ctx, nil, "go", "test", "-count=1", "-timeout=45m", "-v", "-run", "^TestTheDemo$", "./internal/api")
+}
+
+// liveWorker is the line the worker logs when it polls the model queue with a key.
+const liveWorker = "model worker running"
+
+// awaitWorkerLog waits for the worker started after since to log line.
+func awaitWorkerLog(ctx context.Context, since time.Time, line string) error {
+	deadline := time.Now().Add(2 * time.Minute)
+	for time.Now().Before(deadline) {
+		//nolint:gosec // G204: a fixed docker command; the only variable is a formatted timestamp.
+		out, err := exec.CommandContext(ctx, "docker", "compose", "--profile", "app", "logs", "--since", since.UTC().Format(time.RFC3339), "worker").CombinedOutput()
+		if err == nil && strings.Contains(string(out), line) {
+			fmt.Fprintln(os.Stderr, "demo: the worker polls the model queue live")
+			return nil
+		}
+		time.Sleep(2 * time.Second)
+	}
+	return fmt.Errorf("the worker didn't log %q, so it isn't polling the model queue", line)
+}

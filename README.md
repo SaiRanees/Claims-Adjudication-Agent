@@ -43,6 +43,21 @@ The tests that need the database, Temporal or SeaweedFS skip themselves unless `
 
 The database tests leave their test claims behind, because `claims_app` can't delete claims; `go run ./cmd/dev reset` clears them.
 
+### The demo: one claim through the page to review
+
+[docs/demo.md](docs/demo.md) is the runbook. From a fresh clone, after the steps above and with a free-tier `GEMINI_API_KEY` in `.env`:
+
+```powershell
+go run ./cmd/dev app                                         # api, relay, worker and the page on http://localhost:5173
+go run ./cmd/datagen render -only seeded-medical-09 -check   # the demo's synthetic packet, into out/packets/
+go run ./cmd/datagen claim seeded-medical-09                 # the form's values and the files in order
+go run ./cmd/dev token submitter                             # paste into the page's masked token field
+# fill the form, pick the files, Upload and submit; the status reaches in_review
+go run ./cmd/dev db-check                                    # the claim's audit chain, with the grants and constraints
+```
+
+`go run ./cmd/dev demo` drives the same steps with Playwright and writes a video to `out/demo/`; `go run ./cmd/dev demo -replay` rehearses it with no live model call. The worker runs live (about 25 requests of the free tier's 500 a day) and classifies lines with the agent loop by default (`AGENT_MODE`, ADR 0020's addendum).
+
 ### Calling the API
 
 Every operation except `/healthz` needs a bearer token ([ADR 0008](docs/adr/0008-hs256-bearer-tokens.md)). `go run ./cmd/dev token` prints a 12-hour token signed with the secret in `.env`; give it a role and a subject for someone else, such as `go run ./cmd/dev token reviewer rev-1`.
