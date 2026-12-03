@@ -35,9 +35,14 @@ test("a seeded packet goes from the page's form to in_review, with its reasons a
   await page.getByLabel("Files").setInputFiles(claim.files.map((f) => path.join(dir, f)));
   await page.getByRole("button", { name: "Upload and submit" }).click();
 
+  // The status line takes focus and stays in the viewport while the claim moves.
   const status = page.getByRole("status");
+  await expect(status).toBeFocused();
+  await expect(status).toBeInViewport();
   await expect(status).toHaveText(/^Claim status: /, { timeout: 12 * 60_000 });
+  await expect(status).toBeInViewport();
   await expect(status).toHaveText("Claim status: in_review", { timeout: 15 * 60_000 });
+  await expect(status).toBeInViewport();
   const heading = await page.getByRole("heading", { level: 2 }).textContent();
   const claimId = (heading ?? "").replace(/^Claim /, "");
   writeFileSync(path.join(dir, "result.json"), JSON.stringify({ claimId }) + "\n");
@@ -52,9 +57,13 @@ test("a seeded packet goes from the page's form to in_review, with its reasons a
   expect(adj.status()).toBe(200);
   const a = await adj.json();
 
+  // The timeline is every status the claim passed through, from its audit events, in order.
+  expect(c.timeline.map((e) => e.status)).toEqual(["draft", "submitted", "validating", "extracting", "adjudicating", "in_review"]);
   const timeline = page.getByRole("list", { name: "Status timeline" }).getByRole("listitem");
   await expect(timeline).toHaveCount(c.timeline.length);
-  await expect(timeline.last()).toContainText("in_review");
+  for (const [i, e] of c.timeline.entries()) {
+    await expect(timeline.nth(i)).toContainText(e.status);
+  }
 
   await expect(page.getByRole("heading", { name: "Proposed: a person decides." })).toBeVisible();
   const reasons = [...new Set([...(c.reviewReasonCodes ?? []), ...a.reasonCodes])].sort();

@@ -217,6 +217,10 @@ func TestFixtureCassettesAreAllAsked(t *testing.T) {
 			turns[h] = true
 		}
 	}
+	// The agent loop on the wrapped fixture's replayed claim (week 6, session 2).
+	for _, h := range replayWrappedLoop(t).Hashes {
+		turns[h] = true
+	}
 	for h := range turns {
 		if asked[h] {
 			t.Errorf("request %s was asked twice", h)

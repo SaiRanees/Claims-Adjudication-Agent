@@ -32,8 +32,16 @@ type ClaimAdjudication struct {
 	// TruthFacts the truth's engine lines.
 	Truth      rules.Result
 	TruthFacts []datagen.LineSpec
-	// TruthLine names each draft line's truth fact ID, where the truth has one.
+	// TruthInput is the truth's engine facts, and Pack and Cover what both
+	// the claim and the truth ran on: the end-to-end eval's stricter count
+	// reruns the engine with one truth value at a time (week 6, session 1).
+	TruthInput rules.Facts
+	Pack       *rules.Pack
+	Cover      rules.Cover
+	// TruthLine names each draft line's truth fact ID, where the truth has one,
+	// and TruthFile each truth fact's bill: the file that prints it.
 	TruthLine map[string]string
+	TruthFile map[string]string
 	// Missing are the packet checklist's missing documents.
 	Missing []string
 }
@@ -136,9 +144,16 @@ func AdjudicateMode(res Result, packets []Packet, cfg review.Config, mode ModeAn
 		for label, w := range pairDraftLines(pd.Draft, pk.Truth) {
 			names[label] = w.fact.ID
 		}
+		files := map[string]string{}
+		for _, b := range pk.Truth.Bills {
+			for _, l := range b.Lines {
+				files[l.Line] = b.File
+			}
+		}
 		out = append(out, ClaimAdjudication{
 			Packet: pd.Packet, Group: pd.Group, Draft: pd, Classification: mode.Answers[pd.Packet],
-			Outcome: o, Truth: truth, TruthFacts: e.Facts.Lines, TruthLine: names, Missing: claim.MissingDocuments,
+			Outcome: o, Truth: truth, TruthFacts: e.Facts.Lines, TruthInput: facts, Pack: pack, Cover: cover,
+			TruthLine: names, TruthFile: files, Missing: claim.MissingDocuments,
 		})
 	}
 	return out, nil

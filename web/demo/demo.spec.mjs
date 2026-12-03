@@ -33,9 +33,14 @@ test("seeded-medical-09 from the page's form to in_review", async ({ page }) => 
   await pause(page, 2000);
   await page.getByRole("button", { name: "Upload and submit" }).click();
 
+  // The status line takes focus and stays in the viewport while the claim moves.
   const status = page.getByRole("status");
+  await expect(status).toBeFocused();
+  await expect(status).toBeInViewport();
   await expect(status).toHaveText(/^Claim status: /, { timeout: 12 * 60_000 });
+  await expect(status).toBeInViewport();
   await expect(status).toHaveText("Claim status: in_review", { timeout: 20 * 60_000 });
+  await expect(status).toBeInViewport();
   const heading = await page.getByRole("heading", { level: 2 }).textContent();
   writeFileSync(path.join(dir, "result.json"), JSON.stringify({ claimId: (heading ?? "").replace(/^Claim /, "") }) + "\n");
 

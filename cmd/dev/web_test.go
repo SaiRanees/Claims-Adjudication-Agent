@@ -122,6 +122,24 @@ func TestWebTasks(t *testing.T) {
 	}
 }
 
+// TestStackTasksIncludeTheAppProfile: dev down, reset and ps pass --profile app, so the app's
+// services stop (and show) with the stack, and reset still deletes the volumes.
+func TestStackTasksIncludeTheAppProfile(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{"down", downArgs, []string{"--profile", "app", "down"}},
+		{"reset", resetArgs, []string{"--profile", "app", "down", "--volumes", "--remove-orphans"}},
+		{"ps", psArgs, []string{"--profile", "app", "ps"}},
+	} {
+		if !slices.Equal(c.args, c.want) {
+			t.Errorf("dev %s runs docker compose %q, want %q", c.name, c.args, c.want)
+		}
+	}
+}
+
 func readJSON(t *testing.T, path string, v any) {
 	t.Helper()
 	b, err := os.ReadFile(path)

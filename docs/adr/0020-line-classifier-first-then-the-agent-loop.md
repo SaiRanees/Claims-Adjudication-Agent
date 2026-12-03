@@ -85,3 +85,32 @@ Four facts shape how it's built for the demo ([week-4.md](../plan/week-4.md)):
 - A claim costs about 3.7 times the model requests and 4.3 times the input tokens of its own step (13.7 against 11.0 requests over the whole path). On the free tier that is still well inside 500 a day for a demo.
 - The loop routes fewer claims and gives fewer `condition_judgment` (23 against 46) and `low_confidence` (10 against 40) reasons. Its two silent-error counts are zero on the dev half, but three of its wrong payables (`golden-38`, `-43` and `-47`) reach a person only through reasons unrelated to that error (`incomplete_packet`, `differential_billing_unknown`, `stay_inferred`). The routing thresholds were tuned on this dev half, so these figures are the best case; the honest comparison is a `--release` run on the test half, after the demo and with Sai's go-ahead, and the verdict is revisited then.
 - The wrapped-description fixture has no loop cassettes: its loop line in the report fails as "not recorded". The instruction fixture's loop line is the injection run and its control, on the truth-copied bill.
+
+## Addendum, 3 December 2026 (week 6, session 1): the single call is the default again, by the stricter count
+
+**Why.** Week 6's plan ("Decide first" items 1 to 3, accepted 3 December, before the stricter count's first run) adds a third silent-error count. A wrong payable is caught only if every cause has a related reason. A cause is a field of the engine's input that differs from the truth's and moves the payable when the truth's value is put in on its own. A line cause needs a reason on that line, and a condition cause needs `condition_judgment`. The rule gains one condition: the loop stays the default only if, besides the rule above, it has no more silent errors on the stricter count than the single call. The default follows the latest result, in `compose.yaml` and `.env.example` together.
+
+**Result.** Report `evals/reports/endtoend/2026-12-03-cd412ea52718`, on the same cassettes as the addendum above:
+
+| | single call | agent loop |
+| --- | --- | --- |
+| Payable exact match | 42 of 57 | 44 of 57 |
+| Silent errors, every reason / ignoring `incomplete_packet` | 0 / 0 | 0 / 0 |
+| Silent errors, strict | 2 | 7 |
+
+- **The single call's two** are `seeded-cataract-day-care-02` and `-05`. The pharmacy bill's eye drops aren't tied to the cataract, and those lines carry no reason of their own.
+- **The loop's seven:**
+  - `golden-38`, `-43` and `-47`: a condition cause with no `condition_judgment`. The loop answered pre-existing "no" (and accident "no") with confidence 90 to 100 on packets that print no discharge summary.
+  - `seeded-icu-step-down-03`, `-04`, `-06` and `-09`: "Equipment Charges" (`B1-L003`) read as `icu-charges`, with no reason on that line. The single call misreads the same line on six ICU claims, but flags it each time (`line_flagged` and `low_confidence`).
+
+**Decision.** The loop has more silent errors on the stricter count, so the single call is the default:
+
+- compose.yaml passes `AGENT_MODE=${AGENT_MODE:-single}` to the worker;
+- `.env.example` sets `AGENT_MODE=single`;
+- `loop` remains supported and tested.
+
+**Consequences.**
+
+- **An existing `.env` keeps `AGENT_MODE=loop`.** `dev up` adds only variables that are new in `.env.example`, so a developer edits `.env` to follow the default.
+- **Four of the loop's seven rest on a truth that will change.** Sai decided ICU equipment by reading (a) on 3 December: Definition 24's "monitoring devices" make it `icu-charges`. The truth is corrected in week 7, day 1, with prompt v2. After that the four ICU claims are no longer wrong payables, and the verdict is re-applied on that report.
+- **Session 2 adds a rule for the three golden claims.** Its no-summary routing rule (ADR 0022's amendment) adds `condition_judgment` to them. The verdict is re-applied on session 2's report by the same rule.

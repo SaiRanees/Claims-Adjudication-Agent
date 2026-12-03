@@ -2,6 +2,7 @@
 
 - Status: Accepted, 2026-12-02. Sai accepted the closed reason set and the thresholds file in week 5's "Decide first" item 5, and the three condition rules as written after the session 2 pull request: an `unknown` pre-existing answer runs as not pre-existing and routes; the Excl02 backstop adds a reason and never an amount; a printed accident answer beats the classifier's. Sai added the rule for an item the lookup doesn't find (under "Which side wins on a line").
 - Amended 2026-12-02, after session 3, at Sai's request: `outside_policy_period` joins the closed set. A claim admitted outside every policy year of its member is routed to a person with it, beside `not_computable`, and no adjudication, where it used to fail its step. "Failed" stays for infrastructure errors only.
+- Amended 2026-12-03, week 6, session 2, by Sai's acceptance of week 6's "Decide first" item 4: a condition reading that no page supports routes. When the packet prints no discharge summary, a valid classification's condition routes with `condition_judgment` whatever it answered (rule 6 under "The condition").
 - Date: 2026-12-02
 
 ## Context
@@ -34,6 +35,10 @@ Week 5 runs the rules engine from the workflow ([week-5.md](../plan/week-5.md), 
 3. **its pre-existing answer is `unknown`**: the engine can't tell, so a person must;
 4. its accident reading disagrees with the accident answer the discharge summary printed (`unknown` included), or is `yes` where none was printed, since an accident lifts waiting periods;
 5. **the code-side backstop:** the Excl02 lookup over the printed diagnosis and procedure finds a listed group the classifier didn't propose.
+6. **no page supports a condition reading** (amended 3 December, week 6): the packet prints no discharge summary (the draft's `no_discharge_summary` flag), so no page states a history, an onset or an accident. A valid classification's condition then routes whatever it answered, a confident "no" included. Like the backstop, code adds a reason the model can't remove; it moves no money and costs no model call.
+   - It doesn't apply when the classification is invalid, the loop stopped at a limit, or the classifier wasn't asked. Those claims already route for that, and there is no condition reading to doubt.
+   - A summary that prints no history doesn't trigger it: the page still states the stay, the diagnosis and the accident answer.
+   - Why: the loop answered pre-existing "no" at confidence 90 to 100 on 18 of the 22 dev packets with no summary. Three of those (`golden-38`, `-43` and `-47`) are wrong payables that reached a person only through unrelated reasons (week 6, session 1).
 
 The engine runs on these values, and only on these:
 

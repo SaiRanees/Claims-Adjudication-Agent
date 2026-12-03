@@ -155,9 +155,9 @@ func summarizeEndToEnd(w io.Writer, r endtoend.Report) {
 	m := r.Metrics
 	for _, mode := range endtoend.Modes {
 		x := m.Modes[mode]
-		fmt.Fprintf(w, "%-6s payable exact %d/%d (golden %d/%d), lines %d/%d, silent errors %d (%d ignoring incomplete_packet), computed %d/%d, routed %d/%d, %d requests (%d its own)\n",
+		fmt.Fprintf(w, "%-6s payable exact %d/%d (golden %d/%d), lines %d/%d, silent errors %d (%d ignoring incomplete_packet, %d strict), computed %d/%d, routed %d/%d, %d requests (%d its own)\n",
 			mode, x.Payable.N, x.Payable.Of, x.GoldenPayable.N, x.GoldenPayable.Of, x.Lines.N, x.Lines.Of,
-			x.SilentErrors, x.SilentErrorsIgnoringIncompletePacket, x.Computed.N, x.Computed.Of, x.Routed.N, x.Routed.Of,
+			x.SilentErrors, x.SilentErrorsIgnoringIncompletePacket, x.SilentErrorsStrict, x.Computed.N, x.Computed.Of, x.Routed.N, x.Routed.Of,
 			x.Path.Requests, x.Own.Requests)
 	}
 	fmt.Fprintf(w, "fixtures %d/%d pass; %d cassette misses for the worker's jobs\n", m.FixturesPassed.N, m.FixturesPassed.Of, len(m.Misses))

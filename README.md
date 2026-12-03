@@ -56,7 +56,7 @@ go run ./cmd/dev token submitter                             # paste into the pa
 go run ./cmd/dev db-check                                    # the claim's audit chain, with the grants and constraints
 ```
 
-`go run ./cmd/dev demo` drives the same steps with Playwright and writes a video to `out/demo/`; `go run ./cmd/dev demo -replay` rehearses it with no live model call. The worker runs live (about 25 requests of the free tier's 500 a day) and classifies lines with the agent loop by default (`AGENT_MODE`, ADR 0020's addendum).
+`go run ./cmd/dev demo` drives the same steps with Playwright and writes a video to `out/demo/`; `go run ./cmd/dev demo -replay` rehearses it with no live model call. The worker runs live (about 25 requests of the free tier's 500 a day) and classifies lines with the single call by default, or the agent loop with `AGENT_MODE=loop` (ADR 0020's addenda).
 
 ### Calling the API
 

@@ -722,7 +722,7 @@ components:
             $ref: "#/components/schemas/Document"
         timeline:
           type: array
-          description: Status changes, oldest first.
+          description: Every status the claim has had, oldest first, from its audit events.
           items:
             $ref: "#/components/schemas/ClaimStatusEvent"
         totals:
@@ -751,7 +751,7 @@ components:
 
     ClaimStatusEvent:
       type: object
-      required: [status, version, at]
+      required: [status, at]
       properties:
         status:
           $ref: "#/components/schemas/ClaimStatus"
@@ -759,6 +759,9 @@ components:
           type: integer
           format: int32
           minimum: 1
+          description: |
+            The claim's version, on the event for its current status only. The audit events a
+            timeline is read from record each status and its time, not the claim's version.
         at:
           type: string
           format: date-time

@@ -186,6 +186,10 @@ func engineRefusal(err error) ([]string, error) {
 	case strings.HasPrefix(ie.Field, "Facts.Segments"), strings.HasPrefix(ie.Field, "Facts.Admission"),
 		strings.HasPrefix(ie.Field, "Facts.Discharge"):
 		return []string{review.ReasonStayUnclear}, nil
+	case strings.HasPrefix(ie.Field, "Facts.Lines") && strings.HasSuffix(ie.Field, ".Treatment.Eye"):
+		// A cataract line with no eye, or an eye on a line that isn't one: the
+		// treatment's eye is what's wrong, not the extraction (week 6, item 5(a)).
+		return []string{review.ReasonTreatmentEyeUnknown}, nil
 	case strings.HasPrefix(ie.Field, "Facts.Lines"), strings.HasPrefix(ie.Field, "Facts.BillDiscount"):
 		return []string{review.ReasonExtractionCheckFailed}, nil
 	case strings.HasPrefix(ie.Field, "Facts.Condition"):

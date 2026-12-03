@@ -24,7 +24,7 @@ var ThresholdsPath = filepath.Join("evals", "thresholds-endtoend.yaml")
 var scored = map[string]bool{"payable": true, "golden_payable": true, "lines": true, "computed": true}
 
 // The counts a mode must not raise.
-var ceilings = map[string]bool{"silent_errors": true, "silent_errors_ignoring_incomplete_packet": true}
+var ceilings = map[string]bool{"silent_errors": true, "silent_errors_ignoring_incomplete_packet": true, "silent_errors_strict": true}
 
 type kind int
 
@@ -36,8 +36,8 @@ const (
 )
 
 // kindOf says how a metric is held: how many claims and golden claims were
-// scored, and every denominator, pinned; every score's numerator floored; both
-// silent-error counts capped. The share routed, the reasons, requests and
+// scored, and every denominator, pinned; every score's numerator floored; the
+// three silent-error counts capped. The share routed, the reasons, requests and
 // tokens describe a run and aren't held: routing more is the safe direction,
 // and a cost isn't a regression in the payable.
 func kindOf(path string) kind {
@@ -167,8 +167,8 @@ const thresholdsHeader = `# Thresholds for the end-to-end eval on the dev half (
 #           denominator, in each mode and for the fixtures).
 # floors:   a run must report at least this many right (payable, golden payable, line
 #           payable, claims computed, fixtures passed).
-# ceilings: a run must report no more than this (silent errors, with every reason and
-#           ignoring incomplete_packet, in each mode).
+# ceilings: a run must report no more than this (silent errors, with every reason,
+#           ignoring incomplete_packet, and on the stricter count, in each mode).
 # max_worker_job_misses: requests without a cassette that the worker's jobs may have,
 #           line_classifier and agent_loop included.
 #

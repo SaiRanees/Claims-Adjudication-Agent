@@ -351,7 +351,7 @@ export interface components {
              */
             version: number;
             documents: components["schemas"]["Document"][];
-            /** @description Status changes, oldest first. */
+            /** @description Every status the claim has had, oldest first, from its audit events. */
             timeline: components["schemas"]["ClaimStatusEvent"][];
             totals?: components["schemas"]["ClaimTotals"];
             /**
@@ -371,8 +371,12 @@ export interface components {
         };
         ClaimStatusEvent: {
             status: components["schemas"]["ClaimStatus"];
-            /** Format: int32 */
-            version: number;
+            /**
+             * Format: int32
+             * @description The claim's version, on the event for its current status only. The audit events a
+             *     timeline is read from record each status and its time, not the claim's version.
+             */
+            version?: number;
             /** Format: date-time */
             at: string;
         };

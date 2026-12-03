@@ -320,6 +320,18 @@ func TestAdjudicate(t *testing.T) {
 		t.Errorf("outcome %v", o)
 	}
 
+	// A cataract line with no eye, which the engine refuses, routes with the reason that names
+	// it, not as an extraction failure (week 6, item 5(a)).
+	noEye := classification()
+	noEye.Lines[0].Treatment, noEye.Lines[0].Eye = rules.TreatmentCataract, rules.EyeNone
+	o, err = Adjudicate(pack, cover(), index(t), routing(), Claim{ClaimedPaise: 1100000, Draft: draft(), Classification: &noEye, Source: review.SourceLoop})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Result != nil || !slices.Contains(o.Reasons, review.ReasonTreatmentEyeUnknown) || slices.Contains(o.Reasons, review.ReasonExtractionCheckFailed) {
+		t.Errorf("a cataract line with no eye: %v", o)
+	}
+
 	// The backstop: a printed listed condition the classifier didn't propose.
 	d = draft()
 	d.Claim.Procedure = &extraction.Copied{Text: "Total hip replacement, left"}

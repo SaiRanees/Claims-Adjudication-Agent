@@ -287,6 +287,7 @@ func (r Report) Markdown() []byte {
 	row("Silent errors ignoring incomplete_packet (target 0)", func(x ModeMetrics) string {
 		return fmt.Sprint(x.SilentErrorsIgnoringIncompletePacket)
 	})
+	row("Silent errors, strict (target 0)", func(x ModeMetrics) string { return fmt.Sprint(x.SilentErrorsStrict) })
 	row("Claims computed", func(x ModeMetrics) string { return pct(x.Computed) })
 	row("Claims routed without a run", func(x ModeMetrics) string { return fmt.Sprint(x.RoutedWithoutRun) })
 	row("Share routed (one reason or more)", func(x ModeMetrics) string { return pct(x.Routed) })
@@ -299,8 +300,8 @@ func (r Report) Markdown() []byte {
 		return usd(x.Path.CostMicros / int64(max(x.Claims, 1)))
 	})
 	row("Requests in all, whole path", func(x ModeMetrics) string { return fmt.Sprint(x.Path.Requests) })
-	p("\nEvery claim stops at a person whatever its reasons (ADR 0022); a claim with no reason has an empty review task. A silent error is a computed claim whose payable differs from the engine's on the truth's facts and that has no reason. The shared extraction (pages, line items, claim facts) is %d requests and %d input tokens in all.\n\n",
-		m.Shared.Requests, m.Shared.InputTokens)
+	p("\nEvery claim stops at a person whatever its reasons (ADR 0022); a claim with no reason has an empty review task. A silent error is a computed claim whose payable differs from the engine's on the truth's facts and that has no reason. %s The shared extraction (pages, line items, claim facts) is %d requests and %d input tokens in all.\n\n",
+		StrictDefinition, m.Shared.Requests, m.Shared.InputTokens)
 
 	p("## Fixtures\n\nOutside the dev half and its figures; each line holds the checks its own replay test asserts. %s pass.\n\n", pct(m.FixturesPassed))
 	p("| Fixture | Mode | Result | Payable | Truth | Reasons | Basis |\n| --- | --- | --- | --- | --- | --- | --- |\n")
@@ -339,9 +340,27 @@ func (r Report) Markdown() []byte {
 		if len(x.Differ) == 0 {
 			p("None.\n\n")
 		} else {
-			p("| Claim | Payable | Truth | Difference | Reasons |\n| --- | --- | --- | --- | --- |\n")
+			p("| Claim | Payable | Truth | Difference | Reasons | Causes | Caught |\n| --- | --- | --- | --- | --- | --- | --- |\n")
 			for _, d := range x.Differ {
-				p("| %s | %s | %s | %s | %s |\n", d.Packet, rupees(d.PayablePaise), rupees(d.TruthPaise), rupees(d.PayablePaise-d.TruthPaise), codes(d.Reasons))
+				caught := "yes"
+				if !d.Caught {
+					caught = "**no**"
+				}
+				p("| %s | %s | %s | %s | %s | %s | %s |\n", d.Packet, rupees(d.PayablePaise), rupees(d.TruthPaise), rupees(d.PayablePaise-d.TruthPaise),
+					codes(d.Reasons), causeList(d.Causes), caught)
+			}
+			p("\n#### Uncaught causes\n\n")
+			n := 0
+			for _, d := range x.Differ {
+				for _, c := range d.Causes {
+					if !c.Caught {
+						n++
+						p("- %s: %s; the claim's reasons: %s.\n", d.Packet, causeText(c), codes(d.Reasons))
+					}
+				}
+			}
+			if n == 0 {
+				p("None.\n")
 			}
 			p("\n")
 		}
@@ -376,6 +395,45 @@ func (r Report) Markdown() []byte {
 	}
 	p("- Cassette misses for the worker's jobs: %d.\n", len(m.Misses))
 	return []byte(b.String())
+}
+
+// StrictDefinition is the report's definition of the stricter count
+// (docs/plan/week-6.md, "Decide first" item 1).
+const StrictDefinition = "A strict silent error is a computed claim whose payable differs and that has a cause with no related reason. " +
+	"A cause is a field of the engine's input that differs from the truth's and moves the payable when the truth's value is put in on its own " +
+	"(found `moves`); one the engine refuses with the truth's value put in alone also counts (`refused`); if none moves it, every difference counts " +
+	"(`together`); a wrong payable with no difference at all has one cause, `unexplained`, which nothing is related to. " +
+	"The related reasons: for the condition, `condition_judgment`; for a line's category, list, treatment, eye or package rate, a reason on that line " +
+	"(its review flag, its confidence under the mode's floor, a disagreement naming it, a draft flag on it, or an engine flag with its line ID); " +
+	"for a line's amount, quantity, unit price or date, or a line missing on either side, `extraction_check_failed`, `totals_mismatch`, `ungrounded` " +
+	"or `part_not_extracted` on that line or its bill (a flag on any draft line of the same file, or one of the draft's own flags, which name no bill); " +
+	"for the stay, `stay_inferred`, `stay_unclear`, `no_stay`, `room_days_mismatch` or `dates_disagree`; for differential billing, " +
+	"`differential_billing_unknown` or `hospital_unverified`; for the bill discount, `bill_discount`. " +
+	"`proposed_denial`, `tranche_excluded`, `high_value`, `incomplete_packet`, `instruction_text`, `claimed_amount_mismatch` and a claim-level engine flag are never related."
+
+// causeText is one cause in words: its kind, line, fields and how it was found.
+func causeText(c Cause) string {
+	s := c.Kind
+	if c.Line != "" {
+		s += " " + c.Line
+	}
+	if len(c.Fields) > 0 {
+		s += " (" + strings.Join(c.Fields, ", ") + ")"
+	}
+	return s + ", " + c.Found
+}
+
+// causeList is a claim's causes, each with the reasons related to it or "uncaught".
+func causeList(cs []Cause) string {
+	out := make([]string, len(cs))
+	for i, c := range cs {
+		rel := "**uncaught**"
+		if c.Caught {
+			rel = "by " + codes(c.Related)
+		}
+		out[i] = causeText(c) + ": " + rel
+	}
+	return strings.Join(out, "; ")
 }
 
 func modeName(mode string) string {

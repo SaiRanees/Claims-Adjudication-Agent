@@ -18,7 +18,7 @@ import (
 // renderCreated is the response to a create. The store keeps it under the idempotency key,
 // so a retry gets the same body.
 func renderCreated(c claims.Claim) (claims.Response, error) {
-	body, err := json.Marshal(claimView(c, nil))
+	body, err := json.Marshal(claimView(c, nil, nil))
 	if err != nil {
 		return claims.Response{}, fmt.Errorf("encoding the claim: %w", err)
 	}
@@ -36,7 +36,7 @@ func requestHash(operation string, request any) ([32]byte, error) {
 	return sha256.Sum256(append([]byte(operation+"\n"), canonical...)), nil
 }
 
-func claimView(c claims.Claim, docs []claims.Document) apigen.Claim {
+func claimView(c claims.Claim, docs []claims.Document, events []claims.StatusEvent) apigen.Claim {
 	view := apigen.Claim{
 		ID:                 c.ID,
 		MemberID:           c.MemberID,
@@ -47,7 +47,7 @@ func claimView(c claims.Claim, docs []claims.Document) apigen.Claim {
 		ClaimedAmountPaise: c.ClaimedAmountPaise,
 		Version:            c.Version,
 		Documents:          make([]apigen.Document, 0, len(docs)),
-		Timeline:           timeline(c),
+		Timeline:           timeline(c, events),
 		CreatedAt:          c.CreatedAt.UTC(),
 		UpdatedAt:          c.UpdatedAt.UTC(),
 		SubmittedAt:        utc(c.SubmittedAt),
@@ -125,14 +125,26 @@ func nonNil(s []string) []string {
 	return s
 }
 
-// timeline shows when the claim was created and, once it has moved on, its current status.
-// The status changes in between will come from the audit log, which records every one.
-func timeline(c claims.Claim) []apigen.ClaimStatusEvent {
-	events := []apigen.ClaimStatusEvent{{Status: apigen.ClaimStatusDraft, Version: 1, At: c.CreatedAt.UTC()}}
-	if c.Status != claims.StatusDraft {
-		events = append(events, apigen.ClaimStatusEvent{Status: apigen.ClaimStatus(c.Status), Version: c.Version, At: c.UpdatedAt.UTC()})
+// timeline lists every status the claim has had, oldest first, from its audit events (week 6,
+// session 3). The events record no claim version, so only the current status carries one, from
+// the claim row. When the last event isn't the claim's current status (the create response,
+// built before any event is read, or a row a test moved by hand), the row's status ends the
+// list, at its creation for a draft and its last update otherwise.
+func timeline(c claims.Claim, events []claims.StatusEvent) []apigen.ClaimStatusEvent {
+	out := make([]apigen.ClaimStatusEvent, 0, len(events)+1)
+	for _, e := range events {
+		out = append(out, apigen.ClaimStatusEvent{Status: apigen.ClaimStatus(e.Status), At: e.At.UTC()})
 	}
-	return events
+	if n := len(out); n == 0 || out[n-1].Status != apigen.ClaimStatus(c.Status) {
+		at := c.UpdatedAt
+		if c.Status == claims.StatusDraft {
+			at = c.CreatedAt
+		}
+		out = append(out, apigen.ClaimStatusEvent{Status: apigen.ClaimStatus(c.Status), At: at.UTC()})
+	}
+	v := c.Version
+	out[len(out)-1].Version = &v
+	return out
 }
 
 // uploadView is a registered file and how to upload it.

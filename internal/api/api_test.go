@@ -66,6 +66,15 @@ type fakeClaims struct {
 	// adjudication is the claim's latest, or nil for none; review is its review.
 	adjudication *claims.Adjudication
 	review       claims.Review
+	// events are the claim's status events, oldest first.
+	events []claims.StatusEvent
+}
+
+func (f *fakeClaims) StatusEvents(_ context.Context, id uuid.UUID) ([]claims.StatusEvent, error) {
+	if id != f.claim.ID {
+		return nil, errors.New("status events asked for the wrong claim")
+	}
+	return f.events, nil
 }
 
 func (f *fakeClaims) LatestAdjudication(_ context.Context, id uuid.UUID) (claims.Adjudication, error) {
@@ -480,7 +489,10 @@ func TestGetClaimShowsTheClaimToItsSubmitterAndToStaff(t *testing.T) {
 				ID: docID, ClaimID: newClaimID, Status: "uploaded", FileName: "bill.pdf",
 				ContentType: "application/pdf", SizeBytes: 2048, SHA256: sum, PageCount: &pages,
 				CreatedAt: createdAt, UploadedAt: &uploaded,
-			}}}
+			}}, events: []claims.StatusEvent{
+				{Status: claims.StatusDraft, At: createdAt},
+				{Status: claims.StatusSubmitted, At: *storedClaim("alice").SubmittedAt},
+			}}
 			h, _ := newAPI(t, store)
 			rec := do(h, call{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String(), auth: "Bearer " + tc.tok(t)})
 			if rec.Code != http.StatusOK {
@@ -508,7 +520,7 @@ func TestGetClaimShowsTheClaimToItsSubmitterAndToStaff(t *testing.T) {
 					"uploadedAt": "2026-11-11T13:00:00Z"
 				}],
 				"timeline": [
-					{"status": "draft", "version": 1, "at": "2026-11-11T12:00:01.123456Z"},
+					{"status": "draft", "at": "2026-11-11T12:00:01.123456Z"},
 					{"status": "submitted", "version": 2, "at": "2026-11-12T08:00:00Z"}
 				],
 				"createdAt": "2026-11-11T12:00:01.123456Z",

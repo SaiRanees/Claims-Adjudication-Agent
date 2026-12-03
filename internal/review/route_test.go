@@ -133,6 +133,22 @@ func TestRoute(t *testing.T) {
 		{"a claimed amount that isn't the bills' net", Input{Classification: clean(), ClaimedPaise: 500, BillsNetPaise: i64(499)}, []string{ReasonClaimedAmountMismatch}},
 		{"no net total, no mismatch", Input{Classification: clean(), ClaimedPaise: 500}, []string{}},
 		{"missing documents", Input{Classification: clean(), MissingDocuments: []string{"kyc"}}, []string{ReasonIncompletePacket}},
+		// ADR 0022, amended 3 December, rule 6: no discharge summary, so no page supports a
+		// condition reading, and a confident "no" routes all the same.
+		{"no discharge summary: a confident condition routes", Input{Classification: clean(), DraftFlags: []string{extraction.FlagNoDischargeSummary}},
+			[]string{ReasonConditionJudgment, ReasonIncompletePacket}},
+		{"no discharge summary, read by the loop", Input{Source: SourceLoop, Classification: clean(), DraftFlags: []string{extraction.FlagNoDischargeSummary}},
+			[]string{ReasonConditionJudgment, ReasonIncompletePacket}},
+		{"a summary that prints no history: the stay and accident are on a page, so nothing is added",
+			Input{Classification: clean(), DraftFlags: []string{}, PrintedAccident: nil}, []string{}},
+		{"a summary that prints a history and an accident answer: nothing is added",
+			Input{Classification: clean(), PrintedAccident: no()}, []string{}},
+		{"no discharge summary and an invalid classification: no reading to doubt",
+			Input{Classification: &extraction.Classification{Valid: false}, DraftFlags: []string{extraction.FlagNoDischargeSummary}},
+			[]string{ReasonClassificationInvalid, ReasonIncompletePacket}},
+		{"no discharge summary and a loop at its limit: no reading to doubt",
+			Input{Source: SourceLoop, StepLimit: true, NotComputable: []string{ReasonStepLimit}, DraftFlags: []string{extraction.FlagNoDischargeSummary}},
+			[]string{ReasonIncompletePacket, ReasonNotComputable, ReasonStepLimit}},
 		{"not computable", Input{Classification: clean(), NotComputable: []string{ReasonNoStay}}, []string{ReasonNoStay, ReasonNotComputable}},
 		{"outside every policy year: the classifier wasn't asked, so nothing says it was invalid", Input{
 			ClassifierNotAsked: true, NotComputable: []string{ReasonOutsidePolicyPeriod},

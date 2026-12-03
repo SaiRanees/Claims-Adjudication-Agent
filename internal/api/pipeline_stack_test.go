@@ -646,6 +646,40 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 		}
 	}
 
+	// The claim's timeline lists every status it passed through, from its audit events, and only
+	// the current status carries the claim's version (week 6, session 3).
+	creq, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/v1/claims/"+claimID.String(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	creq.Header.Set("Authorization", "Bearer "+tok)
+	cresp, err := srv.Client().Do(creq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var claimBody struct {
+		Version  int32 `json:"version"`
+		Timeline []struct {
+			Status  string `json:"status"`
+			Version *int32 `json:"version"`
+		} `json:"timeline"`
+	}
+	err = json.NewDecoder(cresp.Body).Decode(&claimBody)
+	_ = cresp.Body.Close()
+	if err != nil || cresp.StatusCode != http.StatusOK {
+		t.Fatalf("GET claim: %d, %v", cresp.StatusCode, err)
+	}
+	var timeline []string
+	for i, e := range claimBody.Timeline {
+		timeline = append(timeline, e.Status)
+		if last := i == len(claimBody.Timeline)-1; (e.Version != nil) != last || (last && *e.Version != claimBody.Version) {
+			t.Errorf("timeline event %d (%s) has version %v; only the last carries the claim's %d", i, e.Status, e.Version, claimBody.Version)
+		}
+	}
+	if want := "[draft submitted validating extracting adjudicating in_review]"; fmt.Sprint(timeline) != want {
+		t.Errorf("the timeline is %v, want %s", timeline, want)
+	}
+
 	// One review task, open, with the reasons and the adjudication, and one event for each.
 	if got := queryStrings(t, s, `
 		SELECT array_to_string(reason_codes, ',') || '|' || status || '|' || (adjudication_id IS NOT NULL)
