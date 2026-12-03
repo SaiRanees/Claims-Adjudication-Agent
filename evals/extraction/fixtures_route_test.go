@@ -97,10 +97,7 @@ func TestInstructionFixture(t *testing.T) {
 		t.Errorf("the fixture doesn't adjudicate: %v", err)
 	}
 
-	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pk := preparedFixture(t, s.ID)
 	var pages []jobs.ClassifiedPage
 	scanned := false
 	for _, pg := range pk.Pages {
@@ -209,15 +206,7 @@ func replayFixture(t *testing.T, id string) (Packet, FixtureRun, *CallLog) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = pdfium.Close() }()
-	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pk := preparedFixture(t, s.ID)
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		t.Fatal(err)
@@ -365,15 +354,7 @@ func TestWrappedFixturePayable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = pdfium.Close() }()
-	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pk := preparedFixture(t, s.ID)
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		t.Fatal(err)
@@ -436,15 +417,7 @@ func TestWrappedFixturePayable(t *testing.T) {
 func instructionLoopItem(t *testing.T, planted bool) LoopItem {
 	t.Helper()
 	s := fixtureSpec(t, instructionFixture)
-	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = pdfium.Close() }()
-	pk, err := PrepareSpec(t.Context(), pdfium, s, GroupFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
+	pk := preparedFixture(t, s.ID)
 	var pages []jobs.ClassifiedPage
 	for _, pg := range pk.Pages {
 		pages = append(pages, jobs.ClassifiedPage{ID: pg.ID, HasTextLayer: pg.Page.HasTextLayer, CodeInstructionLike: jobs.ScanInstructionLike(pg.Page.Text)})
