@@ -206,10 +206,11 @@ func TestTheDemo(t *testing.T) {
 	if replay {
 		name = demoScenario + "-rehearsal.webm"
 	}
-	b, err := os.ReadFile(video) //nolint:gosec // G304: a file Playwright just wrote under out/demo.
+	b, err := os.ReadFile(video)
 	if err != nil {
 		t.Fatal(err)
 	}
+	//nolint:gosec // G703: out is this test's own out/demo folder and name one of two constants.
 	if err := os.WriteFile(filepath.Join(out, name), b, 0o600); err != nil {
 		t.Fatal(err)
 	}
