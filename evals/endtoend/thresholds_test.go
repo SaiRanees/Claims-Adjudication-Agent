@@ -14,7 +14,8 @@ func baseline() Report {
 		return ModeMetrics{
 			Claims: 57, Computed: Ratio{N: 54, Of: 57}, RoutedWithoutRun: 3,
 			Payable: Ratio{N: exact, Of: 57}, GoldenPayable: Ratio{N: 18, Of: 22}, Lines: Ratio{N: 700, Of: 753},
-			Routed: Ratio{N: 56, Of: 57}, Reasons: map[string]int{"condition_judgment": 20},
+			SilentErrorsStrict: 2,
+			Routed:             Ratio{N: 56, Of: 57}, Reasons: map[string]int{"condition_judgment": 20},
 			Path: Usage{Requests: 700}, Own: Usage{Requests: 57},
 			Differ: []ClaimDiff{}, NotComputed: []ClaimNoRun{},
 		}
@@ -51,7 +52,8 @@ func TestThresholdsHoldWhatTheyShould(t *testing.T) {
 			t.Errorf("%s isn't floored", k)
 		}
 	}
-	for _, k := range []string{"/metrics/modes/single/silent_errors", "/metrics/modes/loop/silent_errors_ignoring_incomplete_packet"} {
+	for _, k := range []string{"/metrics/modes/single/silent_errors", "/metrics/modes/loop/silent_errors_ignoring_incomplete_packet",
+		"/metrics/modes/single/silent_errors_strict", "/metrics/modes/loop/silent_errors_strict"} {
 		if _, ok := th.Ceilings[k]; !ok {
 			t.Errorf("%s isn't capped", k)
 		}
@@ -76,7 +78,8 @@ func TestThresholdsHoldWhatTheyShould(t *testing.T) {
 }
 
 // TestAWorseEndToEndReportIsRejected builds a deliberately worse report (one
-// payable fewer exact in the loop, one more silent error in the single call, a
+// payable fewer exact and one more strict silent error in the loop, one more
+// silent error in the single call, a
 // claim dropped, a fixture failing and one cassette miss for the loop) and sees
 // the gate fail it on every count, and the writer refuse thresholds made from it.
 func TestAWorseEndToEndReportIsRejected(t *testing.T) {
@@ -88,6 +91,7 @@ func TestAWorseEndToEndReportIsRejected(t *testing.T) {
 	worse.Run.StartedAt = "2026-12-04T08:00:00Z"
 	loop := worse.Metrics.Modes[ModeLoop]
 	loop.Payable.N--
+	loop.SilentErrorsStrict++
 	worse.Metrics.Modes[ModeLoop] = loop
 	single := worse.Metrics.Modes[ModeSingle]
 	single.SilentErrors++
@@ -103,6 +107,7 @@ func TestAWorseEndToEndReportIsRejected(t *testing.T) {
 	for _, want := range []string{
 		"/metrics/modes/loop/payable/n: 43 in this run, below the floor of 44",
 		"/metrics/modes/single/silent_errors: 1 in this run, above the ceiling of 0",
+		"/metrics/modes/loop/silent_errors_strict: 3 in this run, above the ceiling of 2",
 		"/metrics/modes/single/claims: 56 in this run, pinned at 57",
 		"/metrics/modes/single/payable/of: 56 in this run, pinned at 57",
 		"/metrics/fixtures_passed/n: 2 in this run, below the floor of 3",

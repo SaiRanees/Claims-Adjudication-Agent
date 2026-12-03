@@ -107,6 +107,10 @@ type ModeMetrics struct {
 	// ignores incomplete_packet. The target of both is zero.
 	SilentErrors                         int `json:"silent_errors"`
 	SilentErrorsIgnoringIncompletePacket int `json:"silent_errors_ignoring_incomplete_packet"`
+	// SilentErrorsStrict are computed claims whose payable differs from the
+	// truth's and that have a cause with no related reason (causes.go;
+	// docs/plan/week-6.md, "Decide first" item 1). The target is zero.
+	SilentErrorsStrict int `json:"silent_errors_strict"`
 	// Routed is the claims with at least one reason. Every claim still stops
 	// at a person; a claim with none has an empty task.
 	Routed  Ratio          `json:"routed"`
@@ -138,6 +142,10 @@ type ClaimDiff struct {
 	PayablePaise int64    `json:"payable_paise"`
 	TruthPaise   int64    `json:"truth_paise"`
 	Reasons      []string `json:"reasons"`
+	// Causes are why it differs and whether each has a related reason; Caught
+	// is every cause's having one.
+	Causes []Cause `json:"causes"`
+	Caught bool    `json:"caught"`
 }
 
 // ClaimNoRun is a claim routed without an engine run.
@@ -264,7 +272,7 @@ func Run(ctx context.Context, cassettes, fixtureCassettes string, packets []extr
 		if err != nil {
 			return Result{}, fmt.Errorf("%s: %w", mode.Source, err)
 		}
-		mm, golden, err := score(all, checked)
+		mm, golden, err := score(all, checked, modeFloor(rcfg, mode.Source))
 		if err != nil {
 			return Result{}, fmt.Errorf("%s: %w", mode.Source, err)
 		}
@@ -306,6 +314,15 @@ func newSetup(cfg llm.Config) (Setup, error) {
 	}, nil
 }
 
+// modeFloor is a mode's confidence floor in routing.yaml: a line under it has
+// low_confidence on that line.
+func modeFloor(c review.Config, source string) int64 {
+	if source == ModeLoop {
+		return c.Loop.ConfidenceFloor
+	}
+	return c.Single.ConfidenceFloor
+}
+
 // goldenCaseID is a golden packet's case in golden-cases.csv: the packet's ID
 // without its "golden-" prefix.
 func goldenCaseID(packet string) string { return strings.TrimPrefix(packet, "golden-") }
@@ -324,7 +341,7 @@ func checkedPayable(checked map[string][]engine.Row, id string) (int64, bool) {
 // it compared with golden-cases.csv. A golden packet with no checked payable,
 // or whose truth the engine pays differently from the checked figure, is an
 // error: the packets and the CSV have drifted apart.
-func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row) (ModeMetrics, int, error) {
+func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row, floor int64) (ModeMetrics, int, error) {
 	mm := ModeMetrics{Claims: len(all), Reasons: map[string]int{}, Differ: []ClaimDiff{}, NotComputed: []ClaimNoRun{}, PerClaim: []ClaimLine{}}
 	golden := 0
 	for _, a := range all {
@@ -381,7 +398,16 @@ func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row) 
 			mm.Payable.N++
 		default:
 			mm.Computed.N++
-			mm.Differ = append(mm.Differ, ClaimDiff{Packet: a.Packet, PayablePaise: int64(o.Result.Payable), TruthPaise: int64(a.Truth.Payable), Reasons: o.Reasons})
+			causes, err := Causes(a, floor)
+			if err != nil {
+				return mm, 0, err
+			}
+			caught := Caught(causes)
+			mm.Differ = append(mm.Differ, ClaimDiff{Packet: a.Packet, PayablePaise: int64(o.Result.Payable), TruthPaise: int64(a.Truth.Payable),
+				Reasons: o.Reasons, Causes: causes, Caught: caught})
+			if !caught {
+				mm.SilentErrorsStrict++
+			}
 			if len(o.Reasons) == 0 {
 				mm.SilentErrors++
 			}
