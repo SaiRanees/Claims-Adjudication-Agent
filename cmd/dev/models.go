@@ -184,6 +184,46 @@ func loopProof(ctx context.Context, _ []string) error {
 	return run(ctx, nil, "go", loopProofRun...)
 }
 
+// recordLoopRun records the agent loop on the dev half's 57 claims, calling only for turns
+// without a cassette, so a run stopped by the day's limit resumes by replaying the turns it has.
+// No timeout, as for record-pages.
+var recordLoopRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordAgentLoop$",
+	"./evals/extraction/",
+}
+
+// recordLoop runs the loop's record with the key from .env. It refuses while the app's worker
+// runs, like every task that calls a model.
+func recordLoop(ctx context.Context, _ []string) error {
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", recordLoopRun...)
+}
+
+// liveLoopRun runs the loop live on named dev-half claims, writing nothing: the loop for
+// iterating on its prompt before the recording.
+var liveLoopRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestLiveAgentLoop$",
+	"./evals/extraction/",
+}
+
+// liveLoop runs the loop live on the dev-half claims named as arguments, writing no cassette.
+func liveLoop(ctx context.Context, args []string) error {
+	if len(args) == 0 {
+		return errors.New("name the dev-half claims to run, such as seeded-medical-01")
+	}
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	if err := os.Setenv("LOOP_PACKETS", strings.Join(args, ",")); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", liveLoopRun...)
+}
+
 // smoke runs the live smoke tests with the key from .env.
 func smoke(ctx context.Context, _ []string) error {
 	if err := useModelKey(ctx); err != nil {
