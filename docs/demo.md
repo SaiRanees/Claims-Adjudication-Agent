@@ -48,7 +48,7 @@ go run ./cmd/dev token submitter     # a 12-hour bearer token
 
 Paste the token into the page's **Bearer token** field (it's masked, and kept in the page's memory only). Fill in the form from step 3, pick the three files in order, and press **Upload and submit**. Don't share a screen while the token is on the clipboard.
 
-The status line follows the claim through `submitted`, `validating`, `extracting`, `adjudicating` and `in_review`, usually within five to ten minutes on the free tier.
+The status line follows the claim through `submitted`, `validating`, `extracting`, `adjudicating` and `in_review`. The recorded run took just over two minutes from the claim's creation to `in_review`, with 22 requests; a slow minute on the free tier can stretch it.
 
 To record it as a video instead, `go run ./cmd/dev demo` does step 4 with Playwright in its pinned image. It mints its own token and writes `out/demo/seeded-medical-09.webm` (git-ignored). On an 8 GB machine, run `docker compose stop otel-lgtm` first. `go run ./cmd/dev demo -replay` rehearses it with the worker keyless and the model queue served from the committed cassettes. It makes no live call, and its video is `out/demo/seeded-medical-09-rehearsal.webm`.
 
@@ -56,7 +56,7 @@ To record it as a video instead, `go run ./cmd/dev demo` does step 4 with Playwr
 
 The page ends at **Claim status: in_review** with:
 
-- the status timeline, from `submitted` to `in_review`;
+- the status timeline: when the claim was created and its current status (the API shows those two; every status change in between is in the audit chain, step 6);
 - **Proposed: a person decides.** Nothing is paid or denied without a person;
 - the reasons for review, if any. In the end-to-end eval's replay, the loop gave this claim none and the single call `condition_judgment`; a live run may differ. A claim with no reason still goes to a person, with an empty task;
 - every line with its category, billed and proposed payable and the clauses that applied, then the adjustments and the totals.
@@ -69,7 +69,7 @@ These are the shape, not exact figures: the worker runs live, so the model's ans
 go run ./cmd/dev db-check
 ```
 
-It checks the grants, the constraints and every claim's hash-chained audit trail. The claim's events run from `claim.created` through each `claim.status_changed` to `adjudication.created` and `review_task.opened`.
+It checks the grants, the constraints and every claim's hash-chained audit trail. The recorded claim has 18 events: `claim.created`, each file's `document.registered`, `document.uploaded` and `document.accepted`, `claim.submitted`, a `claim.status_changed` for each step, `packet.checked`, `adjudication.created` and `review_task.opened`.
 
 ## Afterwards
 
