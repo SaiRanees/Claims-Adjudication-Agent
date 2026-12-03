@@ -52,9 +52,13 @@ test("a seeded packet goes from the page's form to in_review, with its reasons a
   expect(adj.status()).toBe(200);
   const a = await adj.json();
 
+  // The timeline is every status the claim passed through, from its audit events, in order.
+  expect(c.timeline.map((e) => e.status)).toEqual(["draft", "submitted", "validating", "extracting", "adjudicating", "in_review"]);
   const timeline = page.getByRole("list", { name: "Status timeline" }).getByRole("listitem");
   await expect(timeline).toHaveCount(c.timeline.length);
-  await expect(timeline.last()).toContainText("in_review");
+  for (const [i, e] of c.timeline.entries()) {
+    await expect(timeline.nth(i)).toContainText(e.status);
+  }
 
   await expect(page.getByRole("heading", { name: "Proposed: a person decides." })).toBeVisible();
   const reasons = [...new Set([...(c.reviewReasonCodes ?? []), ...a.reasonCodes])].sort();

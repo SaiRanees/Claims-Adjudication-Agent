@@ -153,8 +153,8 @@ function ClaimView({ claim, adjudication, loaded }: { claim: Claim; adjudication
 
       <h3 id="timeline-heading">Status timeline</h3>
       <ol aria-labelledby="timeline-heading">
-        {claim.timeline.map((e) => (
-          <li key={`${e.version}-${e.status}`}>
+        {claim.timeline.map((e, i) => (
+          <li key={`${i}-${e.status}`}>
             <code>{e.status}</code> <time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>
           </li>
         ))}
