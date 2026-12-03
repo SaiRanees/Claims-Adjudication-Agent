@@ -17,10 +17,10 @@ import (
 // a time, each call answered by the tools on the truth's cover and the pack its policy period
 // selects. The loop's submission is a classification like the single call's, scored the same way.
 
-// pendingAgentLoop is how many dev claims miss a loop turn's cassette: all 57 before the
+// pendingAgentLoop is how many dev claims miss a loop turn's cassette: 57 before the
 // recording, 0 after. The replay test needs exactly this many, so a recording is followed by a
 // change here, never the other way round.
-const pendingAgentLoop = 57
+const pendingAgentLoop = 0
 
 // recordLoopLimits are the limits the recording runs under: the turn cap and no token budget,
 // so the recorded runs show what a budget should be (docs/plan/week-5.md, session 6).

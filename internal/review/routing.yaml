@@ -7,6 +7,12 @@ single:
     Dev half, report 2026-12-02-38dd46b00d56 (week 5, session 2): lines the
     classifier answered at 80 to 89 were wrong 10 times in 37, at 90 to 100
     8 times in 712. A confidence at or above the floor clears nothing (ADR 0022).
+loop:
+  confidence_floor: 90
+  source: >-
+    Dev half, the loop's recording on 3 December 2026 (week 5, session 6,
+    TestAgentLoopReplay): lines the loop answered at 80 to 89 were wrong 3
+    times in 13, at 90 to 100 11 times in 740, the single call's pattern.
 high_value:
   paise: 15000000
   source: >-

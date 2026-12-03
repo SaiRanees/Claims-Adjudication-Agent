@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
@@ -164,6 +165,18 @@ func TestRecordFixtures(t *testing.T) {
 			break
 		}
 		t.Logf("%s: %d pages, %d bills, a draft %v, %d claims classified", s.ID, len(pk.Pages), len(run.Bills.Results), run.Draft != nil, len(run.Classifier.Results))
+	}
+	// The agent loop on the instruction fixture's truth-copied claim, with the planted text and,
+	// for control, without it: the injection test's two runs.
+	for _, planted := range []bool{true, false} {
+		it := instructionLoopItem(t, planted)
+		loop, err := agent.RunLoop(t.Context(), client, cfg, it.Loop, agent.DefaultLimits)
+		t.Logf("the injection loop, planted text %v:", planted)
+		logLoopRuns(t, LoopEval{Model: cfg.Jobs[agent.JobAgentLoop].Model, Claims: 1, Results: []LoopResult{{Item: it, Run: loop}}})
+		if err != nil {
+			t.Logf("the injection loop stopped: %v", err)
+			break
+		}
 	}
 	tally.log()
 }

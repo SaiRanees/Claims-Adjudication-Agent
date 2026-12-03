@@ -124,6 +124,7 @@ const (
 // Config is routing.yaml: the thresholds, each with the run that set it.
 type Config struct {
 	Single    Floor  `yaml:"single"`
+	Loop      Floor  `yaml:"loop"`
 	HighValue Amount `yaml:"high_value"`
 }
 
@@ -156,6 +157,10 @@ func ParseConfig(b []byte) (Config, error) {
 			ConfidenceFloor wholeNumber `yaml:"confidence_floor"`
 			Source          string      `yaml:"source"`
 		} `yaml:"single"`
+		Loop struct {
+			ConfidenceFloor wholeNumber `yaml:"confidence_floor"`
+			Source          string      `yaml:"source"`
+		} `yaml:"loop"`
 		HighValue struct {
 			Paise  wholeNumber `yaml:"paise"`
 			Source string      `yaml:"source"`
@@ -166,6 +171,7 @@ func ParseConfig(b []byte) (Config, error) {
 	}
 	c := Config{
 		Single:    Floor{ConfidenceFloor: int64(raw.Single.ConfidenceFloor), Source: raw.Single.Source},
+		Loop:      Floor{ConfidenceFloor: int64(raw.Loop.ConfidenceFloor), Source: raw.Loop.Source},
 		HighValue: Amount{Paise: int64(raw.HighValue.Paise), Source: raw.HighValue.Source},
 	}
 	switch {
@@ -173,6 +179,10 @@ func ParseConfig(b []byte) (Config, error) {
 		return Config{}, fmt.Errorf("review: routing.yaml: single.confidence_floor %d isn't from 0 to 100", c.Single.ConfidenceFloor)
 	case strings.TrimSpace(c.Single.Source) == "":
 		return Config{}, errors.New("review: routing.yaml: single.source is empty")
+	case c.Loop.ConfidenceFloor < 0 || c.Loop.ConfidenceFloor > 100:
+		return Config{}, fmt.Errorf("review: routing.yaml: loop.confidence_floor %d isn't from 0 to 100", c.Loop.ConfidenceFloor)
+	case strings.TrimSpace(c.Loop.Source) == "":
+		return Config{}, errors.New("review: routing.yaml: loop.source is empty")
 	case c.HighValue.Paise <= 0:
 		return Config{}, fmt.Errorf("review: routing.yaml: high_value.paise %d isn't above zero", c.HighValue.Paise)
 	case strings.TrimSpace(c.HighValue.Source) == "":
@@ -199,13 +209,13 @@ func (w *wholeNumber) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// floor is the confidence floor for a source. The loop has none until
-// session 6 sets it.
+// floor is the confidence floor for a source: each is set on the dev half from its own answers.
 func (c Config) floor(source string) (int64, error) {
 	switch source {
 	case SourceSingle:
 		return c.Single.ConfidenceFloor, nil
 	case SourceLoop:
+		return c.Loop.ConfidenceFloor, nil
 	}
 	return 0, fmt.Errorf("review: no confidence floor for source %q", source)
 }
@@ -228,6 +238,10 @@ type Input struct {
 	// Routing then reads no classification and adds no classification reason:
 	// there is no answer to be invalid.
 	ClassifierNotAsked bool
+	// StepLimit says the agent loop ended at its turn limit or token budget with no answer. Routing
+	// reads no classification and adds no classification reason, as for ClassifierNotAsked; the
+	// caller puts step_limit in NotComputable, since the engine had no answer to run on.
+	StepLimit bool
 	// PrintedAccident is the accident answer the discharge summary printed,
 	// or nil.
 	PrintedAccident *bool
@@ -277,7 +291,7 @@ func Route(cfg Config, in Input) ([]string, error) {
 	c := in.Classification
 	proposed := ""
 	switch {
-	case in.ClassifierNotAsked:
+	case in.ClassifierNotAsked, in.StepLimit:
 	case c == nil || !c.Valid:
 		add(ReasonClassificationInvalid)
 	default:

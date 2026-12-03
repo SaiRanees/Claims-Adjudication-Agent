@@ -20,6 +20,9 @@ type Claim struct {
 	Classification *extraction.Classification
 	// Source is the classification's: review.SourceSingle or SourceLoop.
 	Source string
+	// StepLimit says the loop ended at its turn limit or token budget with no answer: the engine
+	// doesn't run and the claim routes with step_limit and not_computable (ADR 0020).
+	StepLimit bool
 	// MissingDocuments are the packet checklist's missing items.
 	MissingDocuments []string
 	// PagesInstructionText says the page classification's scan or model found
@@ -53,6 +56,17 @@ func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg revie
 	in := routeInput(c)
 	out.LookupGroups = LookupGroups(ix, c.Draft.Claim)
 	in.LookupGroups = out.LookupGroups
+	if c.StepLimit {
+		in.Classification, in.StepLimit = nil, true
+		out.NotComputable = []string{review.ReasonStepLimit}
+		in.NotComputable = out.NotComputable
+		reasons, err := review.Route(cfg, in)
+		if err != nil {
+			return Outcome{}, err
+		}
+		out.Reasons = reasons
+		return out, nil
+	}
 
 	cls := extraction.Classification{}
 	if c.Classification != nil {

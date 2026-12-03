@@ -22,6 +22,12 @@ import (
 // MaxTurns is the most model turns a run makes (ADR 0020).
 const MaxTurns = 12
 
+// DefaultLimits are the workflow's limits for a run: MaxTurns, and a token budget of twice the
+// median input tokens of the dev half's recorded runs, rounded up to the next 5,000. The 57 runs
+// recorded on 3 December 2026 used 15,250 to 67,322 input tokens, median 30,996; no recorded run
+// reaches the budget before it submits (TestAgentLoopReplay in evals/extraction).
+var DefaultLimits = LoopLimits{MaxTurns: MaxTurns, TokenBudget: 65_000}
+
 // maxSubmissions is how many times submit_adjudication is checked: the first, and one retry.
 const maxSubmissions = 2
 
@@ -224,6 +230,22 @@ func LoopOutcome(s LoopState, end LoopEnd, detail string) (extraction.Classifica
 	return extraction.Classification{}, fmt.Errorf("agent: a run that hasn't ended (%q) has no outcome", end)
 }
 
+// Finish is a finished run's classification with its attempts, one per turn in order, the last
+// carrying how the run ended: what the eval scores and the workflow stores.
+func Finish(s LoopState, end LoopEnd, detail string, hashes []string) (extraction.Classification, error) {
+	c, err := LoopOutcome(s, end, detail)
+	if err != nil {
+		return extraction.Classification{}, err
+	}
+	for i, h := range hashes {
+		c.Attempts = append(c.Attempts, extraction.Attempt{Kind: AttemptLoopTurn, Hash: h, Outcome: "turn"})
+		if i == len(hashes)-1 {
+			c.Attempts[i].Outcome = string(end)
+		}
+	}
+	return c, nil
+}
+
 // LoopRun is a run in one process: the conversation, each turn's request hash and tokens, how it
 // ended and the classification it gave.
 type LoopRun struct {
@@ -251,15 +273,9 @@ func RunLoop(ctx context.Context, client extraction.Caller, cfg llm.Config, job 
 	var s LoopState
 	finish := func(end LoopEnd, detail string) (LoopRun, error) {
 		run.End = end
-		c, err := LoopOutcome(s, end, detail)
+		c, err := Finish(s, end, detail, run.Hashes)
 		if err != nil {
 			return run, err
-		}
-		for i, h := range run.Hashes {
-			c.Attempts = append(c.Attempts, extraction.Attempt{Kind: AttemptLoopTurn, Hash: h, Outcome: "turn"})
-			if i == len(run.Hashes)-1 {
-				c.Attempts[i].Outcome = string(end)
-			}
 		}
 		run.Classification = c
 		return run, nil
