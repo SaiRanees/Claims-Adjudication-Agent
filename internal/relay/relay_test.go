@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
@@ -50,20 +51,88 @@ func connect(t *testing.T) *pgxpool.Pool {
 // out of sight too.
 func isolated(t *testing.T, pool *pgxpool.Pool, keep ...uuid.UUID) pgx.Tx {
 	t.Helper()
-	ctx := context.Background()
-	tx, err := pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	tx, _, err := isolate(context.Background(), pool, keep, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	return tx
+}
+
+const (
+	// isolateAttempts bounds isolate's transactions.
+	isolateAttempts = 5
+	// serializationFailure is SQLSTATE 40001.
+	serializationFailure = "40001"
+)
+
+// isolate begins isolated's transaction and hides the backlog in it, returning the transaction
+// and how many it took. A test in another package, or a relay, can publish a backlog row after
+// this transaction's snapshot and before its UPDATE reaches the row; REPEATABLE READ then fails
+// the UPDATE with SQLSTATE 40001 (serialization_failure), and only a fresh transaction can go
+// on. So it rolls back and begins again, at most isolateAttempts times in all; any other error
+// ends it. Production code never needs this: the relay runs at read committed. before, if set,
+// runs in each transaction ahead of its UPDATE, so a test can force the failure.
+func isolate(ctx context.Context, pool *pgxpool.Pool, keep []uuid.UUID, before func(attempt int, tx pgx.Tx) error) (pgx.Tx, int, error) {
 	if keep == nil {
 		keep = []uuid.UUID{}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE outbox SET published_at = now()
-		WHERE published_at IS NULL AND NOT (claim_id = ANY($1))`, keep); err != nil {
-		t.Fatalf("hiding the shared outbox's backlog: %v", err)
+	var last error
+	for attempt := 1; attempt <= isolateAttempts; attempt++ {
+		tx, err := pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+		if err != nil {
+			return nil, attempt, err
+		}
+		if before != nil {
+			if err := before(attempt, tx); err != nil {
+				_ = tx.Rollback(ctx)
+				return nil, attempt, err
+			}
+		}
+		_, err = tx.Exec(ctx, `UPDATE outbox SET published_at = now()
+			WHERE published_at IS NULL AND NOT (claim_id = ANY($1))`, keep)
+		if err == nil {
+			return tx, attempt, nil
+		}
+		_ = tx.Rollback(ctx)
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != serializationFailure {
+			return nil, attempt, fmt.Errorf("hiding the shared outbox's backlog: %w", err)
+		}
+		last = err
+		time.Sleep(time.Duration(attempt) * 50 * time.Millisecond)
 	}
-	return tx
+	return nil, isolateAttempts, fmt.Errorf("hiding the shared outbox's backlog: %d serialization failures, the last: %w", isolateAttempts, last)
+}
+
+// TestIsolatedRetriesASerializationFailure forces one: the first transaction takes its snapshot,
+// then another connection writes a new version of an unpublished row it is about to hide, so
+// its UPDATE fails with 40001. The second transaction hides the backlog.
+func TestIsolatedRetriesASerializationFailure(t *testing.T) {
+	pool := connect(t)
+	ctx := context.Background()
+	claim := newClaim(t, pool)
+	tx, attempts, err := isolate(ctx, pool, nil, func(attempt int, tx pgx.Tx) error {
+		if attempt > 1 {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `SELECT 1`); err != nil { // takes the snapshot
+			return err
+		}
+		_, err := pool.Exec(ctx, `UPDATE outbox SET published_at = NULL WHERE claim_id = $1 AND published_at IS NULL`, claim)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if attempts != 2 {
+		t.Errorf("%d transactions, want 2: one failed with 40001, then one that hid the backlog", attempts)
+	}
+	var hidden bool
+	if err := tx.QueryRow(ctx, `SELECT bool_and(published_at IS NOT NULL) FROM outbox WHERE claim_id = $1`, claim).Scan(&hidden); err != nil || !hidden {
+		t.Errorf("the claim's start row is hidden: %v, %v", hidden, err)
+	}
 }
 
 // newClaim creates a claim through the claims store, which queues its workflow start.
