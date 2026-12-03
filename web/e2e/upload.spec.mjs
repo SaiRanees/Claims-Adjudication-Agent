@@ -35,9 +35,14 @@ test("a seeded packet goes from the page's form to in_review, with its reasons a
   await page.getByLabel("Files").setInputFiles(claim.files.map((f) => path.join(dir, f)));
   await page.getByRole("button", { name: "Upload and submit" }).click();
 
+  // The status line takes focus and stays in the viewport while the claim moves.
   const status = page.getByRole("status");
+  await expect(status).toBeFocused();
+  await expect(status).toBeInViewport();
   await expect(status).toHaveText(/^Claim status: /, { timeout: 12 * 60_000 });
+  await expect(status).toBeInViewport();
   await expect(status).toHaveText("Claim status: in_review", { timeout: 15 * 60_000 });
+  await expect(status).toBeInViewport();
   const heading = await page.getByRole("heading", { level: 2 }).textContent();
   const claimId = (heading ?? "").replace(/^Claim /, "");
   writeFileSync(path.join(dir, "result.json"), JSON.stringify({ claimId }) + "\n");

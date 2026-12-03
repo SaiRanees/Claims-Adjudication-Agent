@@ -18,6 +18,13 @@ export function App() {
   const [message, setMessage] = useState("");
   // One key per claim the form describes, so a retry after a failure finds the same claim.
   const key = useRef<{ input: string; key: string } | null>(null);
+  // The status line, which takes focus once the form is sent so it stays in view (and is read
+  // out) while the claim moves, below a form taller than the window.
+  const statusLine = useRef<HTMLParagraphElement>(null);
+  const showStatus = () => {
+    statusLine.current?.focus({ preventScroll: true });
+    statusLine.current?.scrollIntoView({ block: "center" });
+  };
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,11 +35,13 @@ export function App() {
     if (paise === null || paise < 1) {
       setPhase({ kind: "error" });
       setMessage("The claimed amount must be rupees, such as 137088.00.");
+      showStatus();
       return;
     }
     if (files.length === 0) {
       setPhase({ kind: "error" });
       setMessage("Pick at least one file.");
+      showStatus();
       return;
     }
     setToken(text("token"));
@@ -48,6 +57,7 @@ export function App() {
     const idempotencyKey = key.current.key;
 
     setPhase({ kind: "sending" });
+    showStatus();
     try {
       setMessage("Creating the claim…");
       const id = await createClaim(input, idempotencyKey);
@@ -64,6 +74,7 @@ export function App() {
     } catch (err) {
       setPhase({ kind: "error" });
       setMessage(err instanceof Error ? err.message : String(err));
+      showStatus();
     }
   }
 
@@ -123,7 +134,7 @@ export function App() {
         </button>
       </form>
 
-      <p role="status" aria-live="polite" className={phase.kind === "error" ? "status error" : "status"}>
+      <p ref={statusLine} tabIndex={-1} role="status" aria-live="polite" className={phase.kind === "error" ? "status error" : "status"}>
         {live}
       </p>
 
