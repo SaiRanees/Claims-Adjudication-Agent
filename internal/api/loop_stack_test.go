@@ -352,6 +352,7 @@ func TestALoopAtItsTurnLimitRoutesWithStepLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	historyExporter(t) // an export run refuses a dirty tree before anything runs
 	limits := agent.LoopLimits{MaxTurns: 1, TokenBudget: agent.DefaultLimits.TokenBudget}
 	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 		store := claims.NewStore(a.pool)
@@ -388,4 +389,5 @@ func TestALoopAtItsTurnLimitRoutesWithStepLimit(t *testing.T) {
 	if !slices.Contains(reasons, review.ReasonStepLimit) || !slices.Contains(reasons, review.ReasonNotComputable) {
 		t.Errorf("review reasons %v, want step_limit beside not_computable", reasons)
 	}
+	exportHistory(t, s, claimID, "loop-step-limit-"+spec.ID)
 }

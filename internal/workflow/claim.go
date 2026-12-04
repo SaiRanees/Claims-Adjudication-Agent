@@ -743,8 +743,20 @@ func (r ClaimRef) id() (uuid.UUID, error) {
 
 // Register registers the claim workflow and its claims-queue activities on a worker.
 func Register(r worker.Registry, activities *Activities) {
-	r.RegisterWorkflowWithOptions(ClaimWorkflow, sdkworkflow.RegisterOptions{Name: ClaimWorkflowName})
+	RegisterWorkflow(r)
 	r.RegisterActivity(activities)
+}
+
+// WorkflowRegistry is what registers a workflow: a worker, or the replayer the replay test
+// uses (worker.WorkflowReplayer).
+type WorkflowRegistry interface {
+	RegisterWorkflowWithOptions(w any, options sdkworkflow.RegisterOptions)
+}
+
+// RegisterWorkflow registers the claim workflow under its name, as every worker and the
+// replay test do.
+func RegisterWorkflow(r WorkflowRegistry) {
+	r.RegisterWorkflowWithOptions(ClaimWorkflow, sdkworkflow.RegisterOptions{Name: ClaimWorkflowName})
 }
 
 // RegisterModel registers the model-calling activities on the worker that polls the model

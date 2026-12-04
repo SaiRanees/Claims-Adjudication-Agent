@@ -88,6 +88,10 @@ type TemporalConfig struct {
 	Address string
 	// Namespace is TEMPORAL_NAMESPACE.
 	Namespace string
+	// Identity, when set, replaces the SDK's default identity (process ID and host name) on
+	// the client and on every worker made from it. Only the tests that export workflow
+	// histories set it, so no host name is recorded in a committed history (ADR 0023).
+	Identity string
 }
 
 // TelemetryConfig says where traces go. Only OTLP over HTTP (http/protobuf) is supported.
