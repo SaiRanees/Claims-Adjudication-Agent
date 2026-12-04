@@ -292,6 +292,8 @@ The report is `2026-12-03-86c2298d469a`, and the thresholds come from it. The ex
 - require `lookup_disagreement` only when the answer carries a disagreement, both ways;
 - or keep the check for the single call only.
 
+**Decided 4 December, in writing by Sai: the first option.** A fixture requires `lookup_disagreement` only when the answer carries a disagreement; otherwise it passes on its payable and lines being right. The check is now "routes with `lookup_disagreement` exactly when the answer carries a disagreement" (`wrappedChecks` in `evals/extraction/fixtures_eval.go`), in both modes, and "every line that pays differently from the truth carries a disagreement" is unchanged. The fixtures floor rises only through a fresh end-to-end report and `thresholds --eval endtoend`, both runs (session 4's first commits).
+
 **Model calls on 3 December (Pacific): 4,** all `gemini-3.5-flash-lite`: 3 for the wrapped fixture's loop and 1 for `-05`'s fifth turn. No call went to the test half. The optional video re-record was skipped.
 
 ## Session 3: small fixes
