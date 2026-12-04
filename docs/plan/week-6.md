@@ -419,11 +419,11 @@ No model call was made, and no cassette, report, threshold, truth or golden case
 - The schema: `db/migrations/000006_review_decisions.up.sql` and `scripts/db-check.sh`.
 - The decision path: the review handlers in `internal/api`, the decision and lease methods in `internal/claims`, the signal kind in `internal/relay`, the wait in `internal/workflow/claim.go`, `RecomputeClaim` in `internal/pipeline`, and the new actions in `internal/audit`.
 
-- [ ] **ADR 0024** (item 9) and **the contract first:** `InputChange.field` as an enum, the decision reason codes, `listReviewTasks`' order (by settlement deadline, then time waiting), then `dev gen` and `dev lint-api`.
-- [ ] **Migration 000006** and `scripts/db-check.sh` in one commit (see "Data").
-- [ ] **`listReviewTasks`, `claimReviewTask` and `decideReviewTask`,** with tests for every role: a reviewer can do all three; an admin can list but not decide; a submitter can do none. Also tests for a lease held by another reviewer (409), an expired lease, a stale claim version, a change to an unknown field or line (422), a task with no waiting workflow (409 `no_waiting_workflow`), and a decision written with its outbox row and audit event in one transaction.
-- [ ] **The relay and the workflow:** `reviewDecided` becomes a signal, and `ClaimWorkflow` waits for it after `AdjudicateClaim`, under a marker. Its new branches add histories, exported as in session 4.
-- [ ] **`RecomputeClaim`:** the stored inputs with the changes applied, the engine and `Route`, then version N + 1 and its task, idempotent. The engine runs only on stored inputs and the changes, and makes no model call.
+- [x] **ADR 0024** (item 9) and **the contract first:** `InputChange.field` as an enum, the decision reason codes, `listReviewTasks`' order (by settlement deadline, then time waiting), then `dev gen` and `dev lint-api`.
+- [x] **Migration 000006** and `scripts/db-check.sh` in one commit (see "Data").
+- [x] **`listReviewTasks`, `claimReviewTask` and `decideReviewTask`,** with tests for every role: a reviewer can do all three; an admin can list but not decide; a submitter can do none. Also tests for a lease held by another reviewer (409), an expired lease, a stale claim version, a change to an unknown field or line (422), a task with no waiting workflow (409 `no_waiting_workflow`), and a decision written with its outbox row and audit event in one transaction.
+- [x] **The relay and the workflow:** `reviewDecided` becomes a signal, and `ClaimWorkflow` waits for it after `AdjudicateClaim`, under a marker. Its new branches add histories, exported as in session 4.
+- [x] **`RecomputeClaim`:** the stored inputs with the changes applied, the engine and `Route`, then version N + 1 and its task, idempotent. The engine runs only on stored inputs and the changes, and makes no model call.
 
 Done when an acceptance test on `seeded-surgery-implant-03`, on a replay client:
 
@@ -441,16 +441,99 @@ Done when an acceptance test on `seeded-surgery-implant-03`, on a replay client:
 - Docs: ADR 0022's amendment and the data-model row in `docs/plan/architecture.md`.
 - The seed, only if `golden-07` is seeded: `cmd/datagen/seed.go`.
 
-- [ ] **Migration 000007** (`ledger_entries`) and db-check, the `balance_changed` amendment to ADR 0022, and the cover read (`claims.Store.Cover`) taking earlier use from the policy year's entries.
-- [ ] **`FinalizeClaim`** (item 10): the policy year's lock, the engine re-run against the current balance, then the entries and `decided` (with `decided_at`) and `claim.decided`, or a `balance_changed` version and a new task. All in one transaction and idempotent.
-- [ ] **Two claims on one policy year, decided at the same time:** the test forces both lock orders, as `TestCompleteAndSubmitNeverBothCommit` does. The second finalize sees the first's entries. If its payable changes, it routes with `balance_changed` and is never paid a different amount.
-- [ ] **`golden-07`** (earlier use this year) can now be seeded with a ledger entry instead of being skipped. If it is, session 4's run gains it (57 of 57). `datagen seed` writes `db/seed/scenarios.sql` only when the file doesn't exist, so the session either adds an explicit flag to rewrite it, or asks Sai before deleting the file and writing it again. Either way the file is never edited by hand, and the test that regenerates it from the specs still holds.
+- [x] **Migration 000007** (`ledger_entries`) and db-check, the `balance_changed` amendment to ADR 0022, and the cover read (`claims.Store.Cover`) taking earlier use from the policy year's entries.
+- [x] **`FinalizeClaim`** (item 10): the policy year's lock, the engine re-run against the current balance, then the entries and `decided` (with `decided_at`) and `claim.decided`, or a `balance_changed` version and a new task. All in one transaction and idempotent.
+- [x] **Two claims on one policy year, decided at the same time:** the test forces both lock orders, as `TestCompleteAndSubmitNeverBothCommit` does. The second finalize sees the first's entries. If its payable changes, it routes with `balance_changed` and is never paid a different amount.
+- [x] **`golden-07`** (earlier use this year) can now be seeded with a ledger entry instead of being skipped. If it is, session 4's run gains it (57 of 57). `datagen seed` writes `db/seed/scenarios.sql` only when the file doesn't exist, so the session either adds an explicit flag to rewrite it, or asks Sai before deleting the file and writing it again. Either way the file is never edited by hand, and the test that regenerates it from the specs still holds.
 
 Done when:
 
 - the acceptance test's approved claim is `decided`, with its ledger entries and its audit chain checked by `dev db-check`;
 - the race test passes in both lock orders;
 - and `go run ./cmd/dev check` passes. Sessions 5 and 6 merge as one PR.
+
+### Sessions 5 and 6's result (4 December)
+
+**ADR 0024 and the contract came first.** Then each migration was committed with its db-check lines and grants in the same commit:
+
+- 000006: `review_decisions`, `input_changes`, and the task's lease and `awaits_decision` columns;
+- 000007: `ledger_entries`, insert-only, with `balance_changed` added to ADR 0022's closed set.
+
+`dev db-check` has 158 checks, and it passed after the acceptance test had decided its claim.
+
+**The decision path** (`internal/claims/review.go`, `internal/api/review.go`):
+
+- **The queue** is ordered by submission (the settlement deadline is a fixed time after it), then by the task's age. Its cursor is opaque.
+- **The lease** lasts 30 minutes and renews when its holder takes it again. An expired lease shows as open.
+- **A decision is checked:**
+  - against the closed lists (`review.CheckDecision`): an unknown field is a 400 from the contract's enum, and the other refusals are 422 with a pointer;
+  - then, under the claim's lock, against the lease, the reviewer's own claims, `awaits_decision` (else `409 no_waiting_workflow`), the claim's version and each line.
+- **One transaction holds** the decision, its changes (each with `model_value`), the task's move to `decided`, `review.decided` and the `reviewDecided` outbox row, which carries the decision's ID alone.
+- **The handlers are tested for every role,** and for each refusal the plan lists.
+
+**The workflow** gets `GetVersion("review-decision", DefaultVersion, 1)` before `AdjudicateClaim`. Under it, the task is opened with `awaits_decision`, and the workflow then waits for `reviewDecided` signals:
+
+- a signal repeated by its event or its decision is ignored;
+- `correct` or `override` runs `RecomputeClaim` and waits again;
+- `approve` runs `FinalizeClaim`, and the workflow ends once the claim is decided.
+
+Both steps make no model call:
+
+- **`RecomputeClaim`** applies every decision's changes, in decision order, to the stored draft and classification. It runs the engine and routing, then writes version N + 1 and its task. It is idempotent through `review_tasks.decision_id`.
+- **`FinalizeClaim`** locks the claim, then takes the policy year's advisory lock, then reads the cover, so it sees every entry committed before it. It reruns the engine. If the payable, each line's payable and each adjustment equal the approved version's, it writes the entries and `decided` with `decided_at`, plus `ledger.written`, `claim.decided` and `claim.status_changed`. Otherwise it writes a version routed with `balance_changed`, on a new task.
+- **`claims.Store.Cover`** reads earlier use as sums over the ledger: `paid` per policy year, and the sub-limit kinds per year and member.
+
+**Tests:**
+
+- **The race test** (`TestFinalizeTwoClaimsOnOneYear`) holds the year's lock and queues the two finalizes behind it in a set order, checked with `pg_blocking_pids`. It passes in both orders. The first claim is decided. The second sees the first's entry, so its engine pays less. It goes back to a person with `balance_changed` and a ledger of zero, and finalizing it again finds the same task.
+- **`TestClaimWorkflowWaitsForDecisions`** covers a recompute, a duplicate signal, an approval and a `balance_changed` finalize in the test suite.
+- **The acceptance test** (`TestAReviewerDecidesAClaimThroughTheWorkflow`, `go run ./cmd/dev workflow-review`) sends `seeded-surgery-implant-03` through the API, relay and workflow on a replay client:
+  1. Version 1 pays the eval's figure.
+  2. A reviewer leases the task and overrides the implant line's category to `road-ambulance` (`wrong_category`).
+  3. Version 2 pays exactly what the engine pays on the eval's draft and classification with that change, which is less than version 1 under C.I.1.1(v)'s ₹2,000 limit. The task is new, and the stored change keeps the model's `implants-devices`.
+  4. The reviewer approves version 2, and the claim is `decided`. Its one `paid` entry is version 2's, and the audit chain has each `review_task.opened`, `review_task.leased` and `review.decided`, then `ledger.written` and `claim.decided`.
+
+The acceptance test logged:
+
+- version 1 pays ₹1,28,365.25;
+- version 2 pays ₹1,01,860.25 with `B1-L005` as `road-ambulance`.
+
+The difference is ₹26,505: the ₹27,900 over the limit, less the 5% co-payment.
+
+**The test member.** The acceptance test runs on a policy of its own: `db/seed/dev.sql`'s SYN-AS-000003, with the scenario's year, sum insured and continuous cover. Ledger entries are never deleted, so the seeded scenarios' years are never spent.
+
+- Its cumulative bonus is ₹1,00,00,000, so the cover cap doesn't bind for about 80 local runs. The wording allows no such bonus; it is a test fixture.
+- The sub-limits come from the sum insured, so the engine pays what the eval pays.
+- When the test reports the year spent, `dev reset` clears it.
+
+**The stack tests waited for a workflow to complete,** and those workflows now wait at `in_review`:
+
+- the API stack tests wait until `AdjudicateClaim` has completed (`waitForReview`), then terminate the workflow when they end;
+- the relay's end-to-end test delivers a `reviewDecided` signal through the relay, and its workflow ends.
+
+Each stack test passed when run alone.
+
+**`golden-07` is seeded.** `datagen seed` gained `-rewrite`, and earlier use is now written as `opening` ledger entries keyed by the scenario and kind. `golden-07` gets one `paid` entry of ₹4,00,000. The file was written again only by `go run ./cmd/datagen seed -rewrite`, and `TestScenarioSeedMatchesTheSpecs` still regenerates it.
+
+**M3's gate ran again** (`go run ./cmd/dev workflow-dev-half both`). Each claim is now compared once its workflow has finished `AdjudicateClaim` and waits for a reviewer, and the workflow is ended when the test ends. Results, against the end-to-end report `2026-12-04-a3428480909d`:
+
+- single: 57 of 57, in 516 s;
+- loop: 57 of 57, in 806 s;
+- `golden-07` pays the eval's ₹95,000 with `cover_exceeded`, reading its earlier use from the opening entry.
+
+Both runs were slower than session 4's because the eval checks ran beside them.
+
+**One history is added,** `single-review-seeded-surgery-implant-03`. It was exported by `go run ./cmd/dev workflow-review -export` from a clean tree. It carries:
+
+- the `review-decision` marker;
+- both `reviewDecided` signals;
+- `DecisionOutcome`, `RecomputeClaim` and `FinalizeClaim`.
+
+The replay test pins it beside the 17 from session 4, which still replay without the marker: the old command sequence. `workflow-dev-half -export` is now refused, because the dev half's workflows wait for a reviewer and none completes.
+
+No history covers the `balance_changed` path. It runs the same commands as a recompute (an activity, then a wait), and `TestClaimWorkflowWaitsForDecisions` covers it.
+
+No model call was made, and `internal/rules`, the rule packs, cassettes, reports, thresholds, truth, golden cases and the existing histories didn't change.
 
 ## Session 7: the reviewer's page
 
@@ -481,7 +564,7 @@ Done when `dev web-test` and `dev web-check` pass, the decision through the page
 - [x] The wrapped fixture passes in both modes, and `seeded-cataract-day-care-05`, `golden-38`, `-43` and `-47` are resolved or explained.
 - [x] `dev down` stops everything, the page shows every status, and its status line is visible while a claim moves.
 - [x] `ClaimWorkflow` changes are guarded by replay tests on committed histories, and the dev half runs end to end through the workflow.
-- [ ] A reviewer can lease a task, correct or override an input, approve the recomputed adjudication, and see the claim `decided` with its ledger entries.
+- [x] A reviewer can lease a task, correct or override an input, approve the recomputed adjudication, and see the claim `decided` with its ledger entries.
 
 ## Review notes, 3 December
 
