@@ -169,9 +169,23 @@ func TestHistoriesHoldOnlyIDsCountsAndEnums(t *testing.T) {
 	}
 }
 
+// checkEvent checks one event with its type's checker. An event type with no checker fails, so
+// an event this test doesn't know is never passed unread.
 func checkEvent(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
-	switch ev.GetEventType() {
-	case enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_STARTED:
+	check, ok := eventCheckers[ev.GetEventType()]
+	if !ok {
+		return fmt.Errorf("an event this test doesn't know")
+	}
+	return check(ev, scheduled)
+}
+
+// eventChecker checks one event. scheduled maps each scheduled activity's event ID to its name,
+// for the completion that follows.
+type eventChecker func(ev *historypb.HistoryEvent, scheduled map[int64]string) error
+
+// eventCheckers holds a checker for every event type a ClaimWorkflow history may hold.
+var eventCheckers = map[enumspb.EventType]eventChecker{
+	enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_STARTED: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		a := ev.GetWorkflowExecutionStartedEventAttributes()
 		if a.GetWorkflowType().GetName() != workflow.ClaimWorkflowName {
 			return fmt.Errorf("workflow type %q", a.GetWorkflowType().GetName())
@@ -180,7 +194,8 @@ func checkEvent(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 			return err
 		}
 		return decodeAll(a.GetInput(), func() any { return &workflow.ClaimInput{} })
-	case enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED:
+	},
+	enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		a := ev.GetWorkflowExecutionSignaledEventAttributes()
 		newT, ok := signalTypes[a.GetSignalName()]
 		if !ok {
@@ -190,7 +205,8 @@ func checkEvent(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 			return err
 		}
 		return decodeAll(a.GetInput(), newT)
-	case enumspb.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED:
+	},
+	enumspb.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED: func(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 		a := ev.GetActivityTaskScheduledEventAttributes()
 		types, ok := activityTypes[a.GetActivityType().GetName()]
 		if !ok {
@@ -201,9 +217,11 @@ func checkEvent(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 			return err
 		}
 		return decodeAll(a.GetInput(), types.in)
-	case enumspb.EVENT_TYPE_ACTIVITY_TASK_STARTED:
+	},
+	enumspb.EVENT_TYPE_ACTIVITY_TASK_STARTED: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		return checkFailure(ev.GetActivityTaskStartedEventAttributes().GetLastFailure())
-	case enumspb.EVENT_TYPE_ACTIVITY_TASK_COMPLETED:
+	},
+	enumspb.EVENT_TYPE_ACTIVITY_TASK_COMPLETED: func(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 		a := ev.GetActivityTaskCompletedEventAttributes()
 		name, ok := scheduled[a.GetScheduledEventId()]
 		if !ok {
@@ -217,11 +235,14 @@ func checkEvent(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 			return nil
 		}
 		return decodeAll(a.GetResult(), out)
-	case enumspb.EVENT_TYPE_ACTIVITY_TASK_FAILED:
+	},
+	enumspb.EVENT_TYPE_ACTIVITY_TASK_FAILED: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		return checkFailure(ev.GetActivityTaskFailedEventAttributes().GetFailure())
-	case enumspb.EVENT_TYPE_MARKER_RECORDED:
+	},
+	enumspb.EVENT_TYPE_MARKER_RECORDED: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		return checkMarker(ev.GetMarkerRecordedEventAttributes())
-	case enumspb.EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES:
+	},
+	enumspb.EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		for k, p := range ev.GetUpsertWorkflowSearchAttributesEventAttributes().GetSearchAttributes().GetIndexedFields() {
 			if k != "TemporalChangeVersion" {
 				return fmt.Errorf("search attribute %q", k)
@@ -232,18 +253,20 @@ func checkEvent(ev *historypb.HistoryEvent, scheduled map[int64]string) error {
 			}
 		}
 		return nil
-	case enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED:
+	},
+	enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED: func(ev *historypb.HistoryEvent, _ map[int64]string) error {
 		if len(ev.GetWorkflowExecutionCompletedEventAttributes().GetResult().GetPayloads()) != 0 {
 			return fmt.Errorf("ClaimWorkflow returns no result, but the history has one")
 		}
 		return nil
-	case enumspb.EVENT_TYPE_WORKFLOW_TASK_SCHEDULED, enumspb.EVENT_TYPE_WORKFLOW_TASK_STARTED,
-		enumspb.EVENT_TYPE_WORKFLOW_TASK_COMPLETED:
-		return nil
-	default:
-		return fmt.Errorf("an event this test doesn't know")
-	}
+	},
+	enumspb.EVENT_TYPE_WORKFLOW_TASK_SCHEDULED: noPayload,
+	enumspb.EVENT_TYPE_WORKFLOW_TASK_STARTED:   noPayload,
+	enumspb.EVENT_TYPE_WORKFLOW_TASK_COMPLETED: noPayload,
 }
+
+// noPayload passes an event that carries no payload to check.
+func noPayload(*historypb.HistoryEvent, map[int64]string) error { return nil }
 
 // checkMarker accepts the SDK's version marker (workflow.GetVersion) only.
 func checkMarker(a *historypb.MarkerRecordedEventAttributes) error {
