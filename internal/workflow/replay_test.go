@@ -29,7 +29,9 @@ import (
 // one that no longer replays. Session 4 exported them from the dev half's run through the
 // workflow (internal/api's TestTheDevHalfThroughTheWorkflow) in both agent modes, one claim
 // of each type with a claim the engine can't run (golden-15) and an inferred stay (golden-16),
-// and from the turn-limit test.
+// and from the turn-limit test. Sessions 5 and 6 added the review's, from internal/api's
+// TestAReviewerDecidesAClaimThroughTheWorkflow (dev workflow-review -export): the review-decision
+// marker, an override's recompute and the approval's finalize, to decided.
 var historyNames = []string{
 	"loop-golden-15-no-room-charge",
 	"loop-golden-16-undated-line",
@@ -42,6 +44,7 @@ var historyNames = []string{
 	"loop-step-limit-seeded-surgery-implant-03",
 	"single-golden-15-no-room-charge",
 	"single-golden-16-undated-line",
+	"single-review-seeded-surgery-implant-03",
 	"single-seeded-accident-ambulance-02",
 	"single-seeded-cataract-day-care-01",
 	"single-seeded-icu-step-down-03",
