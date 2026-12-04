@@ -181,3 +181,9 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
     - `ClaimStatusEvent.version` is optional, and the timeline is read from the audit events.
     - The page's status line takes focus and stays in view.
     - The relay test helper retries SQLSTATE 40001.
+- Week 6, session 4, workflow versioning and M3's gate (4 December):
+  - **The wrapped fixture:** Sai's rule requires `lookup_disagreement` exactly when the answer carries a disagreement. Report `2026-12-04-a3428480909d` has the fixtures at 4 of 4, and the thresholds come from it.
+  - **ADR 0023 and rule 10:** changes go behind `workflow.GetVersion`. `internal/workflow/replay_test.go` replays the 17 committed histories with no stack, and decodes every payload into its known type.
+  - **M3's gate** (`go run ./cmd/dev workflow-dev-half`): 56 of 56 seeded dev claims reached `in_review` through the API, relay and workflow in both single and loop mode, each equal to the eval's adjudication, lines and reasons.
+  - **The histories** were exported by `-export` from a clean tree, with a fixed identity and sticky execution off, so no host name is recorded.
+  - **The guard:** an unmarked activity failed every replay. This was shown once and not committed.
