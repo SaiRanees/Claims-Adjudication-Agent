@@ -17,6 +17,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 7. Synthetic data only. Never add real personal data, or code, data or documents from any employer or client. (ADR 0006)
 8. Golden cases are checked by hand. Never change a golden case's expected values or `evals/engine/golden-cases.csv`, and never skip or weaken the tests that compare them, to make a test pass; stop and report the diff.
 9. Extraction is graded against generated truth and recorded model output. Never change a scenario spec, generated truth, a model cassette or an eval report by hand to improve a number, and never skip or weaken the checks that compare them. Truth changes only through a spec or the generator, a cassette only through a record run, and a report only through a run of the eval; stop and report the difference instead. The same goes for `evals/thresholds.yaml`, which only `go run ./cmd/evalrunner thresholds` writes, from a clean-tree report. Never lower a threshold or a pinned denominator to make a check pass; stop and report. evals/thresholds-endtoend.yaml, everything under evals/reports/endtoend/, and the cassettes under evals/extraction/cassettes/line_classifier/, evals/extraction/cassettes/agent_loop/ and evals/extraction/fixtures/cassettes/ change only by a run of their own tool or recorder, from a clean tree. Never by hand, never lowered, never deleted without Sai's written approval in the PR. (ADR 0014)
+10. Every change to `ClaimWorkflow`'s commands goes behind `workflow.GetVersion`. Recorded workflow histories under internal/workflow/testdata/histories change only by an export run, from a clean tree. Never edited, re-exported or deleted to make a replay test pass; a failing replay is fixed with a version marker. (ADR 0023)
 
 ## Working here
 
@@ -65,6 +66,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | Write `evals/thresholds.yaml` from the latest dev report (a clean-tree run; refuses to lower anything) / check the file is what that report makes | `go run ./cmd/evalrunner thresholds` / `go run ./cmd/evalrunner thresholds --check` |
 | The end-to-end eval on the dev half, both agent modes on the same claims from the committed cassettes, with the two fixtures' lines and the loop's verdict, writing a report to `evals/reports/endtoend/` / check that the replay reproduces the latest committed report and holds `evals/thresholds-endtoend.yaml` (CI's End-to-end eval job) | `go run ./cmd/evalrunner endtoend` / `go run ./cmd/evalrunner endtoend --check` |
 | Write `evals/thresholds-endtoend.yaml` from the latest end-to-end report (a clean-tree run; refuses to lower anything) / check it | `go run ./cmd/evalrunner thresholds --eval endtoend` / `go run ./cmd/evalrunner thresholds --eval endtoend --check` |
+| M3's gate: every seeded dev claim through the API, outbox and workflow on a replay client, compared with the end-to-end eval (stack up, `dev app` and otel-lgtm stopped) / the same, exporting the replay test's histories from a clean tree (ADR 0023) | `go run ./cmd/dev workflow-dev-half [single\|loop\|both]` / `go run ./cmd/dev workflow-dev-half -export` |
 | Lint the API contract | `go run ./cmd/dev lint-api` |
 | Format the Go code | `go run ./cmd/dev fmt` |
 | Run api, relay, worker and web in containers, and let the page upload to the bucket (the worker classifies a claim's pages with `GEMINI_API_KEY` from `.env`, counting the day's requests in `out/llm-usage.json`, so `record-*`, `smoke` and a live or record eval refuse to start while it runs) | `go run ./cmd/dev app` |
@@ -179,3 +181,9 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
     - `ClaimStatusEvent.version` is optional, and the timeline is read from the audit events.
     - The page's status line takes focus and stays in view.
     - The relay test helper retries SQLSTATE 40001.
+- Week 6, session 4, workflow versioning and M3's gate (4 December):
+  - **The wrapped fixture:** Sai's rule requires `lookup_disagreement` exactly when the answer carries a disagreement. Report `2026-12-04-a3428480909d` has the fixtures at 4 of 4, and the thresholds come from it.
+  - **ADR 0023 and rule 10:** changes go behind `workflow.GetVersion`. `internal/workflow/replay_test.go` replays the 17 committed histories with no stack, and decodes every payload into its known type.
+  - **M3's gate** (`go run ./cmd/dev workflow-dev-half`): 56 of 56 seeded dev claims reached `in_review` through the API, relay and workflow in both single and loop mode, each equal to the eval's adjudication, lines and reasons.
+  - **The histories** were exported by `-export` from a clean tree, with a fixed identity and sticky execution off, so no host name is recorded.
+  - **The guard:** an unmarked activity failed every replay. This was shown once and not committed.

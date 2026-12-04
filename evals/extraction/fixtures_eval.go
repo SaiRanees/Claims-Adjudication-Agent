@@ -294,10 +294,14 @@ func fixtureSingle(ctx context.Context, client *llm.Client, cfg llm.Config, pk P
 }
 
 // wrappedChecks are the wrapped fixture's checks in either mode: it routes with
-// lookup_disagreement, and every line that pays differently from the truth
-// carries a disagreement.
+// lookup_disagreement exactly when the answer carries a disagreement, and every
+// line that pays differently from the truth carries a disagreement. Otherwise
+// the fixture passes on its payable and lines being right (Sai, 4 December
+// 2026: an answer that lists no Annexure item the lookup misses has nothing to
+// disagree with).
 func wrappedChecks(line *FixtureLine, pk Packet, pd PacketDraft, got jobs.Classification, o agent.Outcome, truth rules.Result) {
-	line.check("routes with "+review.ReasonLookupDisagreement, slices.Contains(o.Reasons, review.ReasonLookupDisagreement))
+	line.check("routes with "+review.ReasonLookupDisagreement+" exactly when the answer carries a disagreement",
+		slices.Contains(o.Reasons, review.ReasonLookupDisagreement) == (len(got.Disagreements) > 0))
 	names := map[string]string{}
 	for label, w := range pairDraftLines(pd.Draft, pk.Truth) {
 		names[label] = w.fact.ID

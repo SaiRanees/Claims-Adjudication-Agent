@@ -73,7 +73,8 @@ func newStackWith(t *testing.T, wire func(*uploadAPI, *documents.PDFium) (workfl
 	}
 	ctx := context.Background()
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
-	c, err := platform.DialTemporal(ctx, platform.TemporalConfig{Address: addr, Namespace: "claims"}, quiet)
+	// A fixed identity, so a history this stack records names no host (ADR 0023).
+	c, err := platform.DialTemporal(ctx, platform.TemporalConfig{Address: addr, Namespace: "claims", Identity: workflow.HistoryIdentity}, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -292,6 +292,8 @@ The report is `2026-12-03-86c2298d469a`, and the thresholds come from it. The ex
 - require `lookup_disagreement` only when the answer carries a disagreement, both ways;
 - or keep the check for the single call only.
 
+**Decided 4 December, in writing by Sai: the first option.** A fixture requires `lookup_disagreement` only when the answer carries a disagreement; otherwise it passes on its payable and lines being right. The check is now "routes with `lookup_disagreement` exactly when the answer carries a disagreement" (`wrappedChecks` in `evals/extraction/fixtures_eval.go`), in both modes, and "every line that pays differently from the truth carries a disagreement" is unchanged. The fixtures floor rises only through a fresh end-to-end report and `thresholds --eval endtoend`, both runs (session 4's first commits).
+
 **Model calls on 3 December (Pacific): 4,** all `gemini-3.5-flash-lite`: 3 for the wrapped fixture's loop and 1 for `-05`'s fifth turn. No call went to the test half. The optional video re-record was skipped.
 
 ## Session 3: small fixes
@@ -341,11 +343,11 @@ Done when:
 - The replay test: `internal/workflow/replay_test.go`, with the histories in `internal/workflow/testdata/histories/` (written by the export helper only).
 - The dev-half run and the export helper: a stack test in `internal/api`, beside `loop_stack_test.go`.
 
-- [ ] **ADR 0023 first** (item 7), with the CLAUDE.md wording Sai approves.
-- [ ] **The replayer:** confirm the API against SDK v1.52.0's documentation before writing anything (`worker.NewWorkflowReplayer` and its JSON history loader), then `internal/workflow/replay_test.go` replays every history under `internal/workflow/testdata/histories/`. It runs in CI's Go job with no stack.
-- [ ] **The dev half through the workflow (M3's gate):** a stack test (in the `dev test` stack tests, not CI's, because of the 8 GB machine) runs each of the 56 seeded dev claims through `datagen upload`'s client, the relay and `ClaimWorkflow` on a replay client in loop mode. It uses its own task queue, so `dev app`'s leftovers can't starve it. It compares each claim's stored adjudication, lines and reasons with the end-to-end eval's loop result for that packet. It runs one claim at a time, with `otel-lgtm` stopped.
-- [ ] **The histories:** from those runs, the export helper writes one history per claim type, plus a not-computable claim, `golden-16` (an inferred stay) and a `step_limit` run (from the existing limit test). These are IDs, counts and enums only, which a test checks by decoding every payload into its known type. A single-mode history comes from the acceptance test's packet.
-- [ ] **The proof that it guards:** an activity added to `ClaimWorkflow` without a marker fails the replay test, and the same change behind `GetVersion` passes. This is shown once in the session and not committed.
+- [x] **ADR 0023 first** (item 7), with the CLAUDE.md wording Sai approves.
+- [x] **The replayer:** confirm the API against SDK v1.52.0's documentation before writing anything (`worker.NewWorkflowReplayer` and its JSON history loader), then `internal/workflow/replay_test.go` replays every history under `internal/workflow/testdata/histories/`. It runs in CI's Go job with no stack.
+- [x] **The dev half through the workflow (M3's gate):** a stack test (in the `dev test` stack tests, not CI's, because of the 8 GB machine) runs each of the 56 seeded dev claims through `datagen upload`'s client, the relay and `ClaimWorkflow` on a replay client in loop mode. It uses its own task queue, so `dev app`'s leftovers can't starve it. It compares each claim's stored adjudication, lines and reasons with the end-to-end eval's loop result for that packet. It runs one claim at a time, with `otel-lgtm` stopped.
+- [x] **The histories:** from those runs, the export helper writes one history per claim type, plus a not-computable claim, `golden-16` (an inferred stay) and a `step_limit` run (from the existing limit test). These are IDs, counts and enums only, which a test checks by decoding every payload into its known type. A single-mode history comes from the acceptance test's packet.
+- [x] **The proof that it guards:** an activity added to `ClaimWorkflow` without a marker fails the replay test, and the same change behind `GetVersion` passes. This is shown once in the session and not committed.
 
 Done when:
 
@@ -353,6 +355,60 @@ Done when:
 - the committed histories replay in CI, and the unmarked change was shown to fail;
 - ADR 0023 is accepted and CLAUDE.md has the approved wording;
 - and `go run ./cmd/dev check` passes.
+
+### Session 4's result (4 December)
+
+**First, the wrapped fixture (Sai's decision of 4 December).** The check changed, and then two runs followed:
+
+- the end-to-end report `2026-12-04-a3428480909d`, with fixtures at 4 of 4. Single 42/57 and loop 45/57 exact, strict silent errors 2 and 4, and the verdict still single.
+- `thresholds --eval endtoend`, which moved `fixtures_passed` from 3 to 4. Nothing else moved.
+
+**ADR 0023 is accepted, and CLAUDE.md has rule 10 with the approved wording.** Before anything was written, the replayer API was confirmed against SDK v1.52.0 itself (`go doc` and the module source):
+
+- `worker.NewWorkflowReplayerWithOptions`, with the tracing interceptor the worker uses;
+- `RegisterWorkflowWithOptions`;
+- `client.HistoryFromJSON`, which reads the export's `temporalproto` JSON and discards unknown fields;
+- `ReplayWorkflowHistory`.
+
+**M3's gate ran in both modes, not only the loop.** `go run ./cmd/dev workflow-dev-half [single|loop|both]` runs `TestTheDevHalfThroughTheWorkflow`. It ran with `otel-lgtm` stopped and `dev app` down, one claim at a time, on its own task queue and a replay client over the committed cassettes. For each claim it checks:
+
+- the status (`in_review`) and the review task's reasons;
+- the stored adjudication: version, claimed, billed, payable, rule pack and reasons;
+- every line: label, category, item, treatment, eye, billed and payable.
+
+All of it is compared with the eval's own `AdjudicateMode` result for that packet, and with the committed report's per-claim line. A claim the engine can't run must have no adjudication. Results:
+
+- single: 56 of 56, in 200 s;
+- loop: 56 of 56, in 150 s;
+- `golden-07` is the only claim skipped, since its member isn't seeded until session 6.
+
+The export run is `-export`. It runs both modes and the step-limit test from a clean tree, so every history comes from one run.
+
+**17 histories are committed in a commit of their own**, written only by `workflow.HistoryExporter`:
+
+- one per claim type in each mode;
+- `golden-15` (not computable) and `golden-16` (an inferred stay) in each mode;
+- the loop's `step_limit` run.
+
+The exporter refuses any of these:
+
+- a dirty tree;
+- a file that already exists;
+- a workflow that hasn't completed;
+- an identity other than `claims-test`;
+- the host name or the home folder anywhere in the file.
+
+The first export attempt was stopped for exactly that last reason. The sticky task queue's name (host and UUID) is recorded in each `WorkflowTaskScheduled` event, so an export run now turns sticky execution off (`worker.SetStickyWorkflowCacheSize(0)`).
+
+`internal/workflow/replay_test.go` does three things:
+
+- pins the 17 names;
+- replays each history with no stack;
+- decodes every payload (activity inputs and results, signals, markers and the workflow's input and result) into its known Go type with unknown fields refused, and fails on an event type it doesn't know or on a URL, token or key pattern.
+
+**The guard was shown once and not committed.** A second `CheckPacket` call after `NormalizeClaim` with no marker failed all 17 replays: "single-seeded-medical-01 no longer replays; put the change behind workflow.GetVersion (ADR 0023): [TMPRL1100] lookup failed for scheduledEventID to activityID". The same call behind `GetVersion("guard-proof", DefaultVersion, 1)` replayed all 17, and the change was reverted.
+
+No model call was made, and no cassette, report, threshold, truth or golden case was edited by hand.
 
 ## Session 5: the review decision
 
@@ -422,9 +478,9 @@ Done when `dev web-test` and `dev web-check` pass, the decision through the page
 ## Done by the end of week 6
 
 - [x] The end-to-end eval counts a wrong payable as caught only by a reason related to its cause, gates that count, and the loop's verdict has been re-applied under it.
-- [ ] The wrapped fixture passes in both modes, and `seeded-cataract-day-care-05`, `golden-38`, `-43` and `-47` are resolved or explained.
+- [x] The wrapped fixture passes in both modes, and `seeded-cataract-day-care-05`, `golden-38`, `-43` and `-47` are resolved or explained.
 - [x] `dev down` stops everything, the page shows every status, and its status line is visible while a claim moves.
-- [ ] `ClaimWorkflow` changes are guarded by replay tests on committed histories, and the dev half runs end to end through the workflow.
+- [x] `ClaimWorkflow` changes are guarded by replay tests on committed histories, and the dev half runs end to end through the workflow.
 - [ ] A reviewer can lease a task, correct or override an input, approve the recomputed adjudication, and see the claim `decided` with its ledger entries.
 
 ## Review notes, 3 December

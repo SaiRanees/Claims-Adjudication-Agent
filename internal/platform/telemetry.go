@@ -103,6 +103,7 @@ func DialTemporal(ctx context.Context, cfg TemporalConfig, log *slog.Logger) (cl
 	tc, err := client.DialContext(ctx, client.Options{
 		HostPort:     cfg.Address,
 		Namespace:    cfg.Namespace,
+		Identity:     cfg.Identity,
 		Logger:       temporallog.NewStructuredLogger(log),
 		Interceptors: []interceptor.ClientInterceptor{tracing},
 	})
