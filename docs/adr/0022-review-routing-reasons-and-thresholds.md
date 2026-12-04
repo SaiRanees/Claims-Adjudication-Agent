@@ -3,6 +3,7 @@
 - Status: Accepted, 2026-12-02. Sai accepted the closed reason set and the thresholds file in week 5's "Decide first" item 5, and the three condition rules as written after the session 2 pull request: an `unknown` pre-existing answer runs as not pre-existing and routes; the Excl02 backstop adds a reason and never an amount; a printed accident answer beats the classifier's. Sai added the rule for an item the lookup doesn't find (under "Which side wins on a line").
 - Amended 2026-12-02, after session 3, at Sai's request: `outside_policy_period` joins the closed set. A claim admitted outside every policy year of its member is routed to a person with it, beside `not_computable`, and no adjudication, where it used to fail its step. "Failed" stays for infrastructure errors only.
 - Amended 2026-12-03, week 6, session 2, by Sai's acceptance of week 6's "Decide first" item 4: a condition reading that no page supports routes. When the packet prints no discharge summary, a valid classification's condition routes with `condition_judgment` whatever it answered (rule 6 under "The condition").
+- Amended 2026-12-04, week 6, session 6, by Sai's acceptance of week 6's "Decide first" item 10 (ADR 0024): `balance_changed` joins the closed set. When finalize reruns the engine against the policy year's current balance and the payable or the ledger effects differ from the approved version's, because another claim spent the cover in between, the new version is routed with `balance_changed` beside its other reasons and a person approves it. A different amount is never paid without a person.
 - Date: 2026-12-02
 
 ## Context
@@ -66,7 +67,7 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment` |
 | The classifier | `lookup_disagreement`, `low_confidence`, `line_flagged` (the model's own review flag), `condition_judgment`, `instruction_text` (the code's scan or a model-reported snippet), `classification_invalid` |
 | The packet | `incomplete_packet` (the checklist's missing items), `claimed_amount_mismatch` (the amount claimed isn't the bills' net total) |
-| The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6), `outside_policy_period` (no policy year of the member covers the admission; amended 2 December) |
+| The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6), `outside_policy_period` (no policy year of the member covers the admission; amended 2 December), `balance_changed` (finalize found the policy year's balance moved since the approved version, so the engine's payable changed; amended 4 December, ADR 0024) |
 
 ### Every draft flag has an entry
 

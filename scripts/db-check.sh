@@ -16,6 +16,7 @@ APP_URL=${APP_URL:-postgresql:///claims?user=claims_app}
 # From db/seed/dev.sql.
 SEED_POLICY=01930000-0000-7000-8000-000000000001
 SEED_MEMBER=01930000-0000-7000-8000-000000000201
+SEED_PERIOD=01930000-0000-7000-8000-000000000101
 # Created and rolled back by the checks.
 CLAIM=ffffffff-0000-7000-8000-000000000001
 CLAIM2=ffffffff-0000-7000-8000-000000000002
@@ -57,6 +58,7 @@ extractions=ra
 hospitals=r
 idempotency_keys=rad
 input_changes=ra
+ledger_entries=ra
 line_classifications=ra
 line_items=ra
 members=r
@@ -241,6 +243,14 @@ decision() { # decision ID TASK_ID OUTCOME ADJUDICATION_LITERAL [CLAIM_ID]
 input_change() { # input_change DECISION_ID SEQ LINE_LITERAL FIELD VALUE
 	printf "INSERT INTO input_changes (decision_id, claim_id, seq, line_item_id, field, model_value, value)
 		VALUES ('%s', '%s', %s, %s, '%s', NULL, '%s')" "$1" "$CLAIM" "$2" "$3" "$4" "$5"
+}
+
+# The ledger's rows (migration 000007).
+ledger_entry() { # ledger_entry SOURCE CLAIM_LITERAL ADJUDICATION_LITERAL KIND AMOUNT_PAISE [MEMBER_ID]
+	printf "INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, claim_id,
+		adjudication_id, kind, amount_paise)
+		VALUES (gen_random_uuid(), '%s', '%s', '%s', '%s', %s, %s, '%s', %s)" \
+		"$SEED_POLICY" "$SEED_PERIOD" "${6:-$SEED_MEMBER}" "$1" "$2" "$3" "$4" "$5"
 }
 
 # reviewed: $CLAIM adjudicated, with its task on version 1.
@@ -586,7 +596,27 @@ must_fail "a decision opens one task" "$APP_URL" 23505 \
 	 INSERT INTO review_tasks (id, claim_id, decision_id) VALUES ('$TASK2', '$CLAIM', '$DEC1');
 	 UPDATE review_tasks SET status = 'decided', outcome = 'correct', decided_at = now() WHERE id = '$TASK2';
 	 INSERT INTO review_tasks (id, claim_id, decision_id) VALUES (gen_random_uuid(), '$CLAIM', '$DEC1')"
-for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages review_decisions input_changes; do
+must_pass "a finalized claim writes its entries" "$APP_URL" \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 150000);
+	 $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" cataract_left 40000)"
+must_pass "an opening entry names no claim" "$APP_URL" "$(ledger_entry opening NULL NULL paid 40000000)"
+must_fail "a finalized claim writes each kind once" "$APP_URL" 23505 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 150000);
+	 $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 150000)"
+must_fail "a ledger entry is above zero" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 0)"
+must_fail "a ledger entry's kind is from the closed list" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" bonus 100)"
+must_fail "a finalize entry names its claim and version" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" NULL paid 100)"
+must_fail "an opening entry names no claim" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry opening "'$CLAIM'" "'$ADJ1'" paid 100)"
+must_fail "an entry's claim is its member's" "$APP_URL" 23503 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 100 ffffffff-0000-7000-8000-0000000000ff)"
+must_fail "an entry's year is its policy's" "$APP_URL" 23503 \
+	"INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, kind, amount_paise)
+	 VALUES (gen_random_uuid(), '$SEED_POLICY', '$CLAIM', '$SEED_MEMBER', 'opening', 'paid', 100)"
+for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages review_decisions input_changes ledger_entries; do
 	must_fail "claims_app cannot UPDATE $t" "$APP_URL" 42501 "UPDATE $t SET created_at = created_at"
 	must_fail "claims_app cannot DELETE from $t" "$APP_URL" 42501 "DELETE FROM $t"
 done

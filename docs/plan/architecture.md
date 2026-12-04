@@ -253,7 +253,7 @@ Step 3, per line:
 
 **Stay segments:** the stay is split into date ranges by room type and daily rate: ward, upgraded room, ICU. Each line is scaled by the ratio of the segment its service date falls in. A line with no date in a stay with more than one rate goes to review.
 
-**Balances across claims:** the sum insured and cumulative bonus left, and what's been used of yearly sub-limits such as cataract per eye, are inputs read from a ledger. The engine stays pure; the ledger is locked and updated when a claim is finalized.
+**Balances across claims:** the sum insured and cumulative bonus left, and what's been used of yearly sub-limits such as cataract per eye, are inputs read from a ledger. The engine stays pure; the ledger's entries are written when a claim is finalized, under a lock on the policy year (ADR 0024).
 
 **Worked example:** sum insured ₹5,00,000, so the room cap is ₹5,000 a day. The patient stayed 4 days in an ₹8,000 room at a hospital that bills by room category.
 
@@ -288,7 +288,7 @@ Postgres is the system of record; Temporal holds only in-flight workflow state. 
 | Table | Holds | Key constraint |
 | --- | --- | --- |
 | `policies`, `members` | Seeded policy data, the source of truth for cover: sum insured, policy periods, first inception and continuity dates, individual or floater | Unique policy number per insurer |
-| `policy_balances` | Ledger per policy year: sum insured and cumulative bonus used, sub-limit use per member | Append-only entries; balance row locked at finalize |
+| `ledger_entries` | Ledger per policy year: sum insured and cumulative bonus used, sub-limit use per member | Insert-only entries; a balance is their sum, and finalize takes an advisory lock on the policy year instead of locking a balance row ([ADR 0024](../adr/0024-review-decisions-and-the-ledger.md)) |
 | `policy_versions`, `clauses` | Onboarded wording; clause ID, section, text, page | Clause IDs never change once published |
 | `rule_packs` | YAML rule pack per wording version, effective dates | One active pack per version and date |
 | `claims` | Status, member, admission and discharge dates, pinned rule-pack version, workflow ID | Optimistic-lock `version` column |
@@ -308,7 +308,7 @@ Postgres is the system of record; Temporal holds only in-flight workflow state. 
 - The app's database role can't `UPDATE` or `DELETE` audit events. Each row stores the hash of the previous row for the same claim, and a verifier job re-walks the chains and alerts on a break.
 - Audit events hold IDs and amounts, not names or document text, so a document can be deleted later without breaking the log.
 - Creating a claim writes the claim row and an outbox row in one transaction. A relay starts the workflow with ID `claim-<id>`, so a retry can never start a second one. Added documents and review decisions travel the same way.
-- Finalizing a claim locks its policy's balance row, re-checks the cap against the current balance, and writes the ledger entry in the same transaction. Two claims on one policy can't both spend the same cover.
+- Finalizing a claim takes an advisory lock on its policy year, re-checks the cap against the current balance (the sum of the year's entries), and writes the ledger entries in the same transaction. Two claims on one policy year can't both spend the same cover; a payable that changed is routed with `balance_changed` ([ADR 0024](../adr/0024-review-decisions-and-the-ledger.md)).
 - Amounts are `bigint` paise end to end, including in the API.
 
 **REST API (OpenAPI first, Go server and TypeScript client both generated)**
@@ -475,7 +475,7 @@ Every failure below ends in one of two places: a retry that can't double-charge,
 | Same charge on the final bill and the pharmacy bill | Double counting | Normalization dedupes by date, description and amount; unclear matches go to review |
 | Worker crashes mid-activity | Half-finished step | Results stored by claim, step and request hash; a retry reuses them, and the agent loop resumes at its turn |
 | Review decision saved, workflow never told | Claim stuck in review | Decision and outbox row commit together; the relay retries; the workflow drops repeats |
-| Two claims on one policy finalize together | Cover spent twice | Balance row locked and re-checked at finalize |
+| Two claims on one policy finalize together | Cover spent twice | Policy year locked and the balance re-checked at finalize; a changed payable goes back to a person (ADR 0024) |
 | Workflow history grows too large | Workflow terminated | Only IDs pass through Temporal; content stays in Postgres and object storage |
 | Duplicate submission or upload | Two claims for one stay | Idempotency key on create, file hash per claim, flag on same member, hospital and dates |
 | Rule pack edited while a claim is in flight | Inconsistent answer | Claim pins its rule-pack version at submission; edits create a new version |
