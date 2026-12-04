@@ -15,6 +15,7 @@ import (
 	historypb "go.temporal.io/api/history/v1"
 	"go.temporal.io/api/temporalproto"
 	"go.temporal.io/sdk/client"
+	"go.temporal.io/sdk/worker"
 )
 
 // The committed histories the replay test reads (ADR 0023). They change only by an export
@@ -55,7 +56,9 @@ type HistoryExporter struct {
 
 // NewHistoryExporter starts an export run from the repository at root. It returns nil and no
 // error when ExportHistoriesVar isn't set: there is nothing to export. Otherwise it refuses a
-// tree with uncommitted changes.
+// tree with uncommitted changes, and turns sticky execution off for the process: a worker's
+// sticky task queue is named after the host, and its name is recorded in the history. It must
+// run before any worker in the process starts.
 func NewHistoryExporter(ctx context.Context, root string) (*HistoryExporter, error) {
 	if os.Getenv(ExportHistoriesVar) == "" {
 		return nil, nil
@@ -69,6 +72,7 @@ func NewHistoryExporter(ctx context.Context, root string) (*HistoryExporter, err
 	if len(bytes.TrimSpace(status)) > 0 {
 		return nil, fmt.Errorf("%w:\n%s", ErrDirtyTree, status)
 	}
+	worker.SetStickyWorkflowCacheSize(0) // no sticky queue, so no host name in the history
 	e := &HistoryExporter{Dir: filepath.Join(root, filepath.FromSlash(HistoryDir))}
 	if host, err := os.Hostname(); err == nil && host != "" {
 		e.forbidden = append(e.forbidden, host)
@@ -139,7 +143,7 @@ func checkIdentities(b []byte, forbidden []string) error {
 	lower := strings.ToLower(string(b))
 	for _, f := range forbidden {
 		if strings.Contains(lower, strings.ToLower(f)) {
-			return ErrHistoryIdentifies
+			return fmt.Errorf("%w: it contains the host name or the home folder", ErrHistoryIdentifies)
 		}
 	}
 	var v any
