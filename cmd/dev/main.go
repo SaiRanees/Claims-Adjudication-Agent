@@ -123,8 +123,10 @@ func tasks() []task {
 			help: "Run the line classifier live on the named dev-half claims (the first five without any), writing no cassette; refuses while the worker runs (never in CI)"},
 		{name: "record-fixtures", group: groupGo, run: recordFixtures,
 			help: "Record each fixture's page, bill and classifier calls into evals/extraction/fixtures/cassettes, only requests without a cassette (never in CI)"},
-		{name: "workflow-dev-half", args: "[single|loop|both] [-export]", group: groupGo, run: workflowDevHalf,
-			help: "Run every seeded dev claim through the API, outbox and workflow on a replay client and compare each with the end-to-end eval; -export writes the replay test's histories from a clean tree (stack up, app and otel-lgtm stopped)"},
+		{name: "workflow-dev-half", args: "[single|loop|both]", group: groupGo, run: workflowDevHalf,
+			help: "Run every seeded dev claim through the API, outbox and workflow on a replay client and compare each with the end-to-end eval (stack up, app and otel-lgtm stopped)"},
+		{name: "workflow-review", args: "[-export]", group: groupGo, run: workflowReview,
+			help: "Take seeded-surgery-implant-03 through the workflow, an override, version 2 and its approval to decided on a replay client; -export writes its history from a clean tree (stack up, app stopped)"},
 		{name: "eval-extraction", args: "[flags]", group: groupGo, run: evalExtraction,
 			help: "Run the extraction eval and write its report (replay by default; --check compares with the latest report, --mode record or live passes GEMINI_API_KEY from .env)"},
 

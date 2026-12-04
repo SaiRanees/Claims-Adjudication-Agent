@@ -9,14 +9,15 @@ import (
 )
 
 // The dev half through the workflow (docs/plan/week-6.md, session 4): internal/api's
-// TestTheDevHalfThroughTheWorkflow, which runs only when TEST_DEV_HALF names the modes, and,
-// with -export, the step-limit test, both exporting the histories the replay test reads
-// (ADR 0023). The names match internal/api and internal/workflow.
+// TestTheDevHalfThroughTheWorkflow, which runs only when TEST_DEV_HALF names the modes. Its
+// histories, and the step-limit test's, were exported once, on 4 December (ADR 0023), when the
+// workflow ended at in_review. Since the review-decision marker it waits there for a reviewer and
+// never completes, so the run exports nothing more: new histories come from workflow-review
+// -export. The names match internal/api and internal/workflow.
 const (
 	devHalfVar        = "TEST_DEV_HALF"
 	exportHistoryVar  = "TEST_EXPORT_HISTORIES"
 	devHalfTest       = "TestTheDevHalfThroughTheWorkflow"
-	stepLimitTest     = "TestALoopAtItsTurnLimitRoutesWithStepLimit"
 	devHalfTimeout    = "4h"
 	devHalfAPIPackage = "./internal/api"
 )
@@ -26,10 +27,13 @@ const (
 var errAppRunning = errors.New("the app's relay or worker is running, and would deliver the run's claims to the app's own queue; " +
 	"stop them first with `go run ./cmd/dev down` and `go run ./cmd/dev up`")
 
+// errDevHalfExported is workflow-dev-half -export, which can no longer write a history.
+var errDevHalfExported = errors.New("the dev half's histories were exported on 4 December, and its workflows now wait at in_review " +
+	"for a reviewer, so a run has nothing completed to export; `go run ./cmd/dev workflow-review -export` writes the review's history")
+
 // workflowDevHalf runs every seeded dev claim through the API, the outbox and ClaimWorkflow on a
 // replay client in the named modes (single, loop or both; both by default) and compares each
-// with the end-to-end eval. With -export it also exports the committed histories, which needs a
-// clean tree and refuses to overwrite one.
+// with the end-to-end eval.
 func workflowDevHalf(ctx context.Context, args []string) error {
 	env, goArgs, err := devHalfArgs(args)
 	if err != nil {
@@ -49,25 +53,53 @@ func workflowDevHalf(ctx context.Context, args []string) error {
 
 // devHalfArgs reads the task's arguments into the environment and go test arguments it runs.
 func devHalfArgs(args []string) (map[string]string, []string, error) {
-	mode, export := "both", false
+	mode := "both"
 	for _, a := range args {
 		switch {
 		case a == "-export" || a == "--export":
-			export = true
+			return nil, nil, errDevHalfExported
 		case slices.Contains([]string{"single", "loop", "both"}, a):
 			mode = a
 		default:
-			return nil, nil, fmt.Errorf("workflow-dev-half takes single, loop or both, and -export; not %q", a)
+			return nil, nil, fmt.Errorf("workflow-dev-half takes single, loop or both; not %q", a)
 		}
 	}
-	env := map[string]string{devHalfVar: mode}
-	run := devHalfTest
-	if export {
-		if mode != "both" {
-			return nil, nil, errors.New("-export runs both modes, so every history comes from one run on a clean tree")
+	return map[string]string{devHalfVar: mode}, []string{"-timeout", devHalfTimeout, "-v", "-run", "^(" + devHalfTest + ")$", devHalfAPIPackage}, nil
+}
+
+// reviewTest is internal/api's review acceptance test (docs/plan/week-6.md, sessions 5 and 6):
+// one packet through the workflow to in_review, an override, version 2 and its approval, to
+// decided with its ledger entries.
+const reviewTest = "TestAReviewerDecidesAClaimThroughTheWorkflow"
+
+// workflowReview runs the review acceptance test on the stack, and with -export writes the
+// history of its decided workflow, which the replay test reads (ADR 0023). The dev half's
+// histories end at in_review and were exported before decisions existed; this one carries the
+// review-decision marker, the signals, the recompute and the finalize.
+func workflowReview(ctx context.Context, args []string) error {
+	env, goArgs, err := reviewArgs(args)
+	if err != nil {
+		return err
+	}
+	if len(runningServices(ctx)) > 0 {
+		return errAppRunning
+	}
+	for k, v := range env {
+		if err := os.Setenv(k, v); err != nil {
+			return err
+		}
+	}
+	return test(ctx, goArgs)
+}
+
+// reviewArgs reads workflow-review's arguments into the environment and go test arguments it runs.
+func reviewArgs(args []string) (map[string]string, []string, error) {
+	env := map[string]string{}
+	for _, a := range args {
+		if a != "-export" && a != "--export" {
+			return nil, nil, fmt.Errorf("workflow-review takes only -export; not %q", a)
 		}
 		env[exportHistoryVar] = "1"
-		run = devHalfTest + "|" + stepLimitTest
 	}
-	return env, []string{"-timeout", devHalfTimeout, "-v", "-run", "^(" + run + ")$", devHalfAPIPackage}, nil
+	return env, []string{"-timeout", "30m", "-v", "-run", "^(" + reviewTest + ")$", devHalfAPIPackage}, nil
 }
