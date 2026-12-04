@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -344,5 +345,65 @@ func TestAdjudicate(t *testing.T) {
 	}
 	if o.Facts.Condition.ListedGroup != "" {
 		t.Errorf("the backstop moved the engine's listed group to %q; it only routes", o.Facts.Condition.ListedGroup)
+	}
+}
+
+// TestAdjudicateWithChanges: a reviewer's changes reach the engine, a correction makes a line the
+// extraction couldn't read computable, and the draft the caller holds is never changed.
+func TestAdjudicateWithChanges(t *testing.T) {
+	reg, err := rulepacks.Registry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack := reg.Packs()[0]
+	noAmount := draft()
+	noAmount.Lines = slices.Clone(noAmount.Lines)
+	noAmount.Lines[1].Amount = nil
+	tests := []struct {
+		name         string
+		draft        extraction.Draft
+		changes      []review.Change
+		wantBilled   int64
+		wantComputed bool
+		wantLine2Cat rules.Category
+	}{
+		{"no change", draft(), nil, 1100000, true, rules.CategoryProfessionalFees},
+		{"a corrected amount", draft(),
+			[]review.Change{{Label: "B1-L002", Field: review.FieldAmountPaise, Value: "250000"},
+				{Label: "B1-L002", Field: review.FieldUnitPricePaise, Value: "250000"}},
+			1050000, true, rules.CategoryProfessionalFees},
+		{"an overridden category", draft(),
+			[]review.Change{{Label: "B1-L002", Field: review.FieldCategory, Value: string(rules.CategoryDiagnostics)}},
+			1100000, true, rules.CategoryDiagnostics},
+		{"a missing amount, not computable", noAmount, nil, 0, false, ""},
+		{"a missing amount, read by a person", noAmount,
+			[]review.Change{{Label: "B1-L002", Field: review.FieldAmountPaise, Value: "300000"}},
+			1100000, true, rules.CategoryProfessionalFees},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := classification()
+			before, err := json.Marshal(tt.draft)
+			if err != nil {
+				t.Fatal(err)
+			}
+			o, err := Adjudicate(pack, cover(), index(t), routing(),
+				Claim{ClaimedPaise: 1100000, Draft: tt.draft, Classification: &c, Source: review.SourceSingle, Changes: tt.changes})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if after, _ := json.Marshal(tt.draft); string(after) != string(before) {
+				t.Error("Adjudicate changed the caller's draft")
+			}
+			if (o.Result != nil) != tt.wantComputed {
+				t.Fatalf("computed %v, want %v (%v)", o.Result != nil, tt.wantComputed, o)
+			}
+			if !tt.wantComputed {
+				return
+			}
+			if int64(o.Result.Billed) != tt.wantBilled || o.Facts.Lines[1].Category != tt.wantLine2Cat {
+				t.Errorf("billed %d, line 2 %s; want %d and %s", o.Result.Billed, o.Facts.Lines[1].Category, tt.wantBilled, tt.wantLine2Cat)
+			}
+		})
 	}
 }

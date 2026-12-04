@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
@@ -28,6 +29,10 @@ type Claim struct {
 	// PagesInstructionText says the page classification's scan or model found
 	// instruction-like text on a page of the packet.
 	PagesInstructionText bool
+	// Changes are the reviewers' changes to the engine's inputs, every decision's in the order
+	// they were decided, applied to the facts before the engine runs (ADR 0024). Routing still
+	// reads the draft and the classification as they were stored.
+	Changes []review.Change
 }
 
 // Outcome is a claim's adjudication and routing. Result is nil when the engine
@@ -72,7 +77,11 @@ func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg revie
 	if c.Classification != nil {
 		cls = *c.Classification
 	}
-	facts, err := Facts(c.Draft, cls, ix.Lists())
+	draft, err := withMisreads(c.Draft, c.Changes)
+	if err != nil {
+		return Outcome{}, err
+	}
+	facts, err := Facts(draft, cls, ix.Lists())
 	var nc *NotComputableError
 	switch {
 	case errors.As(err, &nc):
@@ -80,6 +89,9 @@ func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg revie
 	case err != nil:
 		return Outcome{}, err
 	default:
+		if err := review.ApplyChanges(&facts, c.Changes); err != nil {
+			return Outcome{}, fmt.Errorf("agent: a reviewer's change: %w", err)
+		}
 		out.Facts = &facts
 		res, err := rules.Adjudicate(pack, facts, cover)
 		if err != nil {
@@ -106,6 +118,53 @@ func Adjudicate(pack *rules.Pack, cover rules.Cover, ix *policy.Index, cfg revie
 		out.Reasons = []string{}
 	}
 	return out, nil
+}
+
+// withMisreads returns the draft with the reviewers' corrections of misread values (an
+// amount, quantity, unit price or date) written into a copy of its lines, so a line whose value
+// the extraction couldn't read can still run once a person reads it (ADR 0024). The draft itself
+// is never changed, and the same changes are applied to the facts again afterwards, which
+// changes nothing for these fields.
+func withMisreads(d extraction.Draft, changes []review.Change) (extraction.Draft, error) {
+	if len(changes) == 0 {
+		return d, nil
+	}
+	at := make(map[string]int, len(d.Lines))
+	for i, l := range d.Lines {
+		at[l.Label] = i
+	}
+	lines := slices.Clone(d.Lines)
+	for i, ch := range changes {
+		var number *int64
+		switch ch.Field {
+		case review.FieldAmountPaise, review.FieldQuantity, review.FieldUnitPricePaise:
+			n, err := strconv.ParseInt(ch.Value, 10, 64)
+			if err != nil {
+				return extraction.Draft{}, fmt.Errorf("agent: change %d: %w", i, err)
+			}
+			number = &n
+		case review.FieldServiceDate:
+		default:
+			continue
+		}
+		j, ok := at[ch.Label]
+		if !ok {
+			return extraction.Draft{}, fmt.Errorf("agent: change %d: the draft has no line %q", i, ch.Label)
+		}
+		switch ch.Field {
+		case review.FieldAmountPaise:
+			lines[j].Amount = number
+		case review.FieldQuantity:
+			lines[j].Quantity = number
+		case review.FieldUnitPricePaise:
+			lines[j].UnitPrice = number
+		case review.FieldServiceDate:
+			v := ch.Value
+			lines[j].ServiceDate = &v
+		}
+	}
+	d.Lines = lines
+	return d, nil
 }
 
 // RouteUncovered routes a claim admitted outside every policy year of its
