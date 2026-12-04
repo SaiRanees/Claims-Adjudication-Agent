@@ -219,7 +219,11 @@ export interface paths {
         };
         /**
          * List the review queue
-         * @description Oldest first. Role - reviewer.
+         * @description Ordered by the claim's settlement deadline, then by time waiting (ADR 0024). The deadline
+         *     runs from the claim's submission, so the claim submitted first comes first, and two tasks
+         *     of claims submitted together come oldest task first. Without `status`, the queue is every
+         *     task not yet decided; a leased task whose lease has expired is listed as `open`.
+         *     Roles - reviewer, admin.
          */
         get: operations["listReviewTasks"];
         put?: never;
@@ -241,8 +245,10 @@ export interface paths {
         put?: never;
         /**
          * Take a review task under a time-limited lease
-         * @description Gives the caller the task until `leaseExpiresAt`. Taking it again before then extends
-         *     the lease. Nobody can review a claim they created. Role - reviewer.
+         * @description Gives the caller the task for 30 minutes, until `leaseExpiresAt`. Taking it again before
+         *     then renews the lease. Another reviewer's unexpired lease is a 409 with code
+         *     `task_leased`, and a decided task a 409 with `task_decided`. Nobody can review a claim
+         *     they created (403, `own_claim`). Role - reviewer.
          */
         post: operations["claimReviewTask"];
         delete?: never;
@@ -262,10 +268,20 @@ export interface paths {
         put?: never;
         /**
          * Approve, correct or override, with reason codes
-         * @description Records the reviewer's decision while they hold the lease. Reviewers change inputs,
-         *     such as a misread amount or date, a category or a waiting-period decision, and never
-         *     totals: the engine recomputes the payable amount. Admins can't decide.
-         *     Role - reviewer.
+         * @description Records the reviewer's decision while they hold the lease (ADR 0024). Reviewers change
+         *     inputs, such as a misread amount or date, a category or a condition, and never totals:
+         *     the engine recomputes the payable amount as a new adjudication version with a new task,
+         *     and approving that version pays it. `approve` takes no changes; `correct` takes only
+         *     misread inputs (`amountPaise`, `quantity`, `unitPricePaise`, `serviceDate`); `override`
+         *     takes those and judgments. Each reason code must belong to the outcome.
+         *
+         *     409 codes: `task_leased` (no unexpired lease held by the caller), `task_decided`,
+         *     `stale_version` (the claim moved since `claimVersion`), `nothing_to_approve` (the task
+         *     has no adjudication), and `no_waiting_workflow` (the claim's workflow ended before
+         *     decisions existed, so nothing would act on one). 422: a change to an unknown line, a
+         *     field the outcome doesn't allow, a line-level field without `lineItemId` or a
+         *     claim-level field with one, a value in the wrong format, or a reason code outside the
+         *     outcome's list. Admins can't decide. Role - reviewer.
          */
         post: operations["decideReviewTask"];
         delete?: never;
@@ -548,6 +564,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             claimId: string;
+            /**
+             * Format: int32
+             * @description The adjudication version the task asks a person to decide on. Absent when the engine
+             *     couldn't run the claim, which then can't be approved.
+             */
+            adjudicationVersion?: number;
             status: components["schemas"]["ReviewTaskStatus"];
             reasonCodes: components["schemas"]["ReasonCode"][];
             /** @description The reviewer holding the lease or who decided. */
@@ -566,7 +588,12 @@ export interface components {
         };
         ReviewDecisionRequest: {
             outcome: components["schemas"]["ReviewOutcome"];
-            reasonCodes: components["schemas"]["ReasonCode"][];
+            reasonCodes: components["schemas"]["DecisionReasonCode"][];
+            /**
+             * Format: int32
+             * @description The claim's `version` as the reviewer saw it. A claim that has moved since is a 409.
+             */
+            claimVersion: number;
             /** @description Required for `correct` and `override`. Each change replaces one input. */
             changes?: components["schemas"]["InputChange"][];
             note?: string;
@@ -577,11 +604,30 @@ export interface components {
              * @description Absent for a claim-level input, such as the admission date.
              */
             lineItemId?: string;
-            /** @description The input to change, such as `amountPaise`, `serviceDate` or `category`. */
-            field: string;
-            /** @description The new value, in the field's own format. */
+            field: components["schemas"]["InputField"];
+            /**
+             * @description The new value, in the field's own format: paise and quantities as integers, a date as
+             *     `YYYY-MM-DD`, an enum as its value, `true` or `false`, and the empty string for none
+             *     (no item list, treatment, eye or listed group).
+             */
             value: string;
         };
+        /**
+         * @description An input a reviewer can change (ADR 0024). Misread inputs, which `correct` and `override`
+         *     take: `amountPaise`, `quantity`, `unitPricePaise`, `serviceDate`. Judgments, which only
+         *     `override` takes: `category`, `itemList`, `treatment`, `eye`. Those eight are a line's
+         *     and need `lineItemId`. The claim-level judgments `preExisting`, `listedGroup` and
+         *     `accident` take no `lineItemId`.
+         * @enum {string}
+         */
+        InputField: "amountPaise" | "quantity" | "unitPricePaise" | "serviceDate" | "category" | "itemList" | "treatment" | "eye" | "preExisting" | "listedGroup" | "accident";
+        /**
+         * @description Why the reviewer decided as they did (ADR 0024). `approve` takes `verified` or
+         *     `denial_confirmed`. `correct` takes the `misread_` codes. `override` takes those and the
+         *     `wrong_` codes.
+         * @enum {string}
+         */
+        DecisionReasonCode: "verified" | "denial_confirmed" | "misread_amount" | "misread_quantity" | "misread_unit_price" | "misread_date" | "wrong_category" | "wrong_item_list" | "wrong_treatment" | "wrong_eye" | "wrong_condition";
         AuditEvent: {
             /** Format: int32 */
             seq: number;
