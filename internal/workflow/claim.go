@@ -32,6 +32,8 @@ const (
 	SignalSubmitted = claims.SignalSubmitted
 	// SignalDocumentUploaded is sent when a file is uploaded and waits for its check.
 	SignalDocumentUploaded = claims.SignalDocumentUploaded
+	// SignalReviewDecided is sent when a reviewer decides the claim's task (ADR 0024).
+	SignalReviewDecided = claims.SignalReviewDecided
 
 	activityCheckDocument   = "CheckDocument"
 	activityRejectDocument  = "RejectDocument"
@@ -56,6 +58,9 @@ const (
 	activityAgentTurn         = "AgentTurn"
 	activityAgentTool         = "AgentTool"
 	activityFinishAgent       = "FinishAgent"
+	activityDecisionOutcome   = "DecisionOutcome"
+	activityRecomputeClaim    = "RecomputeClaim"
+	activityFinalizeClaim     = "FinalizeClaim"
 
 	// The application error types a step gives up with, which decide a failed claim's reason.
 	errorTypeDailyLimit = "daily_limit"
@@ -147,6 +152,26 @@ type AgentRef struct {
 	Call    int    `json:"call,omitempty"`
 }
 
+// AdjudicateInput is AdjudicateClaim's input: the claim, and whether its workflow waits for a
+// decision on the task it opens (ADR 0024). A history from before the wait passed a ClaimRef,
+// which decodes to it with AwaitsDecision false.
+type AdjudicateInput struct {
+	ClaimID        string `json:"claimId"`
+	AwaitsDecision bool   `json:"awaitsDecision,omitempty"`
+}
+
+// ReviewDecided is the reviewDecided signal's payload: the decision's ID and the outbox event's.
+type ReviewDecided struct {
+	EventID    string `json:"eventId"`
+	DecisionID string `json:"decisionId"`
+}
+
+// DecisionRef names one decision on a claim: an activity's input.
+type DecisionRef struct {
+	ClaimID    string `json:"claimId"`
+	DecisionID string `json:"decisionId"`
+}
+
 // FailInput is FailClaim's input: the claim and a reason code, a small enum.
 type FailInput struct {
 	ClaimID string `json:"claimId"`
@@ -174,7 +199,13 @@ type CheckResult struct {
 //     runs the checklist on it;
 //  6. ClassifyLines asks the line classifier about the stored draft, on the model queue;
 //  7. AdjudicateClaim runs the engine and routing and moves the claim to in_review with its
-//     review task, where the workflow ends.
+//     review task;
+//  8. it waits for a reviewer's decision (ADR 0024): an approval runs FinalizeClaim, which
+//     decides the claim, ending the workflow, or opens a balance_changed version; a correction
+//     or an override runs RecomputeClaim, which opens the next version. Each new version's
+//     task waits for the next decision.
+//
+// A workflow from before step 8 ends at in_review (the review-decision marker, ADR 0023).
 //
 // A step that runs out of retries moves the claim to failed, with a reason, and the
 // workflow ends with that error. A claim the engine can't run isn't failed: it is routed.
@@ -366,18 +397,80 @@ func readPacket(ctx sdkworkflow.Context, claimID string) error {
 	log.Info("the packet is checked", "claimId", claimID, "missing", packet.Missing)
 
 	// The agent step (week 5, sessions 3 and 6): the line classifier, or the agent loop when the
-	// worker runs AGENT_MODE=loop, reads the stored draft on the model queue, then the engine and routing run on what is stored and the claim moves to in_review
-	// in one transaction. A claim the engine can't run is routed, never failed; only
-	// infrastructure that runs out of retries fails it. The workflow ends at in_review.
+	// worker runs AGENT_MODE=loop, reads the stored draft on the model queue, then the engine and
+	// routing run on what is stored and the claim moves to in_review in one transaction. A claim
+	// the engine can't run is routed, never failed; only infrastructure that runs out of retries
+	// fails it.
 	if step, err := classifyLines(ctx, stepCtx, modelCtx, ref); err != nil {
 		return fail(step, err)
 	}
+	// From the review-decision version on, the task's workflow waits for a decision, and the
+	// task says so (ADR 0024). A history from before it ends at in_review.
+	awaits := sdkworkflow.GetVersion(ctx, reviewDecisionChange, sdkworkflow.DefaultVersion, 1) == 1
+	var adjudicate any = ref
+	if awaits {
+		adjudicate = AdjudicateInput{ClaimID: claimID, AwaitsDecision: true}
+	}
 	var adjudicated pipeline.AdjudicationSummary
-	if err := sdkworkflow.ExecuteActivity(stepCtx, activityAdjudicateClaim, ref).Get(ctx, &adjudicated); err != nil {
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityAdjudicateClaim, adjudicate).Get(ctx, &adjudicated); err != nil {
 		return fail(activityAdjudicateClaim, err)
 	}
 	log.Info("the claim is in review", "claimId", claimID, "computed", adjudicated.Computed, "reasons", adjudicated.Reasons)
+	if !awaits {
+		return nil
+	}
+	if step, err := awaitDecisions(ctx, stepCtx, claimID); err != nil {
+		return fail(step, err)
+	}
 	return nil
+}
+
+// reviewDecisionChange marks the workflow version that waits for a reviewer's decision after
+// AdjudicateClaim (ADR 0024). Histories from before it end at in_review.
+const reviewDecisionChange = "review-decision"
+
+// awaitDecisions waits for reviewers' decisions until one decides the claim, and returns the
+// step that gave up, if one did. Each reviewDecided signal names a decision: DecisionOutcome
+// reads its outcome, an approval runs FinalizeClaim, and a correction or an override runs
+// RecomputeClaim. Both open a new version and task when the claim isn't decided, and the loop
+// waits for that task's decision. A redelivered signal is ignored (ADR-0003), and both steps are
+// idempotent besides. Only IDs and an outcome pass through here (ADR-0004).
+func awaitDecisions(ctx, stepCtx sdkworkflow.Context, claimID string) (string, error) {
+	log := sdkworkflow.GetLogger(ctx)
+	decisions := sdkworkflow.GetSignalChannel(ctx, SignalReviewDecided)
+	seen := map[string]bool{}
+	for {
+		var d ReviewDecided
+		decisions.Receive(ctx, &d)
+		if seen[d.EventID] || seen[d.DecisionID] {
+			continue
+		}
+		seen[d.EventID], seen[d.DecisionID] = true, true
+		ref := DecisionRef{ClaimID: claimID, DecisionID: d.DecisionID}
+		var outcome string
+		if err := sdkworkflow.ExecuteActivity(stepCtx, activityDecisionOutcome, ref).Get(ctx, &outcome); err != nil {
+			return activityDecisionOutcome, err
+		}
+		if outcome != claims.OutcomeApprove {
+			var recomputed pipeline.AdjudicationSummary
+			if err := sdkworkflow.ExecuteActivity(stepCtx, activityRecomputeClaim, ref).Get(ctx, &recomputed); err != nil {
+				return activityRecomputeClaim, err
+			}
+			log.Info("the claim is recomputed", "claimId", claimID, "decisionId", d.DecisionID, "outcome", outcome,
+				"computed", recomputed.Computed, "reasons", recomputed.Reasons)
+			continue
+		}
+		var finalized pipeline.FinalizeSummary
+		if err := sdkworkflow.ExecuteActivity(stepCtx, activityFinalizeClaim, ref).Get(ctx, &finalized); err != nil {
+			return activityFinalizeClaim, err
+		}
+		if finalized.Decided {
+			log.Info("the claim is decided", "claimId", claimID, "decisionId", d.DecisionID)
+			return "", nil
+		}
+		log.Info("the balance changed before payment; a new version waits for a person", "claimId", claimID,
+			"decisionId", d.DecisionID, "reasons", finalized.Reasons)
+	}
 }
 
 // failureReason is the code a failed claim records for the error that ended its step.
@@ -414,7 +507,10 @@ type Steps interface {
 	BeginAdjudication(ctx context.Context, claimID uuid.UUID) error
 	NormalizeClaim(ctx context.Context, claimID uuid.UUID) (pipeline.NormalizeSummary, error)
 	CheckPacket(ctx context.Context, claimID uuid.UUID) (pipeline.PacketSummary, error)
-	AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (pipeline.AdjudicationSummary, error)
+	AdjudicateClaim(ctx context.Context, claimID uuid.UUID, awaits bool) (pipeline.AdjudicationSummary, error)
+	DecisionOutcome(ctx context.Context, claimID, decisionID uuid.UUID) (string, error)
+	RecomputeClaim(ctx context.Context, claimID, decisionID uuid.UUID) (pipeline.AdjudicationSummary, error)
+	FinalizeClaim(ctx context.Context, claimID, decisionID uuid.UUID) (pipeline.FinalizeSummary, error)
 }
 
 // Classifier classifies a file's pages with a model; pipeline.Classifier provides it.
@@ -591,12 +687,44 @@ func (a *Activities) CheckPacket(ctx context.Context, ref ClaimRef) (pipeline.Pa
 // AdjudicateClaim runs the engine and routing on the stored draft and classification and moves
 // the claim to in_review with its review task, in one transaction. It returns whether the engine
 // ran and the reason codes, nothing else (ADR-0004).
-func (a *Activities) AdjudicateClaim(ctx context.Context, ref ClaimRef) (pipeline.AdjudicationSummary, error) {
-	claimID, err := ref.id()
+func (a *Activities) AdjudicateClaim(ctx context.Context, in AdjudicateInput) (pipeline.AdjudicationSummary, error) {
+	claimID, err := ClaimRef{ClaimID: in.ClaimID}.id()
 	if err != nil {
 		return pipeline.AdjudicationSummary{}, err
 	}
-	s, err := a.Steps.AdjudicateClaim(ctx, claimID)
+	s, err := a.Steps.AdjudicateClaim(ctx, claimID, in.AwaitsDecision)
+	return s, stepError(err)
+}
+
+// DecisionOutcome reads a decision's outcome.
+func (a *Activities) DecisionOutcome(ctx context.Context, ref DecisionRef) (string, error) {
+	claimID, decisionID, err := ref.ids()
+	if err != nil {
+		return "", err
+	}
+	o, err := a.Steps.DecisionOutcome(ctx, claimID, decisionID)
+	return o, stepError(err)
+}
+
+// RecomputeClaim runs the engine and routing with the decisions' changes and opens the next
+// version and its task. It makes no model call.
+func (a *Activities) RecomputeClaim(ctx context.Context, ref DecisionRef) (pipeline.AdjudicationSummary, error) {
+	claimID, decisionID, err := ref.ids()
+	if err != nil {
+		return pipeline.AdjudicationSummary{}, err
+	}
+	s, err := a.Steps.RecomputeClaim(ctx, claimID, decisionID)
+	return s, stepError(err)
+}
+
+// FinalizeClaim finalizes an approval against the ledger: the claim decided, or a balance_changed
+// version and task. It makes no model call.
+func (a *Activities) FinalizeClaim(ctx context.Context, ref DecisionRef) (pipeline.FinalizeSummary, error) {
+	claimID, decisionID, err := ref.ids()
+	if err != nil {
+		return pipeline.FinalizeSummary{}, err
+	}
+	s, err := a.Steps.FinalizeClaim(ctx, claimID, decisionID)
 	return s, stepError(err)
 }
 
@@ -703,7 +831,9 @@ func stepError(err error) error {
 		errors.Is(err, pipeline.ErrStoredDraftDiffers),
 		errors.Is(err, claims.ErrNoClassification), errors.Is(err, pipeline.ErrNoReviewConfig),
 		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported),
-		errors.Is(err, pipeline.ErrLoopOutOfStep), errors.Is(err, claims.ErrNoAgentRun):
+		errors.Is(err, pipeline.ErrLoopOutOfStep), errors.Is(err, claims.ErrNoAgentRun),
+		errors.Is(err, claims.ErrNotApproved), errors.Is(err, pipeline.ErrNotThisClaims),
+		errors.Is(err, claims.ErrNoCover):
 		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
 	}
 	return err
@@ -731,6 +861,18 @@ func (r PartRef) ids() (uuid.UUID, uuid.UUID, error) {
 		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("part ID %q", r.PartID), "input", err)
 	}
 	return claimID, partID, nil
+}
+
+func (r DecisionRef) ids() (uuid.UUID, uuid.UUID, error) {
+	claimID, err := ClaimRef{ClaimID: r.ClaimID}.id()
+	if err != nil {
+		return uuid.Nil, uuid.Nil, err
+	}
+	decisionID, err := uuid.Parse(r.DecisionID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("decision ID %q", r.DecisionID), "input", err)
+	}
+	return claimID, decisionID, nil
 }
 
 func (r ClaimRef) id() (uuid.UUID, error) {

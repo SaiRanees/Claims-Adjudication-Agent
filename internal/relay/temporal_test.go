@@ -16,6 +16,7 @@ import (
 	"go.temporal.io/sdk/converter"
 	"go.temporal.io/sdk/worker"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/pipeline"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/relay"
@@ -41,7 +42,8 @@ func TestTemporalDeliveryRunsTheClaimWorkflow(t *testing.T) {
 	}
 	defer c.Close()
 	w := worker.New(c, workflow.TaskQueue, worker.Options{})
-	// The claim has no files: the workflow ends once submitted, whatever its steps do.
+	// The claim has no files: the workflow reaches review once submitted, whatever its steps do, and
+	// ends at the reviewer's approval (noSteps approves and decides).
 	workflow.Register(w, &workflow.Activities{Steps: noSteps{}})
 	if err := w.Start(); err != nil {
 		t.Fatalf("starting the worker: %v", err)
@@ -82,15 +84,20 @@ func TestTemporalDeliveryRunsTheClaimWorkflow(t *testing.T) {
 		t.Fatalf("delivering the start a second time: %v", err)
 	}
 
-	// The submitted signal ends the workflow, which has no files to check.
+	// The submitted signal takes the workflow, which has no files to check, to review, and the
+	// reviewer's decision, as decideReviewTask queues it (the decision's ID alone), ends it.
 	submitted := addSignal(t, tx, claim, workflow.SignalSubmitted)
 	if !deliverNext(t, r) || !readRow(t, tx, submitted).published {
 		t.Fatal("the submitted signal wasn't delivered")
 	}
+	decided := addSignalWith(t, tx, claim, workflow.SignalReviewDecided, fmt.Sprintf(`{"decisionId":%q}`, uuid.Must(uuid.NewV7())))
+	if !deliverNext(t, r) || !readRow(t, tx, decided).published {
+		t.Fatal("the reviewDecided signal wasn't delivered")
+	}
 	waitCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	if err := c.GetWorkflow(waitCtx, id, "").Get(waitCtx, nil); err != nil {
-		t.Fatalf("the workflow didn't finish after the submitted signal: %v", err)
+		t.Fatalf("the workflow didn't finish after the submitted and reviewDecided signals: %v", err)
 	}
 
 	// A claim has one workflow, ever: a late start doesn't begin a second run.
@@ -184,6 +191,18 @@ func (noSteps) CheckPacket(context.Context, uuid.UUID) (pipeline.PacketSummary, 
 
 func (noSteps) ClassifyLines(context.Context, uuid.UUID) error { return nil }
 
-func (noSteps) AdjudicateClaim(context.Context, uuid.UUID) (pipeline.AdjudicationSummary, error) {
+func (noSteps) AdjudicateClaim(context.Context, uuid.UUID, bool) (pipeline.AdjudicationSummary, error) {
 	return pipeline.AdjudicationSummary{}, nil
+}
+
+func (noSteps) DecisionOutcome(context.Context, uuid.UUID, uuid.UUID) (string, error) {
+	return claims.OutcomeApprove, nil
+}
+
+func (noSteps) RecomputeClaim(context.Context, uuid.UUID, uuid.UUID) (pipeline.AdjudicationSummary, error) {
+	return pipeline.AdjudicationSummary{}, nil
+}
+
+func (noSteps) FinalizeClaim(context.Context, uuid.UUID, uuid.UUID) (pipeline.FinalizeSummary, error) {
+	return pipeline.FinalizeSummary{Decided: true}, nil
 }

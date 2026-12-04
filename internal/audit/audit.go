@@ -54,6 +54,20 @@ const (
 	// details hold the task's ID, the adjudication's ID when there is one, and the reason codes
 	// (ADR 0022). A claim the engine couldn't run has a task and no adjudication.
 	ActionReviewTaskOpened = "review_task.opened"
+	// ActionReviewTaskLeased is a reviewer taking or renewing a task's lease (ADR 0024): its
+	// details hold the task's ID. The actor is the reviewer.
+	ActionReviewTaskLeased = "review_task.leased"
+	// ActionReviewDecided is a reviewer's decision: its details hold the decision's and the
+	// task's IDs, the outcome, the reason codes, the number of inputs changed and, when there is
+	// one, the adjudication decided on. The actor is the reviewer; the changed values are in
+	// input_changes, never here.
+	ActionReviewDecided = "review.decided"
+	// ActionLedgerWritten is a finalized claim's ledger entries: its details hold the approved
+	// adjudication's ID and the paise of each kind written (ADR 0024).
+	ActionLedgerWritten = "ledger.written"
+	// ActionClaimDecided is a claim decided on an approved adjudication: its details hold the
+	// adjudication's ID, version and payable paise, and the decision's ID.
+	ActionClaimDecided = "claim.decided"
 )
 
 // Actor is who caused an event: a user's subject, a service's name or a model call's ID.

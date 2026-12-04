@@ -128,18 +128,22 @@ var activityTypes = map[string]struct{ in, out func() any }{
 	"NormalizeClaim":    {func() any { return &workflow.ClaimRef{} }, func() any { return &pipeline.NormalizeSummary{} }},
 	"CheckPacket":       {func() any { return &workflow.ClaimRef{} }, func() any { return &pipeline.PacketSummary{} }},
 	"ClassifyLines":     {func() any { return &workflow.ClaimRef{} }, nil},
-	"AdjudicateClaim":   {func() any { return &workflow.ClaimRef{} }, func() any { return &pipeline.AdjudicationSummary{} }},
+	"AdjudicateClaim":   {func() any { return &workflow.AdjudicateInput{} }, func() any { return &pipeline.AdjudicationSummary{} }},
 	"AgentMode":         {func() any { return &workflow.ClaimRef{} }, func() any { return new(string) }},
 	"StartAgent":        {func() any { return &workflow.ClaimRef{} }, func() any { return &pipeline.AgentStart{} }},
 	"AgentTurn":         {func() any { return &workflow.AgentRef{} }, func() any { return &pipeline.AgentTurnSummary{} }},
 	"AgentTool":         {func() any { return &workflow.AgentRef{} }, func() any { return &pipeline.AgentToolSummary{} }},
 	"FinishAgent":       {func() any { return &workflow.AgentRef{} }, nil},
+	"DecisionOutcome":   {func() any { return &workflow.DecisionRef{} }, func() any { return new(string) }},
+	"RecomputeClaim":    {func() any { return &workflow.DecisionRef{} }, func() any { return &pipeline.AdjudicationSummary{} }},
+	"FinalizeClaim":     {func() any { return &workflow.DecisionRef{} }, func() any { return &pipeline.FinalizeSummary{} }},
 }
 
 // signalTypes are each signal's payload.
 var signalTypes = map[string]func() any{
 	workflow.SignalSubmitted:        func() any { return &workflow.Event{} },
 	workflow.SignalDocumentUploaded: func() any { return &workflow.DocumentUploaded{} },
+	workflow.SignalReviewDecided:    func() any { return &workflow.ReviewDecided{} },
 }
 
 // TestHistoriesHoldOnlyIDsCountsAndEnums decodes every payload in every committed history into

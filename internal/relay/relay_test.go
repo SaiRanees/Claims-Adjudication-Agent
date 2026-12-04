@@ -179,11 +179,17 @@ func startEvent(t *testing.T, db claims.DB, claim uuid.UUID) uuid.UUID {
 // addSignal queues a signal for the claim, as the API will when a claim is submitted.
 func addSignal(t *testing.T, tx pgx.Tx, claim uuid.UUID, name string) uuid.UUID {
 	t.Helper()
+	return addSignalWith(t, tx, claim, name, fmt.Sprintf(`{"claimId":%q}`, claim))
+}
+
+// addSignalWith queues a signal to the claim's workflow with the given payload.
+func addSignalWith(t *testing.T, tx pgx.Tx, claim uuid.UUID, name, payload string) uuid.UUID {
+	t.Helper()
 	eventID := uuid.Must(uuid.NewV7())
 	if _, err := tx.Exec(context.Background(), `
 		INSERT INTO outbox (event_id, claim_id, kind, workflow_id, name, payload)
 		VALUES ($1, $2, 'workflow_signal', $3, $4, $5)`,
-		eventID, claim, "claim-"+claim.String(), name, fmt.Sprintf(`{"claimId":%q}`, claim)); err != nil {
+		eventID, claim, "claim-"+claim.String(), name, payload); err != nil {
 		t.Fatalf("queueing a signal: %v", err)
 	}
 	return eventID

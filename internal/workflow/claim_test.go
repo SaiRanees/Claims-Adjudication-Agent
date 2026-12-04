@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"go.temporal.io/sdk/activity"
+	"go.temporal.io/sdk/converter"
 	"go.temporal.io/sdk/testsuite"
 	"go.temporal.io/sdk/worker"
 
@@ -84,8 +85,25 @@ func newEnvWith(t *testing.T, c *checker, tr *trace) *testsuite.TestWorkflowEnvi
 	env.SetWorkerOptions(worker.Options{DeadlockDetectionTimeout: 10 * time.Second})
 	env.RegisterActivity(&workflow.Activities{Checker: c, Steps: tr})
 	env.RegisterActivity(&workflow.ModelActivities{Classifier: tr, Extractor: tr, Lines: tr})
+	reviewer(env, tr)
 	return env
 }
+
+// reviewer approves the first version as soon as it exists, unless the test decides itself
+// (tr.onAdjudicated): the workflow then finalizes the claim and completes (ADR 0024).
+func reviewer(env *testsuite.TestWorkflowEnvironment, tr *trace) {
+	env.SetOnActivityCompletedListener(func(info *activity.Info, _ converter.EncodedValue, err error) {
+		if err == nil && info.ActivityType.Name == "AdjudicateClaim" && tr.onAdjudicated == nil {
+			env.SignalWorkflow(workflow.SignalReviewDecided, workflow.ReviewDecided{EventID: "event-approve", DecisionID: approval})
+		}
+		if err == nil && tr.onAdjudicated != nil {
+			tr.onAdjudicated(env, info.ActivityType.Name)
+		}
+	})
+}
+
+// approval is the decision the default reviewer makes.
+const approval = "01931111-2222-7333-8444-0000000000e1"
 
 // trace is a fake for the steps after the checks and the classifier: it records each call
 // in order, with the task queue it ran on, and fails the calls named in failures.
@@ -97,6 +115,29 @@ type trace struct {
 	parts    []pipeline.ExtractionPart
 	failures map[string]error
 	attempts map[string]int
+	// awaits is what AdjudicateClaim was told about the wait.
+	awaits bool
+	// decisions logs the decision steps, apart from log, by decision ID.
+	decisions []string
+	// outcomes are the decisions' outcomes by ID; a decision not listed is an approval.
+	outcomes map[string]string
+	// balanceChanged lists the approvals whose finalize opens a new version.
+	balanceChanged map[string]bool
+	// onAdjudicated, when set, replaces the default reviewer: it is called as each claims-queue
+	// activity completes, and sends the test's own decisions.
+	onAdjudicated func(env *testsuite.TestWorkflowEnvironment, activity string)
+}
+
+// decided records a decision step in decisions, apart from the steps' log.
+func (tr *trace) decided(ctx context.Context, what string) error {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	if tr.queues == nil {
+		tr.queues, tr.attempts = map[string]string{}, map[string]int{}
+	}
+	tr.decisions = append(tr.decisions, what)
+	tr.queues[what] = activity.GetInfo(ctx).TaskQueue
+	return nil
 }
 
 func (tr *trace) rec(ctx context.Context, what string) error {
@@ -186,8 +227,35 @@ func (tr *trace) CheckPacket(ctx context.Context, _ uuid.UUID) (pipeline.PacketS
 
 func (tr *trace) ClassifyLines(ctx context.Context, _ uuid.UUID) error { return tr.rec(ctx, "lines") }
 
-func (tr *trace) AdjudicateClaim(ctx context.Context, _ uuid.UUID) (pipeline.AdjudicationSummary, error) {
+func (tr *trace) AdjudicateClaim(ctx context.Context, _ uuid.UUID, awaits bool) (pipeline.AdjudicationSummary, error) {
+	tr.mu.Lock()
+	tr.awaits = awaits
+	tr.mu.Unlock()
 	return pipeline.AdjudicationSummary{Computed: true, Reasons: []string{"incomplete_packet"}}, tr.rec(ctx, "adjudicate")
+}
+
+func (tr *trace) DecisionOutcome(ctx context.Context, _, decisionID uuid.UUID) (string, error) {
+	tr.mu.Lock()
+	outcome, ok := tr.outcomes[decisionID.String()]
+	tr.mu.Unlock()
+	if !ok {
+		outcome = "approve"
+	}
+	return outcome, tr.decided(ctx, "outcome "+decisionID.String())
+}
+
+func (tr *trace) RecomputeClaim(ctx context.Context, _, decisionID uuid.UUID) (pipeline.AdjudicationSummary, error) {
+	return pipeline.AdjudicationSummary{Computed: true, Reasons: []string{"high_value"}}, tr.decided(ctx, "recompute "+decisionID.String())
+}
+
+func (tr *trace) FinalizeClaim(ctx context.Context, _, decisionID uuid.UUID) (pipeline.FinalizeSummary, error) {
+	tr.mu.Lock()
+	changed := tr.balanceChanged[decisionID.String()]
+	tr.mu.Unlock()
+	if changed {
+		return pipeline.FinalizeSummary{Reasons: []string{"balance_changed"}}, tr.decided(ctx, "finalize "+decisionID.String())
+	}
+	return pipeline.FinalizeSummary{Decided: true}, tr.decided(ctx, "finalize "+decisionID.String())
 }
 
 func start() workflow.ClaimInput {
@@ -523,5 +591,49 @@ func TestClaimWorkflowFailsTheClaimWhenTheLineClassifierCannotContinue(t *testin
 				t.Errorf("the classifier ran %d times, want once", n)
 			}
 		})
+	}
+}
+
+// TestClaimWorkflowWaitsForDecisions follows a claim through review (ADR 0024). An override is
+// recomputed and its signal, redelivered, changes nothing. An approval whose balance changed
+// opens a new version and the workflow waits again. The next approval decides the claim and
+// the workflow completes.
+func TestClaimWorkflowWaitsForDecisions(t *testing.T) {
+	const (
+		override = "01931111-2222-7333-8444-0000000000f1"
+		stale    = "01931111-2222-7333-8444-0000000000f2"
+		final    = "01931111-2222-7333-8444-0000000000f3"
+	)
+	tr := &trace{files: []string{docA}, outcomes: map[string]string{override: "override"}, balanceChanged: map[string]bool{stale: true}}
+	signal := func(env *testsuite.TestWorkflowEnvironment, event, decision string) {
+		env.SignalWorkflow(workflow.SignalReviewDecided, workflow.ReviewDecided{EventID: event, DecisionID: decision})
+	}
+	finalized := 0
+	tr.onAdjudicated = func(env *testsuite.TestWorkflowEnvironment, activity string) {
+		switch activity {
+		case "AdjudicateClaim":
+			signal(env, "event-1", override)
+		case "RecomputeClaim":
+			signal(env, "event-1", override) // the relay delivers it twice
+			signal(env, "event-2", stale)
+		case "FinalizeClaim":
+			if finalized++; finalized == 1 {
+				signal(env, "event-3", final)
+			}
+		}
+	}
+	env := newEnvWith(t, &checker{}, tr)
+	env.RegisterDelayedCallback(func() { env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "submitted"}) }, time.Minute)
+	env.ExecuteWorkflow(workflow.ClaimWorkflow, start())
+	if err := env.GetWorkflowError(); err != nil || !env.IsWorkflowCompleted() {
+		t.Fatalf("completed %v, error %v", env.IsWorkflowCompleted(), err)
+	}
+	if !tr.awaits {
+		t.Error("AdjudicateClaim wasn't told its workflow waits for a decision")
+	}
+	want := []string{"outcome " + override, "recompute " + override, "outcome " + stale, "finalize " + stale,
+		"outcome " + final, "finalize " + final}
+	if !slices.Equal(tr.decisions, want) {
+		t.Errorf("decision steps %q, want %q", tr.decisions, want)
 	}
 }

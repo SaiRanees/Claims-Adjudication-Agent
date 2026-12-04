@@ -138,80 +138,204 @@ type AdjudicationSummary struct {
 // ErrNoReviewConfig wraps a routing configuration that doesn't load.
 var ErrNoReviewConfig = errors.New("the routing thresholds don't load")
 
-// AdjudicateClaim runs the engine and routing on what is stored (the draft, the deciding
-// classification, the member's cover, the checklist's missing documents and whether a page
-// carries instruction-like text) with agent.Adjudicate, the function the eval runs, and then, in
-// one transaction under the claim's lock, writes the adjudication with its lines and adjustments,
-// opens the review task and moves the claim to in_review, with their audit events
-// (claims.Store.SaveAdjudication). A claim the engine can't run gets the task, its reasons and
-// no adjudication, and so does a claim admitted outside every policy year of its member, which
-// ClassifyLines didn't ask about (outside_policy_period). A claim already in review is returned
-// as it is.
-func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID) (AdjudicationSummary, error) {
+// claimInputs is what the engine and routing run on for a claim, read from what is stored: the
+// agent's claim, with its classification when there is one, and the stored classification's row.
+type claimInputs struct {
+	claim agent.Claim
+	cfg   review.Config
+	// stored and cls are the deciding classification; stored.ID is uuid.Nil when the claim has
+	// no cover, which ClassifyLines didn't ask about.
+	stored claims.StoredClassification
+	cls    jobs.Classification
+	// pack and ix are the period's rule pack and the wording's lookups, and cover the member's
+	// cover as stored, ledger included; pack is nil when no policy year covers the admission.
+	pack  *rules.Pack
+	cover rules.Cover
+	ix    *policy.Index
+}
+
+// inputs reads the claim's stored draft, pages, classification and cover into claimInputs.
+func (p *Pipeline) inputs(ctx context.Context, claimID uuid.UUID) (claimInputs, error) {
+	var in claimInputs
 	sd, err := p.StoredDraft(ctx, claimID)
 	if err != nil {
-		return AdjudicationSummary{}, err
+		return claimInputs{}, err
 	}
 	pages, err := p.classifiedPages(ctx, claimID)
 	if err != nil {
-		return AdjudicationSummary{}, err
+		return claimInputs{}, err
 	}
-	cfg, err := review.LoadConfig()
-	if err != nil {
-		return AdjudicationSummary{}, fmt.Errorf("%w: %w", ErrNoReviewConfig, err)
+	if in.cfg, err = review.LoadConfig(); err != nil {
+		return claimInputs{}, fmt.Errorf("%w: %w", ErrNoReviewConfig, err)
 	}
 	// A claim the loop ran on is adjudicated on the loop's classification (AGENT_MODE=loop).
 	source := review.SourceSingle
 	if _, err := p.Store.AgentRunOf(ctx, claimID); err == nil {
 		source = review.SourceLoop
 	} else if !errors.Is(err, claims.ErrNoAgentRun) {
-		return AdjudicationSummary{}, err
+		return claimInputs{}, err
 	}
-	claim := agent.Claim{
+	in.claim = agent.Claim{
 		ClaimedPaise: sd.ClaimedPaise, Draft: sd.Draft, Source: source,
 		MissingDocuments: sd.missing(),
 		PagesInstructionText: slices.ContainsFunc(pages, func(pg jobs.ClassifiedPage) bool {
 			return len(pg.CodeInstructionLike) > 0 || len(pg.ModelInstructionLike) > 0
 		}),
 	}
-	pack, cover, ix, err := claimPack(ctx, p.Store, claimID)
+	in.pack, in.cover, in.ix, err = claimPack(ctx, p.Store, claimID)
 	if errors.Is(err, claims.ErrNoCover) {
-		o, err := agent.RouteUncovered(cfg, claim)
-		if err != nil {
-			return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
-		}
-		return p.saveRouted(ctx, claimID, claims.Routed{Reasons: o.Reasons})
+		return in, nil
 	}
 	if err != nil {
-		return AdjudicationSummary{}, err
+		return claimInputs{}, err
 	}
-	stored, err := p.Store.Classification(ctx, claimID, source)
-	if err != nil {
-		return AdjudicationSummary{}, err
+	if in.stored, err = p.Store.Classification(ctx, claimID, source); err != nil {
+		return claimInputs{}, err
 	}
 	if source == review.SourceLoop {
-		if claim.StepLimit, err = loopStepLimit(stored.Checks); err != nil {
-			return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
+		if in.claim.StepLimit, err = loopStepLimit(in.stored.Checks); err != nil {
+			return claimInputs{}, fmt.Errorf("claim %s: %w", claimID, err)
 		}
 	}
-	var cls jobs.Classification
-	if err := json.Unmarshal(stored.Output, &cls); err != nil {
-		return AdjudicationSummary{}, fmt.Errorf("decoding claim %s's classification: %w", claimID, err)
+	if err := json.Unmarshal(in.stored.Output, &in.cls); err != nil {
+		return claimInputs{}, fmt.Errorf("decoding claim %s's classification: %w", claimID, err)
 	}
-	claim.Classification = &cls
-	o, err := agent.Adjudicate(pack, cover, ix, cfg, claim)
+	in.claim.Classification = &in.cls
+	return in, nil
+}
+
+// route runs the engine and routing (agent.Adjudicate, the function the eval runs) on the inputs
+// against cover, and returns the result to store and its ledger effects. A claim with no cover
+// is routed with outside_policy_period and no result.
+func (in claimInputs) route(claimID uuid.UUID, cover rules.Cover) (claims.Routed, rules.Ledger, error) {
+	if in.pack == nil {
+		o, err := agent.RouteUncovered(in.cfg, in.claim)
+		if err != nil {
+			return claims.Routed{}, rules.Ledger{}, fmt.Errorf("claim %s: %w", claimID, err)
+		}
+		return claims.Routed{Reasons: o.Reasons}, rules.Ledger{}, nil
+	}
+	o, err := agent.Adjudicate(in.pack, cover, in.ix, in.cfg, in.claim)
 	if err != nil {
-		return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
+		return claims.Routed{}, rules.Ledger{}, fmt.Errorf("claim %s: %w", claimID, err)
 	}
 	routed := claims.Routed{Reasons: o.Reasons}
-	if o.Result != nil {
-		a, err := AdjudicationRowOf(stored.ID, sd.ClaimedPaise, cls, o)
-		if err != nil {
-			return AdjudicationSummary{}, fmt.Errorf("claim %s: %w", claimID, err)
-		}
-		routed.Adjudication = &a
+	if o.Result == nil {
+		return routed, rules.Ledger{}, nil
 	}
+	a, err := AdjudicationRowOf(in.stored.ID, in.claim.ClaimedPaise, in.cls, o)
+	if err != nil {
+		return claims.Routed{}, rules.Ledger{}, fmt.Errorf("claim %s: %w", claimID, err)
+	}
+	routed.Adjudication = &a
+	return routed, o.Result.Ledger, nil
+}
+
+// AdjudicateClaim runs the engine and routing on what is stored (the draft, the deciding
+// classification, the member's cover with the ledger's earlier use, the checklist's missing
+// documents and whether a page carries instruction-like text) with agent.Adjudicate, the function
+// the eval runs, and then, in one transaction under the claim's lock, writes the adjudication with
+// its lines and adjustments, opens the review task and moves the claim to in_review, with their
+// audit events (claims.Store.SaveAdjudication). awaits says whether the claim's workflow waits for
+// a decision on the task (ADR 0024). A claim the engine can't run gets the task, its reasons and
+// no adjudication, and so does a claim admitted outside every policy year of its member, which
+// ClassifyLines didn't ask about (outside_policy_period). A claim already in review is returned
+// as it is.
+func (p *Pipeline) AdjudicateClaim(ctx context.Context, claimID uuid.UUID, awaits bool) (AdjudicationSummary, error) {
+	in, err := p.inputs(ctx, claimID)
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	routed, _, err := in.route(claimID, in.cover)
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	routed.AwaitsDecision = awaits
 	return p.saveRouted(ctx, claimID, routed)
+}
+
+// DecisionOutcome reads a decision's outcome, a small enum the workflow branches on.
+func (p *Pipeline) DecisionOutcome(ctx context.Context, claimID, decisionID uuid.UUID) (string, error) {
+	d, err := p.Store.DecisionOf(ctx, decisionID)
+	if err != nil {
+		return "", err
+	}
+	if d.ClaimID != claimID {
+		return "", fmt.Errorf("%w: decision %s is not claim %s's", ErrNotThisClaims, decisionID, claimID)
+	}
+	return d.Outcome, nil
+}
+
+// ErrNotThisClaims: a decision named for a claim belongs to another.
+var ErrNotThisClaims = errors.New("the decision belongs to another claim")
+
+// changedInputs is the claim's inputs with every change of every decision up to and including
+// decisionID applied, in the order they were decided (ADR 0024).
+func (p *Pipeline) changedInputs(ctx context.Context, claimID, decisionID uuid.UUID) (claimInputs, error) {
+	in, err := p.inputs(ctx, claimID)
+	if err != nil {
+		return claimInputs{}, err
+	}
+	stored, err := p.Store.ChangesThrough(ctx, claimID, decisionID)
+	if err != nil {
+		return claimInputs{}, err
+	}
+	for _, c := range stored {
+		in.claim.Changes = append(in.claim.Changes, review.Change{Label: c.Label, Field: c.Field, Value: c.Value})
+	}
+	return in, nil
+}
+
+// RecomputeClaim runs the engine and routing on the stored inputs with every decision's changes
+// up to decisionID applied, and makes no model call. It writes the result as the claim's next
+// adjudication version with a new task that waits for a decision, under the claim's lock
+// (claims.Store.SaveVersion). It is idempotent: a decision that already has its task returns it.
+func (p *Pipeline) RecomputeClaim(ctx context.Context, claimID, decisionID uuid.UUID) (AdjudicationSummary, error) {
+	in, err := p.changedInputs(ctx, claimID, decisionID)
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	routed, _, err := in.route(claimID, in.cover)
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	task, err := p.Store.SaveVersion(ctx, claimID, decisionID, routed)
+	if err != nil {
+		return AdjudicationSummary{}, err
+	}
+	return AdjudicationSummary{Computed: task.AdjudicationID != nil, Reasons: task.Reasons}, nil
+}
+
+// FinalizeSummary is all FinalizeClaim sends back through Temporal: whether the claim is decided,
+// and otherwise the reasons its balance_changed version is routed with (ADR 0004).
+type FinalizeSummary struct {
+	Decided bool     `json:"decided"`
+	Reasons []string `json:"reasons,omitempty"`
+}
+
+// FinalizeClaim finalizes an approval (ADR 0024, claims.Store.Finalize): under the policy year's
+// lock it reruns the engine on the approved version's inputs (the stored draft and
+// classification with every change up to the approval) against the cover the ledger holds then.
+// An unchanged result writes the ledger entries and decides the claim; a changed one writes a
+// balance_changed version with a new task. It makes no model call and is idempotent.
+func (p *Pipeline) FinalizeClaim(ctx context.Context, claimID, decisionID uuid.UUID) (FinalizeSummary, error) {
+	in, err := p.changedInputs(ctx, claimID, decisionID)
+	if err != nil {
+		return FinalizeSummary{}, err
+	}
+	if in.pack == nil {
+		return FinalizeSummary{}, fmt.Errorf("%w: claim %s has no adjudication to finalize", claims.ErrNoCover, claimID)
+	}
+	got, err := p.Store.Finalize(ctx, claimID, decisionID, func(_ rules.PolicyPeriod, cover rules.Cover) (claims.Routed, rules.Ledger, error) {
+		return in.route(claimID, cover)
+	})
+	if err != nil {
+		return FinalizeSummary{}, err
+	}
+	if got.Decided {
+		return FinalizeSummary{Decided: true}, nil
+	}
+	return FinalizeSummary{Reasons: got.Task.Reasons}, nil
 }
 
 // saveRouted writes the routed claim (claims.Store.SaveAdjudication) and summarises the task.
