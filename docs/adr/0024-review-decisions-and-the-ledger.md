@@ -38,8 +38,8 @@ A reviewer takes a task with `claimReviewTask` for **30 minutes**. Taking it aga
 
 - **`approve` accepts the adjudication version the task shows.** On a ₹0 proposal with `proposed_denial`, that approval is the person's denial. A task with no adjudication (the engine couldn't run) can't be approved (`409 nothing_to_approve`): a person corrects or overrides the input that stopped it.
 - **The claim's version is checked.** The request carries `claimVersion`, the version `getClaim` showed. A claim that has moved since is `409 stale_version`. Recompute and finalize both update the claim's row, so its version moves with every new adjudication.
-- **Each change is checked against the closed list and the stored draft.** These are `422`, with a pointer to the offending change:
-  - an unknown field, or a field the outcome doesn't allow;
+- **Each change is checked against the closed list and the stored draft.** A field outside the list is refused by the contract's `InputField` enum before the handler runs (`400 validation_failed`). These are `422`, with a pointer to the offending change or reason code:
+  - a field the outcome doesn't allow, or a reason code outside the outcome's list;
   - a line the claim doesn't have;
   - a line-level field without a line, or a claim-level field with one;
   - a value in the wrong format.
@@ -50,7 +50,7 @@ A reviewer takes a task with `claimReviewTask` for **30 minutes**. Taking it aga
   - an enum as its value;
   - `true` or `false`;
   - the empty string for "none" (no item list, no treatment, no eye, no listed group).
-- **A change never overwrites what the model said.** `input_changes` stores the field, the line and the new value. The draft and the classification are never changed, so the model's value is always there to read beside the change.
+- **A change never overwrites what the model said.** `input_changes` stores the field, the line and the new value. The draft and the classification are never changed, so the model's value is always there to read beside the change. Each row also copies it as `model_value`: a misread input as the extraction read it, and a line's judgment as version 1 ran it (the classifier's answer with the code-side rules). The claim-level judgments' `model_value` is left empty: no stored row holds the condition as the engine ran it, and the classification beside the change does.
 - **Rules 3 and 4 hold.** These commit in one transaction under the claim's lock:
   - the decision and its changes;
   - the task's move to `decided`;
@@ -105,7 +105,7 @@ On `approve`, the workflow runs `FinalizeClaim` with the decision's ID. In one t
 1. It locks the claim, then takes a transaction-scoped advisory lock keyed on the policy year (`pg_advisory_xact_lock`, as `idempotency_keys` does). Two claims on one policy year finalize one after the other; claims on different years don't wait for each other.
 2. It reads the cover **inside that transaction, after the lock**, so it sees every entry committed before it.
 3. It reruns the engine against that cover, on the approved version's inputs: the stored draft and classification, and every change up to and including the approved decision.
-4. **If the payable and the ledger effects are unchanged,** it does three things:
+4. **If the rerun's payable, each line's payable and each adjustment equal the approved version's,** the ledger effects are the same too, and it does three things:
    - writes the entries;
    - moves the claim to `decided`, with `decided_at`;
    - appends `ledger.written`, `claim.decided` and `claim.status_changed`.

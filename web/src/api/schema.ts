@@ -601,7 +601,7 @@ export interface components {
         InputChange: {
             /**
              * Format: uuid
-             * @description Absent for a claim-level input, such as the admission date.
+             * @description Absent for a claim-level input, such as whether the condition is pre-existing.
              */
             lineItemId?: string;
             field: components["schemas"]["InputField"];

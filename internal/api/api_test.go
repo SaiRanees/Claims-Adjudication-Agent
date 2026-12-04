@@ -68,6 +68,49 @@ type fakeClaims struct {
 	review       claims.Review
 	// events are the claim's status events, oldest first.
 	events []claims.StatusEvent
+	// tasks and next are the queue's page; task is what a lease or a decision returns, and
+	// reviewErr what each of the three returns instead. filter, leasedBy and decision record
+	// what the handlers asked for.
+	tasks     []claims.ReviewTask
+	next      string
+	task      claims.ReviewTask
+	reviewErr error
+	filter    claims.TaskFilter
+	leasedBy  string
+	decision  *claims.DecisionInput
+}
+
+func (f *fakeClaims) ListReviewTasks(_ context.Context, filter claims.TaskFilter) ([]claims.ReviewTask, string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.filter = filter
+	return f.tasks, f.next, f.reviewErr
+}
+
+func (f *fakeClaims) LeaseTask(_ context.Context, taskID uuid.UUID, reviewer string) (claims.ReviewTask, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.leasedBy = reviewer
+	if f.reviewErr != nil {
+		return claims.ReviewTask{}, f.reviewErr
+	}
+	if taskID != f.task.ID {
+		return claims.ReviewTask{}, claims.ErrTaskNotFound
+	}
+	return f.task, nil
+}
+
+func (f *fakeClaims) Decide(_ context.Context, d claims.DecisionInput) (claims.ReviewTask, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.decision = &d
+	if f.reviewErr != nil {
+		return claims.ReviewTask{}, f.reviewErr
+	}
+	if d.TaskID != f.task.ID {
+		return claims.ReviewTask{}, claims.ErrTaskNotFound
+	}
+	return f.task, nil
 }
 
 func (f *fakeClaims) StatusEvents(_ context.Context, id uuid.UUID) ([]claims.StatusEvent, error) {
@@ -557,7 +600,7 @@ func TestGetClaimRejectsAnIDThatIsNotAUUID(t *testing.T) {
 func TestOperationsNotBuiltYetAnswer501(t *testing.T) {
 	h, _ := newAPI(t, &fakeClaims{})
 	for _, c := range []call{
-		{method: http.MethodGet, path: "/v1/review-tasks", auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1")},
+		{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String() + "/audit", auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1")},
 	} {
 		problemOf(t, do(h, c), http.StatusNotImplemented, "not_implemented")
 	}

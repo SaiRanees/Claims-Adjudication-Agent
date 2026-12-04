@@ -1172,7 +1172,7 @@ components:
         lineItemId:
           type: string
           format: uuid
-          description: Absent for a claim-level input, such as the admission date.
+          description: Absent for a claim-level input, such as whether the condition is pre-existing.
         field:
           $ref: "#/components/schemas/InputField"
         value:
