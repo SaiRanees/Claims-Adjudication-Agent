@@ -107,9 +107,9 @@ func TestTheDevHalfThroughTheWorkflow(t *testing.T) {
 				}
 				seeded = append(seeded, spec.ID)
 			}
-			// golden-07 has earlier use this year, which only the ledger can hold (session 6).
-			if fmt.Sprint(skipped) != "[golden-07-cover-exceeded]" && os.Getenv(devHalfClaimsVar) == "" {
-				t.Errorf("dev claims with no seeded member %v, want only golden-07-cover-exceeded; run go run ./cmd/dev seed", skipped)
+			// Every dev claim is seeded: golden-07's earlier use is an opening ledger entry (session 6).
+			if len(skipped) > 0 {
+				t.Errorf("dev claims with no seeded member %v, want none; run go run ./cmd/dev seed", skipped)
 			}
 			passed := 0
 			for _, spec := range specs {
@@ -183,11 +183,7 @@ func devHalfClaim(t *testing.T, s *stack, pdfium *documents.PDFium, replay *llm.
 		t.Fatal(err)
 	}
 	claimID := submitThroughAPI(t, s, spec, packet)
-	wctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
-	if err := s.temporal.GetWorkflow(wctx, "claim-"+claimID.String(), "").Get(wctx, nil); err != nil {
-		t.Fatalf("the claim's workflow: %v", err)
-	}
+	waitForReview(t, s.temporal, claimID, 5*time.Minute)
 	if got := queryStrings(t, s, `SELECT status FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[in_review]" {
 		t.Errorf("the claim is %v, want in_review", got)
 	}

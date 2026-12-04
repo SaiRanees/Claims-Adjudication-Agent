@@ -2,6 +2,7 @@ package datagen
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -107,9 +108,25 @@ func TestPlanSeed(t *testing.T) {
 			s.Cover.Tranches = append(s.Cover.Tranches, TrancheSpec{SumInsured: 10_000_000, ContinuousSince: "2024-08-01"})
 		}), "2 tranches", nil},
 		{"no tranche", seedSpec("a", func(s *Spec) { s.Cover.Tranches = nil }), "0 tranches", nil},
-		{"earlier use this year", seedSpec("a", func(s *Spec) { s.Cover.PaidThisYear = 100 }), "used 100 paise this year", nil},
-		{"earlier cataract use", seedSpec("a", func(s *Spec) { s.Cover.CataractUsed.Left = 1 }), "cataract sub-limit", nil},
-		{"earlier modern-treatment use", seedSpec("a", func(s *Spec) { s.Cover.ModernTreatmentUsed = 7 }), "7 paise of the modern-treatment", nil},
+		{"no earlier use, no opening entry", seedSpec("a", nil), "", func(t *testing.T, s SeededScenario) {
+			if len(s.Opening) != 0 {
+				t.Errorf("opening entries %+v", s.Opening)
+			}
+		}},
+		{"earlier use is opening entries", seedSpec("a", func(s *Spec) {
+			s.Cover.PaidThisYear, s.Cover.CataractUsed.Right, s.Cover.ModernTreatmentUsed = 100, 1, 7
+		}), "", func(t *testing.T, s SeededScenario) {
+			var got []string
+			for _, e := range s.Opening {
+				got = append(got, fmt.Sprintf("%s %d", e.Kind, e.Paise))
+				if e.ID != SeedID(SeedOpening, "a/"+e.Kind) {
+					t.Errorf("%s's ID %s isn't keyed by the scenario and the kind", e.Kind, e.ID)
+				}
+			}
+			if fmt.Sprint(got) != "[paid 100 cataract_right 1 modern_treatment 7]" {
+				t.Errorf("opening entries %v", got)
+			}
+		}},
 		{"cover before birth", seedSpec("a", func(s *Spec) { s.Insured.DateOfBirth = "2021-01-01" }), "before the date of birth", nil},
 		{"cover before the derived birth", seedSpec("a", func(s *Spec) { s.Insured.Age = 3; s.Cover.Tranches[0].ContinuousSince = "2020-01-01" }), "before the date of birth", nil},
 	}
@@ -161,6 +178,7 @@ func TestPlanSeedRejectsWhatTheTablesWould(t *testing.T) {
 		}, "SYN-HR-1"},
 		{"a billing answer that isn't one", []Spec{seedSpec("a", func(s *Spec) { s.Facts.DifferentialBilling = "maybe" })}, "isn't yes, no or unknown"},
 		{"a hospital registration with a space", []Spec{seedSpec("a", func(s *Spec) { s.Hospital.Registration = "SYN HR" })}, "doesn't fit the register"},
+		{"negative earlier use", []Spec{seedSpec("a", func(s *Spec) { s.Cover.PaidThisYear = -1 })}, "is negative"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -192,15 +210,17 @@ func TestPlanSeedSharesAHospital(t *testing.T) {
 func TestSeedSQL(t *testing.T) {
 	plan, err := PlanSeed([]Spec{
 		seedSpec("a", func(s *Spec) { s.Insured.Name = "Ann O'Neil"; s.Hospital.Name = "St. Mary's Hospital" }),
-		seedSpec("b", func(s *Spec) { s.Cover.PaidThisYear = 500 }),
+		seedSpec("b", twoTranches),
+		seedSpec("c", func(s *Spec) { s.Cover.PaidThisYear = 500; s.Hospital.Registration = "SYN-HR-3" }),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	sql := string(plan.SQL())
 	for _, want := range []string{
-		"-- Seeded: 1 scenarios and 1 hospitals. Skipped: 1.",
-		"--   b: earlier claims used 500 paise this year",
+		"-- Seeded: 2 scenarios and 2 hospitals. Skipped: 1.",
+		"--   b: the cover has 2 tranches",
+		"INSERT INTO ledger_entries", "'opening', 'paid', 500) -- c",
 		"'Ann O''Neil'", "'St. Mary''s Hospital'",
 		"INSERT INTO policies", "INSERT INTO policy_periods", "INSERT INTO members", "INSERT INTO hospitals",
 		"ON CONFLICT (id) DO NOTHING;", "BEGIN;", "COMMIT;",
@@ -210,21 +230,27 @@ func TestSeedSQL(t *testing.T) {
 			t.Errorf("the SQL lacks %q", want)
 		}
 	}
-	if strings.Count(sql, "ON CONFLICT (id) DO NOTHING;") != 4 {
-		t.Errorf("%d inserts skip an existing row, want all 4", strings.Count(sql, "ON CONFLICT (id) DO NOTHING;"))
+	if strings.Count(sql, "ON CONFLICT (id) DO NOTHING;") != 5 {
+		t.Errorf("%d inserts skip an existing row, want all 5", strings.Count(sql, "ON CONFLICT (id) DO NOTHING;"))
 	}
 	again, _ := PlanSeed([]Spec{
 		seedSpec("a", func(s *Spec) { s.Insured.Name = "Ann O'Neil"; s.Hospital.Name = "St. Mary's Hospital" }),
-		seedSpec("b", func(s *Spec) { s.Cover.PaidThisYear = 500 }),
+		seedSpec("b", twoTranches),
+		seedSpec("c", func(s *Spec) { s.Cover.PaidThisYear = 500; s.Hospital.Registration = "SYN-HR-3" }),
 	})
 	if !bytes.Equal(again.SQL(), plan.SQL()) {
 		t.Error("the same specs gave different SQL")
 	}
 }
 
+// twoTranches gives a spec a second tranche, which the tables can't hold.
+func twoTranches(s *Spec) {
+	s.Cover.Tranches = append(s.Cover.Tranches, TrancheSpec{SumInsured: 10_000_000, ContinuousSince: "2024-08-01"})
+}
+
 // A plan that seeds nothing is a comment, not an INSERT with no rows.
 func TestSeedSQLOfNothing(t *testing.T) {
-	plan, err := PlanSeed([]Spec{seedSpec("a", func(s *Spec) { s.Cover.PaidThisYear = 1 })})
+	plan, err := PlanSeed([]Spec{seedSpec("a", twoTranches)})
 	if err != nil {
 		t.Fatal(err)
 	}

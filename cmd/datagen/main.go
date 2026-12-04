@@ -6,7 +6,7 @@
 //	go run ./cmd/datagen scenarios [-out dir]
 //	go run ./cmd/datagen fixtures [-out dir]
 //	go run ./cmd/datagen split [-specs dir] [-file split.csv]
-//	go run ./cmd/datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql]
+//	go run ./cmd/datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql] [-rewrite]
 //	go run ./cmd/datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
 //
 // render writes each packet's PDFs and truth.json into <out>/<scenario>/.
@@ -31,8 +31,8 @@
 //
 // seed writes db/seed/scenarios.sql once: the policy, policy year, member
 // and hospital of each dev-half scenario whose cover the policy tables can
-// hold, and the scenarios it skipped, with the reason for each. It never
-// overwrites the file.
+// hold, the opening ledger entries of its earlier use, and the scenarios it
+// skipped, with the reason for each. It overwrites the file only with -rewrite.
 //
 // upload renders a scenario's packet and sends it through the public API as
 // a submitter would: it creates the claim (with an idempotency key from the
@@ -72,8 +72,8 @@ const usage = `Usage:
       Write each fixture spec that doesn't exist (outside the scenarios and the split); never overwrites
   datagen split [-specs dir] [-file split.csv]
       Append the scenarios the split file doesn't list; never changes a line
-  datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql]
-      Write the dev half's policies, members and hospitals once; never overwrites
+  datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql] [-rewrite]
+      Write the dev half's policies, members, hospitals and opening ledger entries; -rewrite overwrites
   datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
       Put a seeded scenario's packet through the API as a submitter and print the claim's ID
   datagen claim [-specs dir] [-json] <scenario>

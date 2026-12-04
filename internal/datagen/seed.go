@@ -15,8 +15,9 @@ import (
 // The seed (week 4, session 5; ADR 0019): the policy, policy year, member and hospital each
 // scenario's claim needs, so a claim for the scenario's packet can be created through the API.
 // A scenario is seeded only when the policy tables can hold its cover. They hold one
-// continuous-cover date per member and a cumulative bonus, and no use by earlier claims, so a
-// scenario with two tranches or earlier use is listed as skipped until the ledger exists.
+// continuous-cover date per member and a cumulative bonus, so a scenario with two tranches is
+// listed as skipped. Earlier use this year, of the sum insured or a sub-limit, is an opening
+// ledger entry (ADR 0024).
 
 // SeedKind says which table a seeded ID is for.
 type SeedKind string
@@ -28,6 +29,8 @@ const (
 	SeedPeriod   SeedKind = "period"
 	SeedMember   SeedKind = "member"
 	SeedHospital SeedKind = "hospital"
+	// SeedOpening is an opening ledger entry, keyed by the scenario's ID and the entry's kind.
+	SeedOpening SeedKind = "opening"
 )
 
 // seedIDPrefix is the first 48 bits of every seeded ID, as db/seed/dev.sql's IDs have them.
@@ -80,6 +83,17 @@ type SeededScenario struct {
 	// BirthDerived is set when the spec prints no date of birth, so it is the date that many
 	// years before the admission as the printed age says.
 	BirthDerived bool
+	// Opening is the cover's earlier use this year, as opening ledger entries, in the ledger's
+	// kind order. Most scenarios have none.
+	Opening []OpeningEntry
+}
+
+// OpeningEntry is earlier use from before the system: a ledger entry of one kind that names the
+// policy year and the member, and no claim (ADR 0024).
+type OpeningEntry struct {
+	ID    uuid.UUID
+	Kind  string
+	Paise int64
 }
 
 // SeededHospital is a register entry, shared by the scenarios in the hospital.
@@ -159,19 +173,34 @@ func PlanSeed(specs []Spec) (SeedPlan, error) {
 }
 
 // unholdable says why the policy tables can't hold a cover, or "" when they can: exactly one
-// tranche, no earlier use this year and no earlier use of a sub-limit.
+// tranche. Earlier use is held as opening ledger entries (openingEntries).
 func unholdable(c CoverSpec) string {
-	switch {
-	case len(c.Tranches) != 1:
+	if len(c.Tranches) != 1 {
 		return fmt.Sprintf("the cover has %d tranches, and the tables hold one continuous-cover date", len(c.Tranches))
-	case c.PaidThisYear != 0:
-		return fmt.Sprintf("earlier claims used %d paise this year, and the tables hold no use until the ledger arrives", c.PaidThisYear)
-	case c.CataractUsed != (EyeSpec{}):
-		return "earlier claims used the cataract sub-limit, and the tables hold no use until the ledger arrives"
-	case c.ModernTreatmentUsed != 0:
-		return fmt.Sprintf("earlier claims used %d paise of the modern-treatment sub-limit, and the tables hold no use until the ledger arrives", c.ModernTreatmentUsed)
 	}
 	return ""
+}
+
+// openingEntries are the cover's earlier use this year as opening ledger entries, one for each
+// kind with any use, in the ledger's kind order. A negative use is an error: the ledger holds
+// amounts above zero.
+func openingEntries(scenario string, c CoverSpec) ([]OpeningEntry, error) {
+	var entries []OpeningEntry
+	for _, e := range []struct {
+		kind  string
+		paise int64
+	}{
+		{"paid", c.PaidThisYear}, {"cataract_left", c.CataractUsed.Left}, {"cataract_right", c.CataractUsed.Right},
+		{"modern_treatment", c.ModernTreatmentUsed},
+	} {
+		switch {
+		case e.paise < 0:
+			return nil, fmt.Errorf("earlier use %s of %d paise is negative", e.kind, e.paise)
+		case e.paise > 0:
+			entries = append(entries, OpeningEntry{ID: SeedID(SeedOpening, scenario+"/"+e.kind), Kind: e.kind, Paise: e.paise})
+		}
+	}
+	return entries, nil
 }
 
 // planScenario derives a scenario's rows. A reason with no error means the data can't be held
@@ -229,6 +258,9 @@ func planScenario(s Spec) (sc SeededScenario, skipReason string, err error) {
 		}
 		sc.BirthDerived = true
 	}
+	if sc.Opening, err = openingEntries(s.ID, s.Cover); err != nil {
+		return SeededScenario{}, "", err
+	}
 	if since.Before(sc.DateOfBirth) {
 		return SeededScenario{}, fmt.Sprintf("continuous cover starts on %s, before the date of birth, %s", since, sc.DateOfBirth), nil
 	}
@@ -263,8 +295,10 @@ func (p SeedPlan) SQL() []byte {
 	line("--   * A hospital's differential billing is the spec's answer. A hospital that isn't registered is")
 	line("--     unknown to the engine (ADR 0019).")
 	line("--")
-	line("-- The policy tables hold one continuous-cover date per member and a cumulative bonus, and no use")
-	line("-- by earlier claims. A scenario with another cover is skipped until the ledger arrives.")
+	line("-- The policy tables hold one continuous-cover date per member and a cumulative bonus, so a scenario")
+	line("-- with two tranches is skipped. Earlier use this year, of the sum insured or a sub-limit, is an")
+	line("-- opening ledger entry (ADR 0024): it names the policy year and the member, and no claim. Its ID is")
+	line("-- keyed by the scenario's ID and the entry's kind.")
 	line("--")
 	line("-- Seeded: %d scenarios and %d hospitals. Skipped: %d.", len(p.Scenarios), len(p.Hospitals), len(p.Skipped))
 	for _, s := range p.Skipped {
@@ -307,6 +341,30 @@ func (p SeedPlan) SQL() []byte {
 			s.MemberID, s.PolicyID, sqlString(s.MemberCode), sqlString(s.FullName), s.DateOfBirth, s.ContinuousSince, separator(i, len(p.Scenarios)), note)
 	}
 	line("ON CONFLICT (id) DO NOTHING;")
+
+	var opening []SeededScenario
+	for _, s := range p.Scenarios {
+		if len(s.Opening) > 0 {
+			opening = append(opening, s)
+		}
+	}
+	if len(opening) > 0 {
+		var n, i int
+		for _, s := range opening {
+			n += len(s.Opening)
+		}
+		line("")
+		line("INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, kind, amount_paise)")
+		line("VALUES")
+		for _, s := range opening {
+			for _, e := range s.Opening {
+				line("  ('%s', '%s', '%s', '%s', 'opening', %s, %d)%s -- %s",
+					e.ID, s.PolicyID, s.PeriodID, s.MemberID, sqlString(e.Kind), e.Paise, separator(i, n), s.Scenario)
+				i++
+			}
+		}
+		line("ON CONFLICT (id) DO NOTHING;")
+	}
 
 	line("")
 	line("INSERT INTO hospitals (id, registration, name, differential_billing)")
