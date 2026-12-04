@@ -86,6 +86,10 @@ type Uploader struct {
 	PollEvery, CheckTimeout time.Duration
 	// Progress, if set, is told of each step.
 	Progress func(UploadEvent)
+	// Member, if set, is the member the claim is made for, in place of the scenario's seeded one
+	// (MemberID). The review acceptance test uses it to keep a finalized claim's ledger entries off
+	// the seeded policy years (ADR 0024).
+	Member uuid.UUID
 }
 
 // UploadedFile is one file of the packet after the upload.
@@ -126,10 +130,14 @@ func (u *Uploader) Upload(ctx context.Context, s Spec, p Packet) (UploadResult, 
 	if err != nil {
 		return UploadResult{}, err
 	}
+	member := MemberID(s.ID)
+	if u.Member != uuid.Nil {
+		member = u.Member
+	}
 	var claim apigen.Claim
 	err = u.call(ctx, http.MethodPost, "/v1/claims", http.Header{"Idempotency-Key": {IdempotencyKey(s.ID, fields)}},
 		createClaimBody{
-			MemberID: MemberID(s.ID).String(), AdmittedOn: fields.Admitted, DischargedOn: fields.Discharged,
+			MemberID: member.String(), AdmittedOn: fields.Admitted, DischargedOn: fields.Discharged,
 			HospitalName: s.Hospital.Name, ClaimedAmountPaise: fields.ClaimedPaise,
 		}, &claim, http.StatusOK, http.StatusCreated)
 	if err != nil {
