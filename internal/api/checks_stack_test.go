@@ -50,7 +50,8 @@ type stack struct {
 	deliverer *relay.Temporal
 }
 
-// newStack is a stack whose workflow ends once the checks are done (see noSteps).
+// newStack is a stack whose workflow passes through its steps once the checks are done and waits
+// for a reviewer (see noSteps).
 func newStack(t *testing.T) *stack {
 	t.Helper()
 	return newStackWith(t, func(*uploadAPI, *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
@@ -251,7 +252,7 @@ func TestFileChecksAndSubmissionAgainstTheStack(t *testing.T) {
 		t.Fatalf("submitting again: %d %s", rec.Code, rec.Body)
 	}
 	s.deliver(t, claimID) // submitted
-	waitForWorkflow(t, s.temporal, "claim-"+claimID.String())
+	waitForReview(t, s.temporal, claimID, time.Minute)
 
 	// Every step is in the chain, and every hash recomputes from the stored rows.
 	events := chain(t, s.pool, claimID)
@@ -298,20 +299,55 @@ func waitForChecks(t *testing.T, s *stack, tok string, claimID uuid.UUID, n int)
 	}
 }
 
-func waitForWorkflow(t *testing.T, c client.Client, id string) {
+// waitForReview waits until the claim's workflow has finished AdjudicateClaim and waits for a
+// reviewer's decision (ADR 0024), failing the test if the workflow ends first. Nothing will
+// decide the claim, so the workflow is terminated when the test ends.
+func waitForReview(t *testing.T, c client.Client, claimID uuid.UUID, timeout time.Duration) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	id := "claim-" + claimID.String()
+	t.Cleanup(func() {
+		_ = c.TerminateWorkflow(context.Background(), id, "", "the test is over")
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	if err := c.GetWorkflow(ctx, id, "").Get(ctx, nil); err != nil {
-		t.Fatalf("workflow %s: %v", id, err)
+	for {
+		desc, err := c.DescribeWorkflow(ctx, id, "")
+		if err != nil {
+			t.Fatalf("workflow %s: %v", id, err)
+		}
+		if desc.Status != enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING {
+			err := c.GetWorkflow(ctx, id, "").Get(ctx, nil)
+			t.Fatalf("workflow %s ended %v before waiting for a decision: %v", id, desc.Status, err)
+		}
+		if adjudicated(ctx, t, c, id) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatalf("workflow %s hadn't finished AdjudicateClaim after %v", id, timeout)
+		case <-time.After(200 * time.Millisecond):
+		}
 	}
-	desc, err := c.DescribeWorkflow(ctx, id, "")
-	if err != nil {
-		t.Fatal(err)
+}
+
+// adjudicated reports whether the workflow's history has a completed AdjudicateClaim.
+func adjudicated(ctx context.Context, t *testing.T, c client.Client, id string) bool {
+	t.Helper()
+	scheduled := map[int64]bool{}
+	it := c.GetWorkflowHistory(ctx, id, "", false, enumspb.HISTORY_EVENT_FILTER_TYPE_ALL_EVENT)
+	for it.HasNext() {
+		ev, err := it.Next()
+		if err != nil {
+			t.Fatalf("reading %s's history: %v", id, err)
+		}
+		if a := ev.GetActivityTaskScheduledEventAttributes(); a != nil && a.GetActivityType().GetName() == "AdjudicateClaim" {
+			scheduled[ev.GetEventId()] = true
+		}
+		if a := ev.GetActivityTaskCompletedEventAttributes(); a != nil && scheduled[a.GetScheduledEventId()] {
+			return true
+		}
 	}
-	if desc.Status != enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED {
-		t.Fatalf("workflow %s is %v, want completed", id, desc.Status)
-	}
+	return false
 }
 
 // assertUpright reads the photo's PDF from the accepted copy and checks that its one page
@@ -492,8 +528,9 @@ func accept(t *testing.T, pool *pgxpool.Pool, documentID uuid.UUID) {
 }
 
 // noSteps stands in for the steps after the checks, which this test doesn't cover: the claim
-// has no accepted file to read, so the workflow ends once every check has finished. The
-// pipeline's own acceptance test is in pipeline_stack_test.go.
+// has no accepted file to read, so once every check has finished the workflow passes through
+// every step and waits for a reviewer's decision (waitForReview). The pipeline's own acceptance
+// test is in pipeline_stack_test.go, and the review's in review_stack_test.go.
 type noSteps struct{}
 
 func (noSteps) BeginValidation(context.Context, uuid.UUID) error { return nil }
@@ -524,6 +561,16 @@ func (noSteps) CheckPacket(context.Context, uuid.UUID) (pipeline.PacketSummary, 
 
 func (noSteps) ClassifyLines(context.Context, uuid.UUID) error { return nil }
 
-func (noSteps) AdjudicateClaim(context.Context, uuid.UUID) (pipeline.AdjudicationSummary, error) {
+func (noSteps) AdjudicateClaim(context.Context, uuid.UUID, bool) (pipeline.AdjudicationSummary, error) {
 	return pipeline.AdjudicationSummary{}, nil
+}
+
+func (noSteps) DecisionOutcome(context.Context, uuid.UUID, uuid.UUID) (string, error) { return "", nil }
+
+func (noSteps) RecomputeClaim(context.Context, uuid.UUID, uuid.UUID) (pipeline.AdjudicationSummary, error) {
+	return pipeline.AdjudicationSummary{}, nil
+}
+
+func (noSteps) FinalizeClaim(context.Context, uuid.UUID, uuid.UUID) (pipeline.FinalizeSummary, error) {
+	return pipeline.FinalizeSummary{}, nil
 }

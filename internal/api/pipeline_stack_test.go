@@ -262,11 +262,8 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	claimID := res.ClaimID
 	s.deliver(t, claimID) // the submitted signal, queued as the upload ended
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	if err := s.temporal.GetWorkflow(ctx, "claim-"+claimID.String(), "").Get(ctx, nil); err != nil {
-		t.Fatalf("the claim's workflow: %v", err)
-	}
+	waitForReview(t, s.temporal, claimID, 3*time.Minute)
+	ctx := context.Background()
 
 	// The claim is in review, with one audit event for each status it passed through.
 	var status string

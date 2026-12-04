@@ -29,6 +29,10 @@ type Claims interface {
 	ReviewOf(ctx context.Context, claimID uuid.UUID) (claims.Review, error)
 	// StatusEvents is every status the claim has had, oldest first, from its audit chain.
 	StatusEvents(ctx context.Context, claimID uuid.UUID) ([]claims.StatusEvent, error)
+	// ListReviewTasks, LeaseTask and Decide are the review queue (ADR 0024).
+	ListReviewTasks(ctx context.Context, f claims.TaskFilter) ([]claims.ReviewTask, string, error)
+	LeaseTask(ctx context.Context, taskID uuid.UUID, reviewer string) (claims.ReviewTask, error)
+	Decide(ctx context.Context, d claims.DecisionInput) (claims.ReviewTask, error)
 }
 
 // Documents is what the handlers need for uploads: documents.Service.
@@ -401,19 +405,4 @@ func (s *Server) rateLimited(ctx context.Context, subject string) (apigen.TooMan
 			"Too many requests. Retry after the number of seconds in Retry-After."),
 		Headers: apigen.TooManyRequestsResponseHeaders{RetryAfter: &seconds},
 	}, false
-}
-
-// ListReviewTasks is not built yet.
-func (s *Server) ListReviewTasks(context.Context, apigen.ListReviewTasksRequestObject) (apigen.ListReviewTasksResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-// ClaimReviewTask is not built yet.
-func (s *Server) ClaimReviewTask(context.Context, apigen.ClaimReviewTaskRequestObject) (apigen.ClaimReviewTaskResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-// DecideReviewTask is not built yet.
-func (s *Server) DecideReviewTask(context.Context, apigen.DecideReviewTaskRequestObject) (apigen.DecideReviewTaskResponseObject, error) {
-	return nil, ErrNotImplemented
 }

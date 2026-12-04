@@ -57,6 +57,10 @@ const (
 	// ReasonOutsidePolicyPeriod: no policy year of the member covers the
 	// admission, so there is no rule pack to run (ADR 0022, amended 2 December).
 	ReasonOutsidePolicyPeriod = "outside_policy_period"
+	// ReasonBalanceChanged: finalize reran the engine against the policy year's current
+	// balance and its payable or ledger effects differ from the approved version's, so a
+	// person approves the new version (ADR 0022, amended 4 December; ADR 0024).
+	ReasonBalanceChanged = "balance_changed"
 )
 
 // Reasons lists every reason code, sorted: the closed set ADR 0022 fixes.
@@ -68,7 +72,7 @@ func Reasons() []string {
 		ReasonLookupDisagreement, ReasonLowConfidence, ReasonLineFlagged, ReasonConditionJudgment,
 		ReasonInstructionText, ReasonClassificationInvalid,
 		ReasonIncompletePacket, ReasonClaimedAmountMismatch,
-		ReasonNotComputable, ReasonHighValue, ReasonStepLimit, ReasonOutsidePolicyPeriod,
+		ReasonNotComputable, ReasonHighValue, ReasonStepLimit, ReasonOutsidePolicyPeriod, ReasonBalanceChanged,
 	}
 	for _, f := range rules.FlagCodes() {
 		out = append(out, string(f))

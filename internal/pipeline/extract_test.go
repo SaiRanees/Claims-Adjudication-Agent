@@ -306,7 +306,7 @@ func TestAClaimTheEngineCannotRunIsRoutedNotFailed(t *testing.T) {
 	if _, err := p.NormalizeClaim(ctx, c.id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.AdjudicateClaim(ctx, c.id); !errors.Is(err, claims.ErrNoClassification) {
+	if _, err := p.AdjudicateClaim(ctx, c.id, false); !errors.Is(err, claims.ErrNoClassification) {
 		t.Fatalf("adjudicated with no classification: %v", err)
 	}
 	model := &fakeModel{answer: noLines}
@@ -326,7 +326,7 @@ func TestAClaimTheEngineCannotRunIsRoutedNotFailed(t *testing.T) {
 
 	var first pipeline.AdjudicationSummary
 	for run := range 2 {
-		s, err := p.AdjudicateClaim(ctx, c.id)
+		s, err := p.AdjudicateClaim(ctx, c.id, false)
 		if err != nil {
 			t.Fatalf("run %d: %v", run, err)
 		}
@@ -384,7 +384,7 @@ func TestAClaimOutsideEveryPolicyYearIsRoutedNotFailed(t *testing.T) {
 		if err := x.ClassifyLines(ctx, c.id); err != nil {
 			t.Fatalf("run %d: classifying: %v", run, err)
 		}
-		s, err := p.AdjudicateClaim(ctx, c.id)
+		s, err := p.AdjudicateClaim(ctx, c.id, false)
 		if err != nil {
 			t.Fatalf("run %d: adjudicating: %v", run, err)
 		}

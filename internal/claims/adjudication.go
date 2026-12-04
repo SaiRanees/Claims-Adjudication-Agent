@@ -315,20 +315,34 @@ type AdjustmentRow struct {
 }
 
 // Routed is a claim's adjudication, or none when the engine couldn't run, and
-// the reasons it is routed with (ADR 0022).
+// the reasons it is routed with (ADR 0022). AwaitsDecision says whether the
+// claim's workflow waits for a decision on the task it opens (ADR 0024); it is
+// written once, with the task.
 type Routed struct {
-	Adjudication *AdjudicationRow
-	Reasons      []string
+	Adjudication   *AdjudicationRow
+	Reasons        []string
+	AwaitsDecision bool
 }
 
-// ReviewTask is a stored review task.
+// ReviewTask is a stored review task. Status is as stored: a leased task whose
+// lease has run out is still leased here, and TaskView shows it as open.
 type ReviewTask struct {
 	ID             uuid.UUID
 	ClaimID        uuid.UUID
 	AdjudicationID *uuid.UUID
-	Reasons        []string
-	Status         string
-	CreatedAt      time.Time
+	// AdjudicationVersion is the version AdjudicationID names.
+	AdjudicationVersion *int32
+	Reasons             []string
+	Status              string
+	Assignee            *string
+	LeaseExpiresAt      *time.Time
+	Outcome             *string
+	DecidedAt           *time.Time
+	AwaitsDecision      bool
+	// DecisionID is the decision whose recompute or finalize opened the task;
+	// nil for a claim's first task.
+	DecisionID *uuid.UUID
+	CreatedAt  time.Time
 }
 
 // SaveAdjudication writes the claim's adjudication (version 1, when the engine
@@ -348,7 +362,7 @@ func (s *Store) SaveAdjudication(ctx context.Context, claimID uuid.UUID, r Route
 	if err != nil {
 		return ReviewTask{}, false, err
 	}
-	existing, err := scanTask(tx.QueryRow(ctx, taskSelect+` WHERE claim_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, claimID))
+	existing, err := scanTask(tx.QueryRow(ctx, taskSelect+` WHERE t.claim_id = $1 ORDER BY t.created_at DESC, t.id DESC LIMIT 1`, claimID))
 	switch {
 	case err == nil:
 		return existing, false, nil
@@ -366,7 +380,7 @@ func (s *Store) SaveAdjudication(ctx context.Context, claimID uuid.UUID, r Route
 
 	var adjID *uuid.UUID
 	if a := r.Adjudication; a != nil {
-		id, err := insertAdjudication(ctx, tx, claimID, *a, reasons)
+		id, err := insertAdjudication(ctx, tx, claimID, 1, *a, reasons)
 		if err != nil {
 			return ReviewTask{}, false, err
 		}
@@ -376,21 +390,8 @@ func (s *Store) SaveAdjudication(ctx context.Context, claimID uuid.UUID, r Route
 			return ReviewTask{}, false, err
 		}
 	}
-	taskID, err := uuid.NewV7()
+	task, err := openTask(ctx, tx, claimID, adjID, reasons, r.AwaitsDecision, nil, at)
 	if err != nil {
-		return ReviewTask{}, false, fmt.Errorf("making a task ID: %w", err)
-	}
-	task, err := scanTask(tx.QueryRow(ctx, `
-		INSERT INTO review_tasks (id, claim_id, adjudication_id, reason_codes) VALUES ($1, $2, $3, $4)
-		RETURNING `+taskColumns, taskID, claimID, adjID, reasons))
-	if err != nil {
-		return ReviewTask{}, false, fmt.Errorf("opening claim %s's review task: %w", claimID, err)
-	}
-	details := audit.Details{"task_id": taskID.String(), "reason_codes": strings.Join(reasons, ","), "reason_count": len(reasons)}
-	if adjID != nil {
-		details["adjudication_id"] = adjID.String()
-	}
-	if _, err := audit.Append(ctx, tx, audit.Entry{ClaimID: claimID, At: at, Actor: WorkflowActor, Action: audit.ActionReviewTaskOpened, Details: details}); err != nil {
 		return ReviewTask{}, false, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE claims SET status = $2 WHERE id = $1 AND version = $3`, claimID, string(StatusInReview), c.Version); err != nil {
@@ -406,7 +407,37 @@ func (s *Store) SaveAdjudication(ctx context.Context, claimID uuid.UUID, r Route
 	return task, true, nil
 }
 
-func insertAdjudication(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, a AdjudicationRow, reasons []string) (uuid.UUID, error) {
+// openTask inserts the claim's next review task, with review_task.opened, and returns it.
+// decisionID is the decision whose recompute or finalize opened it, or nil.
+func openTask(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, adjID *uuid.UUID, reasons []string, awaits bool,
+	decisionID *uuid.UUID, at time.Time) (ReviewTask, error) {
+	taskID, err := uuid.NewV7()
+	if err != nil {
+		return ReviewTask{}, fmt.Errorf("making a task ID: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO review_tasks (id, claim_id, adjudication_id, reason_codes, awaits_decision, decision_id)
+		VALUES ($1, $2, $3, $4, $5, $6)`, taskID, claimID, adjID, reasons, awaits, decisionID); err != nil {
+		return ReviewTask{}, fmt.Errorf("opening claim %s's review task: %w", claimID, err)
+	}
+	task, err := scanTask(tx.QueryRow(ctx, taskSelect+` WHERE t.id = $1`, taskID))
+	if err != nil {
+		return ReviewTask{}, fmt.Errorf("reading claim %s's new review task: %w", claimID, err)
+	}
+	details := audit.Details{"task_id": taskID.String(), "reason_codes": strings.Join(reasons, ","), "reason_count": len(reasons)}
+	if adjID != nil {
+		details["adjudication_id"] = adjID.String()
+	}
+	if decisionID != nil {
+		details["decision_id"] = decisionID.String()
+	}
+	if _, err := audit.Append(ctx, tx, audit.Entry{ClaimID: claimID, At: at, Actor: WorkflowActor, Action: audit.ActionReviewTaskOpened, Details: details}); err != nil {
+		return ReviewTask{}, err
+	}
+	return task, nil
+}
+
+func insertAdjudication(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, version int32, a AdjudicationRow, reasons []string) (uuid.UUID, error) {
 	ids, err := lineIDs(ctx, tx, claimID)
 	if err != nil {
 		return uuid.Nil, err
@@ -421,9 +452,9 @@ func insertAdjudication(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, a Adj
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO adjudications (id, claim_id, version, rule_pack, engine_version, line_classification_id,
 		                           claimed_paise, billed_paise, payable_paise, flags, reason_codes)
-		VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		VALUES ($1, $2, $11, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		id, claimID, a.RulePack, a.EngineVersion, a.ClassificationID, a.ClaimedPaise, a.BilledPaise, a.PayablePaise,
-		a.Flags, reasons); err != nil {
+		a.Flags, reasons, version); err != nil {
 		return uuid.Nil, fmt.Errorf("saving claim %s's adjudication: %w", claimID, err)
 	}
 	for _, l := range a.Lines {
@@ -468,14 +499,15 @@ func insertAdjudication(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, a Adj
 	return id, nil
 }
 
-const (
-	taskColumns = `id, claim_id, adjudication_id, reason_codes, status, created_at`
-	taskSelect  = `SELECT ` + taskColumns + ` FROM review_tasks`
-)
+// taskSelect reads tasks as t, with their adjudication's version; a caller adds the WHERE.
+const taskSelect = `SELECT t.id, t.claim_id, t.adjudication_id, a.version, t.reason_codes, t.status, t.assignee,
+	t.lease_expires_at, t.outcome, t.decided_at, t.awaits_decision, t.decision_id, t.created_at
+	FROM review_tasks t LEFT JOIN adjudications a ON a.id = t.adjudication_id`
 
 func scanTask(row pgx.Row) (ReviewTask, error) {
 	var t ReviewTask
-	err := row.Scan(&t.ID, &t.ClaimID, &t.AdjudicationID, &t.Reasons, &t.Status, &t.CreatedAt)
+	err := row.Scan(&t.ID, &t.ClaimID, &t.AdjudicationID, &t.AdjudicationVersion, &t.Reasons, &t.Status, &t.Assignee,
+		&t.LeaseExpiresAt, &t.Outcome, &t.DecidedAt, &t.AwaitsDecision, &t.DecisionID, &t.CreatedAt)
 	return t, err
 }
 
@@ -586,7 +618,7 @@ type Review struct {
 // ReviewOf reads the claim's latest review task and adjudication totals.
 func (s *Store) ReviewOf(ctx context.Context, claimID uuid.UUID) (Review, error) {
 	var r Review
-	task, err := scanTask(s.db.QueryRow(ctx, taskSelect+` WHERE claim_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, claimID))
+	task, err := scanTask(s.db.QueryRow(ctx, taskSelect+` WHERE t.claim_id = $1 ORDER BY t.created_at DESC, t.id DESC LIMIT 1`, claimID))
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 	case err != nil:
@@ -611,28 +643,69 @@ func (s *Store) ReviewOf(ctx context.Context, claimID uuid.UUID) (Review, error)
 }
 
 // Cover reads the claim's policy period and the member's cover from the policy
-// tables: the year that contains the admission, one tranche of its sum insured
-// continuous since the member's covered_since, its cumulative bonus, and no
-// earlier use this year (the demo's ledger isn't built yet). The period names
-// the wording, through which the rule pack is chosen.
+// tables and the ledger (ADR 0024): the year that contains the admission, one
+// tranche of its sum insured continuous since the member's covered_since, its
+// cumulative bonus, and the year's earlier use as the sum of its ledger entries.
+// The period names the wording, through which the rule pack is chosen.
 func (s *Store) Cover(ctx context.Context, claimID uuid.UUID) (rules.PolicyPeriod, rules.Cover, error) {
+	y, err := readYear(ctx, s.db, claimID)
+	if err != nil {
+		return rules.PolicyPeriod{}, rules.Cover{}, err
+	}
+	return y.period, y.cover, nil
+}
+
+// year is a claim's policy year, its keys and its cover with the ledger summed.
+type year struct {
+	policyID, periodID, memberID uuid.UUID
+	period                       rules.PolicyPeriod
+	cover                        rules.Cover
+}
+
+// querier is what readYear needs: a pool or a transaction.
+type querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// readYear reads the claim's policy year and sums its ledger entries: every paid entry of
+// the year, and the member's sub-limit entries in it. Finalize calls it in its own
+// transaction after the year's lock, so it sees every entry committed before it.
+func readYear(ctx context.Context, q querier, claimID uuid.UUID) (year, error) {
+	var y year
 	var uin string
 	var start, end, since time.Time
-	var sumInsured, bonus int64
-	err := s.db.QueryRow(ctx, `
-		SELECT p.wording_uin, pp.starts_on, pp.ends_on, pp.sum_insured_paise, pp.cumulative_bonus_paise, m.covered_since
+	var sumInsured, bonus, paid, left, right, modern int64
+	err := q.QueryRow(ctx, `
+		SELECT p.id, pp.id, m.id, p.wording_uin, pp.starts_on, pp.ends_on, pp.sum_insured_paise,
+		       pp.cumulative_bonus_paise, m.covered_since,
+		       coalesce((SELECT sum(amount_paise) FROM ledger_entries l
+		                 WHERE l.policy_period_id = pp.id AND l.kind = 'paid'), 0),
+		       coalesce((SELECT sum(amount_paise) FROM ledger_entries l
+		                 WHERE l.policy_period_id = pp.id AND l.member_id = m.id AND l.kind = 'cataract_left'), 0),
+		       coalesce((SELECT sum(amount_paise) FROM ledger_entries l
+		                 WHERE l.policy_period_id = pp.id AND l.member_id = m.id AND l.kind = 'cataract_right'), 0),
+		       coalesce((SELECT sum(amount_paise) FROM ledger_entries l
+		                 WHERE l.policy_period_id = pp.id AND l.member_id = m.id AND l.kind = 'modern_treatment'), 0)
 		FROM claims c
 		JOIN members m ON m.id = c.member_id
 		JOIN policies p ON p.id = m.policy_id
 		JOIN policy_periods pp ON pp.policy_id = p.id AND c.admitted_on BETWEEN pp.starts_on AND pp.ends_on
-		WHERE c.id = $1`, claimID).Scan(&uin, &start, &end, &sumInsured, &bonus, &since)
+		WHERE c.id = $1`, claimID).Scan(&y.policyID, &y.periodID, &y.memberID, &uin, &start, &end, &sumInsured, &bonus,
+		&since, &paid, &left, &right, &modern)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return rules.PolicyPeriod{}, rules.Cover{}, fmt.Errorf("%w: claim %s", ErrNoCover, claimID)
+		return year{}, fmt.Errorf("%w: claim %s", ErrNoCover, claimID)
 	}
 	if err != nil {
-		return rules.PolicyPeriod{}, rules.Cover{}, fmt.Errorf("reading claim %s's cover: %w", claimID, err)
+		return year{}, fmt.Errorf("reading claim %s's cover: %w", claimID, err)
 	}
-	return CoverOf(uin, start, end, sumInsured, bonus, since)
+	y.period, y.cover, err = CoverOf(uin, start, end, sumInsured, bonus, since)
+	if err != nil {
+		return year{}, err
+	}
+	y.cover.PaidThisYear = money.Paise(paid)
+	y.cover.CataractUsed = rules.EyeAmounts{Left: money.Paise(left), Right: money.Paise(right)}
+	y.cover.ModernTreatmentUsed = money.Paise(modern)
+	return y, nil
 }
 
 // CoverOf makes the period and the cover from the policy tables' values.

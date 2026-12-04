@@ -102,11 +102,8 @@ func TestTheLoopTakesAPacketToReview(t *testing.T) {
 	}
 
 	claimID := submitThroughAPI(t, s, spec, packet)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	if err := s.temporal.GetWorkflow(ctx, "claim-"+claimID.String(), "").Get(ctx, nil); err != nil {
-		t.Fatalf("the claim's workflow: %v", err)
-	}
+	waitForReview(t, s.temporal, claimID, 3*time.Minute)
+	ctx := context.Background()
 	var status string
 	if err := s.pool.QueryRow(ctx, `SELECT status FROM claims WHERE id = $1`, claimID).Scan(&status); err != nil {
 		t.Fatal(err)
@@ -235,6 +232,13 @@ func seededPacket(t *testing.T, s *stack) (datagen.Spec, datagen.Packet) {
 // delivering the claim's outbox as the relay would while the upload runs, and returns the claim.
 func submitThroughAPI(t *testing.T, s *stack, spec datagen.Spec, packet datagen.Packet) uuid.UUID {
 	t.Helper()
+	return submitThroughAPIFor(t, s, spec, packet, uuid.Nil)
+}
+
+// submitThroughAPIFor is submitThroughAPI for the given member, or the scenario's seeded one when
+// member is uuid.Nil.
+func submitThroughAPIFor(t *testing.T, s *stack, spec datagen.Spec, packet datagen.Packet, member uuid.UUID) uuid.UUID {
+	t.Helper()
 	srv := httptest.NewServer(s.h)
 	t.Cleanup(srv.Close)
 	tok := s.token(t, platform.RoleSubmitter, "test-"+uuid.NewString())
@@ -271,6 +275,7 @@ func submitThroughAPI(t *testing.T, s *stack, spec datagen.Spec, packet datagen.
 	var once sync.Once
 	up := &datagen.Uploader{
 		BaseURL: srv.URL, Token: tok, HTTP: srv.Client(), PollEvery: 100 * time.Millisecond, CheckTimeout: 3 * time.Minute,
+		Member:   member,
 		Progress: func(e datagen.UploadEvent) { once.Do(func() { deliverIn <- e.ClaimID }) },
 	}
 	res, err := up.Upload(context.Background(), spec, packet)
@@ -366,11 +371,7 @@ func TestALoopAtItsTurnLimitRoutesWithStepLimit(t *testing.T) {
 	})
 	spec, packet := seededPacket(t, s)
 	claimID := submitThroughAPI(t, s, spec, packet)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	if err := s.temporal.GetWorkflow(ctx, "claim-"+claimID.String(), "").Get(ctx, nil); err != nil {
-		t.Fatalf("the claim's workflow: %v", err)
-	}
+	waitForReview(t, s.temporal, claimID, 3*time.Minute)
 	if got := queryStrings(t, s, `SELECT status FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[in_review]" {
 		t.Errorf("the claim is %v, want in_review", got)
 	}

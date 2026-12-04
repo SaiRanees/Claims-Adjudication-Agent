@@ -16,6 +16,7 @@ APP_URL=${APP_URL:-postgresql:///claims?user=claims_app}
 # From db/seed/dev.sql.
 SEED_POLICY=01930000-0000-7000-8000-000000000001
 SEED_MEMBER=01930000-0000-7000-8000-000000000201
+SEED_PERIOD=01930000-0000-7000-8000-000000000101
 # Created and rolled back by the checks.
 CLAIM=ffffffff-0000-7000-8000-000000000001
 CLAIM2=ffffffff-0000-7000-8000-000000000002
@@ -36,6 +37,8 @@ TASK1=ffffffff-0000-7000-8000-0000000000b4
 TASK2=ffffffff-0000-7000-8000-0000000000b5
 RUN1=ffffffff-0000-7000-8000-0000000000b6
 RUN2=ffffffff-0000-7000-8000-0000000000b7
+DEC1=ffffffff-0000-7000-8000-0000000000b8
+DEC2=ffffffff-0000-7000-8000-0000000000b9
 
 # claims_app's privileges, one table per line, sorted by name. The letters are Postgres ACL
 # letters: r SELECT, a INSERT, w UPDATE, d DELETE, D TRUNCATE, x REFERENCES, t TRIGGER.
@@ -54,6 +57,8 @@ documents=ra+w(checked_at,page_count,pdf_sha256,rejection_reason,status,uploaded
 extractions=ra
 hospitals=r
 idempotency_keys=rad
+input_changes=ra
+ledger_entries=ra
 line_classifications=ra
 line_items=ra
 members=r
@@ -61,7 +66,8 @@ model_calls=ra+w(attempts,cache_read_tokens,cache_write_tokens,cost_usd_micros,e
 outbox=rad+w(attempts,last_error,next_attempt_at,published_at)
 policies=r
 policy_periods=r
-review_tasks=ra
+review_decisions=ra
+review_tasks=ra+w(assignee,decided_at,lease_expires_at,outcome,status)
 schema_migrations='
 
 failures=0
@@ -225,6 +231,31 @@ adjudicated() {
 	printf "%s; %s; %s; %s; %s; %s; %s; %s; %s" "$(new_claim)" "$(accepted "$DOC1" file-a 2)" "$(pages "$DOC1" 2)" \
 		"$(claim_draft)" "$(line_item "$LINE1" B1-L001 "$DOC1" 1)" "$(line_item "$LINE2" B1-L002 "$DOC1" 2)" \
 		"$(model_call "$MODEL1" "$CLAIM")" "$(classification "$CLS1" "$MODEL1" req-1)" "$(adjudication "$ADJ1" 1)"
+}
+
+# The review decision's rows (migration 000006).
+decision() { # decision ID TASK_ID OUTCOME ADJUDICATION_LITERAL [CLAIM_ID]
+	printf "INSERT INTO review_decisions (id, claim_id, task_id, adjudication_id, reviewer, outcome,
+		reason_codes, claim_version)
+		VALUES ('%s', '%s', '%s', %s, 'reviewer-1', '%s', '{verified}', 1)" "$1" "${5:-$CLAIM}" "$2" "$4" "$3"
+}
+
+input_change() { # input_change DECISION_ID SEQ LINE_LITERAL FIELD VALUE
+	printf "INSERT INTO input_changes (decision_id, claim_id, seq, line_item_id, field, model_value, value)
+		VALUES ('%s', '%s', %s, %s, '%s', NULL, '%s')" "$1" "$CLAIM" "$2" "$3" "$4" "$5"
+}
+
+# The ledger's rows (migration 000007).
+ledger_entry() { # ledger_entry SOURCE CLAIM_LITERAL ADJUDICATION_LITERAL KIND AMOUNT_PAISE [MEMBER_ID]
+	printf "INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, claim_id,
+		adjudication_id, kind, amount_paise)
+		VALUES (gen_random_uuid(), '%s', '%s', '%s', '%s', %s, %s, '%s', %s)" \
+		"$SEED_POLICY" "$SEED_PERIOD" "${6:-$SEED_MEMBER}" "$1" "$2" "$3" "$4" "$5"
+}
+
+# reviewed: $CLAIM adjudicated, with its task on version 1.
+reviewed() {
+	printf "%s; %s" "$(adjudicated)" "$(review_task "$TASK1" open "'$ADJ1'")"
 }
 
 # The agent loop's rows (migration 000005).
@@ -524,7 +555,68 @@ must_pass "a loop classification names its run" "$APP_URL" "$(looped); $(loop_cl
 must_fail "a loop classification can't name no run" "$APP_URL" 23514 	"$(looped); $(loop_classification "$CLS1" "$MODEL1" NULL)"
 must_fail "a single call's classification names no run" "$APP_URL" 23514 	"$(looped); $(loop_classification "$CLS1" "$MODEL1" "'$RUN1'" single)"
 must_fail "a classification can't name another claim's run" "$APP_URL" 23503 	"$(looped); $(other_claim); $(agent_run "$RUN2" "$CLAIM2"); $(loop_classification "$CLS1" "$MODEL1" "'$RUN2'")"
-for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages; do
+must_pass "a reviewer leases a task" "$APP_URL" \
+	"$(reviewed); UPDATE review_tasks SET status = 'leased', assignee = 'reviewer-1',
+	 lease_expires_at = now() + interval '30 minutes' WHERE id = '$TASK1'"
+must_pass "a decided task has its outcome and time" "$APP_URL" \
+	"$(reviewed); UPDATE review_tasks SET status = 'decided', outcome = 'approve', decided_at = now() WHERE id = '$TASK1'"
+for c in id claim_id adjudication_id reason_codes created_at awaits_decision decision_id; do
+	must_fail "claims_app cannot change a task's $c" "$APP_URL" 42501 "UPDATE review_tasks SET $c = $c"
+done
+must_pass "a decision is stored with its changes" "$APP_URL" \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" override "'$ADJ1'");
+	 $(input_change "$DEC1" 1 "'$LINE1'" category diagnostics); $(input_change "$DEC1" 2 NULL accident true)"
+must_fail "a task has one decision" "$APP_URL" 23505 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" correct "'$ADJ1'"); $(decision "$DEC2" "$TASK1" correct "'$ADJ1'")"
+must_fail "only an adjudication can be approved" "$APP_URL" 23514 \
+	"$(new_claim); $(review_task "$TASK1"); $(decision "$DEC1" "$TASK1" approve NULL)"
+must_fail "a decision can't name another claim's task" "$APP_URL" 23503 \
+	"$(reviewed); $(other_claim); $(decision "$DEC1" "$TASK1" correct NULL "$CLAIM2")"
+must_fail "a decision's outcome is approve, correct or override" "$APP_URL" 23514 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" deny "'$ADJ1'")"
+must_fail "a change's field is from the closed list" "$APP_URL" 23514 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" correct "'$ADJ1'"); $(input_change "$DEC1" 1 "'$LINE1'" payablePaise 0)"
+must_fail "a line input names its line" "$APP_URL" 23514 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" correct "'$ADJ1'"); $(input_change "$DEC1" 1 NULL amountPaise 100)"
+must_fail "a claim-level input names no line" "$APP_URL" 23514 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" override "'$ADJ1'"); $(input_change "$DEC1" 1 "'$LINE1'" preExisting true)"
+must_fail "a change can't name another claim's line" "$APP_URL" 23503 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" correct "'$ADJ1'"); $(other_claim);
+	 INSERT INTO input_changes (decision_id, claim_id, seq, line_item_id, field, value)
+	 VALUES ('$DEC1', '$CLAIM2', 1, '$LINE1', 'amountPaise', '100')"
+must_pass "a recompute's task names the decision that opened it" "$APP_URL" \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" correct "'$ADJ1'");
+	 UPDATE review_tasks SET status = 'decided', outcome = 'correct', decided_at = now() WHERE id = '$TASK1';
+	 $(adjudication "$ADJ2" 2);
+	 INSERT INTO review_tasks (id, claim_id, adjudication_id, awaits_decision, decision_id)
+	 VALUES ('$TASK2', '$CLAIM', '$ADJ2', true, '$DEC1')"
+must_fail "a decision opens one task" "$APP_URL" 23505 \
+	"$(reviewed); $(decision "$DEC1" "$TASK1" correct "'$ADJ1'");
+	 UPDATE review_tasks SET status = 'decided', outcome = 'correct', decided_at = now() WHERE id = '$TASK1';
+	 INSERT INTO review_tasks (id, claim_id, decision_id) VALUES ('$TASK2', '$CLAIM', '$DEC1');
+	 UPDATE review_tasks SET status = 'decided', outcome = 'correct', decided_at = now() WHERE id = '$TASK2';
+	 INSERT INTO review_tasks (id, claim_id, decision_id) VALUES (gen_random_uuid(), '$CLAIM', '$DEC1')"
+must_pass "a finalized claim writes its entries" "$APP_URL" \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 150000);
+	 $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" cataract_left 40000)"
+must_pass "an opening entry names no claim" "$APP_URL" "$(ledger_entry opening NULL NULL paid 40000000)"
+must_fail "a finalized claim writes each kind once" "$APP_URL" 23505 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 150000);
+	 $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 150000)"
+must_fail "a ledger entry is above zero" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 0)"
+must_fail "a ledger entry's kind is from the closed list" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" bonus 100)"
+must_fail "a finalize entry names its claim and version" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" NULL paid 100)"
+must_fail "an opening entry names no claim" "$APP_URL" 23514 \
+	"$(adjudicated); $(ledger_entry opening "'$CLAIM'" "'$ADJ1'" paid 100)"
+must_fail "an entry's claim is its member's" "$APP_URL" 23503 \
+	"$(adjudicated); $(ledger_entry finalize "'$CLAIM'" "'$ADJ1'" paid 100 ffffffff-0000-7000-8000-0000000000ff)"
+must_fail "an entry's year is its policy's" "$APP_URL" 23503 \
+	"INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, kind, amount_paise)
+	 VALUES (gen_random_uuid(), '$SEED_POLICY', '$CLAIM', '$SEED_MEMBER', 'opening', 'paid', 100)"
+for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages review_decisions input_changes ledger_entries; do
 	must_fail "claims_app cannot UPDATE $t" "$APP_URL" 42501 "UPDATE $t SET created_at = created_at"
 	must_fail "claims_app cannot DELETE from $t" "$APP_URL" 42501 "DELETE FROM $t"
 done

@@ -20,11 +20,12 @@
 --   * A hospital's differential billing is the spec's answer. A hospital that isn't registered is
 --     unknown to the engine (ADR 0019).
 --
--- The policy tables hold one continuous-cover date per member and a cumulative bonus, and no use
--- by earlier claims. A scenario with another cover is skipped until the ledger arrives.
+-- The policy tables hold one continuous-cover date per member and a cumulative bonus, so a scenario
+-- with two tranches is skipped. Earlier use this year, of the sum insured or a sub-limit, is an
+-- opening ledger entry (ADR 0024): it names the policy year and the member, and no claim. Its ID is
+-- keyed by the scenario's ID and the entry's kind.
 --
--- Seeded: 56 scenarios and 56 hospitals. Skipped: 1.
---   golden-07-cover-exceeded: earlier claims used 40000000 paise this year, and the tables hold no use until the ledger arrives
+-- Seeded: 57 scenarios and 57 hospitals. Skipped: 0.
 
 BEGIN;
 
@@ -32,6 +33,7 @@ INSERT INTO policies (id, insurer_code, policy_number, product_code, wording_uin
                       cover_type, first_inception_date)
 VALUES
   ('01930000-0000-77af-9536-f6dcbc4d4d22', 'GODIGIT', 'SYN-ASG-2025-000102', 'arogya-sanjeevani', 'GODHLIP24179V022324', 'individual', DATE '2023-04-01'), -- golden-02-room-cap-two-percent-binds
+  ('01930000-0000-7861-ae02-232117006d87', 'GODIGIT', 'SYN-ASG-2025-000107', 'arogya-sanjeevani', 'GODHLIP24179V022324', 'individual', DATE '2023-04-01'), -- golden-07-cover-exceeded
   ('01930000-0000-7d7a-b801-566964a913be', 'GODIGIT', 'SYN-ASG-2025-000110', 'arogya-sanjeevani', 'GODHLIP24179V022324', 'individual', DATE '2023-04-01'), -- golden-10-co-payment-rounds-once
   ('01930000-0000-7adc-90f2-84a53a912b0e', 'GODIGIT', 'SYN-ASG-2025-000111', 'arogya-sanjeevani', 'GODHLIP24179V022324', 'individual', DATE '2023-04-01'), -- golden-11-room-just-under-cap
   ('01930000-0000-7e61-9a9f-30e670f0a724', 'GODIGIT', 'SYN-ASG-2025-000112', 'arogya-sanjeevani', 'GODHLIP24179V022324', 'individual', DATE '2023-04-01'), -- golden-12-lump-sum-room-line
@@ -92,6 +94,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO policy_periods (id, policy_id, starts_on, ends_on, sum_insured_paise, cumulative_bonus_paise)
 VALUES
   ('01930000-0000-7b16-b275-ead27ab992c3', '01930000-0000-77af-9536-f6dcbc4d4d22', DATE '2025-04-01', DATE '2026-03-31', 10000000, 0), -- golden-02-room-cap-two-percent-binds
+  ('01930000-0000-73f4-bc74-5f82f51eddc4', '01930000-0000-7861-ae02-232117006d87', DATE '2025-04-01', DATE '2026-03-31', 50000000, 0), -- golden-07-cover-exceeded
   ('01930000-0000-7573-8e83-e5678b2f4ab4', '01930000-0000-7d7a-b801-566964a913be', DATE '2025-04-01', DATE '2026-03-31', 50000000, 0), -- golden-10-co-payment-rounds-once
   ('01930000-0000-79c6-b0a7-74dfa89201c9', '01930000-0000-7adc-90f2-84a53a912b0e', DATE '2025-04-01', DATE '2026-03-31', 50000000, 0), -- golden-11-room-just-under-cap
   ('01930000-0000-7b5b-a6aa-30d45b188f17', '01930000-0000-7e61-9a9f-30e670f0a724', DATE '2025-04-01', DATE '2026-03-31', 50000000, 0), -- golden-12-lump-sum-room-line
@@ -152,6 +155,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO members (id, policy_id, member_code, full_name, date_of_birth, relationship, covered_since)
 VALUES
   ('01930000-0000-7481-b304-400babe31ed0', '01930000-0000-77af-9536-f6dcbc4d4d22', 'SYNM000502', 'Arjun Mehrotra', DATE '1990-09-01', 'self', DATE '2023-04-01'), -- golden-02-room-cap-two-percent-binds (date of birth derived from the age)
+  ('01930000-0000-7489-8fdd-a6b25e25872d', '01930000-0000-7861-ae02-232117006d87', 'SYNM000507', 'Nisha Varkey', DATE '1956-01-12', 'self', DATE '2023-04-01'), -- golden-07-cover-exceeded (date of birth derived from the age)
   ('01930000-0000-783a-aa6a-37e8c5853f5f', '01930000-0000-7d7a-b801-566964a913be', 'SYNM000510', 'Harish Nambiar', DATE '1983-03-02', 'self', DATE '2023-04-01'), -- golden-10-co-payment-rounds-once (date of birth derived from the age)
   ('01930000-0000-7199-8f5d-d3590967178d', '01930000-0000-7adc-90f2-84a53a912b0e', 'SYNM000511', 'Lalitha Venugopal', DATE '1975-10-13', 'self', DATE '2023-04-01'), -- golden-11-room-just-under-cap (date of birth derived from the age)
   ('01930000-0000-75b4-b733-eebd2861afa6', '01930000-0000-7e61-9a9f-30e670f0a724', 'SYNM000512', 'Vikram Sodhi', DATE '1968-11-17', 'self', DATE '2023-04-01'), -- golden-12-lump-sum-room-line (date of birth derived from the age)
@@ -209,9 +213,15 @@ VALUES
   ('01930000-0000-78b9-a77e-51ad0ae975b8', '01930000-0000-7e6c-b908-5b5bb0f4a9bc', 'SYNM600051', 'Bhavana Nair', DATE '1957-02-07', 'self', DATE '2020-04-01') -- seeded-surgery-implant-09
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, kind, amount_paise)
+VALUES
+  ('01930000-0000-7b37-9b32-4d3fe07bd0fa', '01930000-0000-7861-ae02-232117006d87', '01930000-0000-73f4-bc74-5f82f51eddc4', '01930000-0000-7489-8fdd-a6b25e25872d', 'opening', 'paid', 40000000) -- golden-07-cover-exceeded
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO hospitals (id, registration, name, differential_billing)
 VALUES
   ('01930000-0000-7d04-8a40-d802adc4c4ab', 'SYN-HR-0002', 'Ravikund Multispeciality Hospital', 'yes'), -- golden-02-room-cap-two-percent-binds
+  ('01930000-0000-783f-b320-0a4db51c28ea', 'SYN-HR-0007', 'Tarangpur City Hospital', 'yes'), -- golden-07-cover-exceeded
   ('01930000-0000-7c8b-9194-5ea6d233303e', 'SYN-HR-0010', 'Ravikund Multispeciality Hospital', 'yes'), -- golden-10-co-payment-rounds-once
   ('01930000-0000-72ba-acf4-ac71320efa74', 'SYN-HR-0011', 'Tarangpur City Hospital', 'yes'), -- golden-11-room-just-under-cap
   ('01930000-0000-7715-89f3-41318d0889df', 'SYN-HR-0012', 'Sundervan Care Centre', 'yes'), -- golden-12-lump-sum-room-line

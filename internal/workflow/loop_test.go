@@ -71,6 +71,7 @@ func loopEnv(l *loopSteps) *testsuite.TestWorkflowEnvironment {
 	env.SetWorkerOptions(worker.Options{DeadlockDetectionTimeout: 10 * time.Second})
 	env.RegisterActivity(&workflow.Activities{Checker: &checker{}, Steps: l.trace, Agent: l})
 	env.RegisterActivity(&workflow.ModelActivities{Classifier: l.trace, Extractor: l.trace, Lines: l.trace, Loop: l})
+	reviewer(env, l.trace)
 	env.RegisterDelayedCallback(func() {
 		env.SignalWorkflow(workflow.SignalDocumentUploaded, uploaded("e-a", docA))
 		env.SignalWorkflow(workflow.SignalSubmitted, workflow.Event{EventID: "e-submitted"})

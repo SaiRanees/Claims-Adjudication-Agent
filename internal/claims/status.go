@@ -36,7 +36,7 @@ var moves = map[Status][]Status{
 	StatusExtracting:   {StatusValidating},
 	StatusAdjudicating: {StatusExtracting},
 	StatusFailed: {StatusSubmitted, StatusValidating, StatusAwaitingDocuments, StatusExtracting,
-		StatusAdjudicating},
+		StatusAdjudicating, StatusInReview},
 }
 
 // MoveStatus moves a claim to a status the workflow drives, with its audit event, under the
