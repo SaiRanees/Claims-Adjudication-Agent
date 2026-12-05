@@ -619,7 +619,7 @@ The Go driver then checks the database against the eval and the engine:
 - version 2 pays ₹1,01,860.25 (10186025 paise), the engine's on the override;
 - the claim is `decided`.
 
-These are session 5's acceptance figures. The claim made 15 model requests, every one answered from a committed cassette, and `dev web-check` passed.
+These are session 5's acceptance figures. The claim made 15 model requests, every one answered from a committed cassette. `dev web-check` passed, and so did `go run ./cmd/dev check` (vet, lint, the API lint and all 24 test packages, with the stack tests).
 
 The first runs found three things, all fixed:
 
