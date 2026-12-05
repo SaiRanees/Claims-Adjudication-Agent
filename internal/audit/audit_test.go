@@ -350,6 +350,31 @@ func TestAppendedEventsRecomputeFromTheStoredRows(t *testing.T) {
 	if !bytes.Equal(second.Hash, appended.Hash) || second.Seq != appended.Seq {
 		t.Errorf("stored event %d hash %x, Append returned %d %x", second.Seq, second.Hash, appended.Seq, appended.Hash)
 	}
+
+	// Paged, the chain is the same events in the same order.
+	var paged []audit.Record
+	for after := int32(0); ; {
+		page, err := audit.ListAfter(ctx, pool, id, after, 2)
+		if err != nil {
+			t.Fatalf("ListAfter(%d): %v", after, err)
+		}
+		if len(page) == 0 {
+			break
+		}
+		paged = append(paged, page...)
+		after = page[len(page)-1].Seq
+	}
+	if len(paged) != len(records) {
+		t.Fatalf("paged %d events, want %d", len(paged), len(records))
+	}
+	for i := range paged {
+		if paged[i].Seq != records[i].Seq || !bytes.Equal(paged[i].Hash, records[i].Hash) {
+			t.Errorf("page event %d is seq %d, want %d", i, paged[i].Seq, records[i].Seq)
+		}
+	}
+	if _, err := audit.ListAfter(ctx, pool, id, 0, 0); err == nil {
+		t.Error("ListAfter took a page of no events")
+	}
 }
 
 func TestConcurrentAppendsUnderTheClaimLockMakeOneChain(t *testing.T) {

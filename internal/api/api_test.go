@@ -18,6 +18,7 @@ import (
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/api"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/api/apigen"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/audit"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 )
@@ -78,6 +79,21 @@ type fakeClaims struct {
 	filter    claims.TaskFilter
 	leasedBy  string
 	decision  *claims.DecisionInput
+	// trail is the claim's audit chain, in order.
+	trail []audit.Record
+}
+
+func (f *fakeClaims) AuditEvents(_ context.Context, id uuid.UUID, after int32, limit int) ([]audit.Record, error) {
+	if id != f.claim.ID {
+		return nil, errors.New("audit events asked for the wrong claim")
+	}
+	var page []audit.Record
+	for _, r := range f.trail {
+		if r.Seq > after && len(page) < limit {
+			page = append(page, r)
+		}
+	}
+	return page, nil
 }
 
 func (f *fakeClaims) ListReviewTasks(_ context.Context, filter claims.TaskFilter) ([]claims.ReviewTask, string, error) {
@@ -600,7 +616,8 @@ func TestGetClaimRejectsAnIDThatIsNotAUUID(t *testing.T) {
 func TestOperationsNotBuiltYetAnswer501(t *testing.T) {
 	h, _ := newAPI(t, &fakeClaims{})
 	for _, c := range []call{
-		{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String() + "/audit", auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1")},
+		{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String() + "/events", auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1"),
+			headers: map[string]string{"Accept": "text/event-stream"}},
 	} {
 		problemOf(t, do(h, c), http.StatusNotImplemented, "not_implemented")
 	}

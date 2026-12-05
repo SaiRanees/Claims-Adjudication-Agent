@@ -75,6 +75,7 @@ func (s *Server) ListReviewTasks(ctx context.Context, req apigen.ListReviewTasks
 	if p := req.Params.Cursor; p != nil {
 		f.After = *p
 	}
+	f.ClaimID = req.Params.ClaimID
 	tasks, next, err := s.claims.ListReviewTasks(ctx, f)
 	if errors.Is(err, claims.ErrBadCursor) {
 		return apigen.ListReviewTasks400ApplicationProblemPlusJSONResponse{
@@ -212,7 +213,7 @@ func (s *Server) DecideReviewTask(ctx context.Context, req apigen.DecideReviewTa
 // taskView is a task as the contract shows it.
 func taskView(t claims.ReviewTask) apigen.ReviewTask {
 	v := apigen.ReviewTask{
-		ID: t.ID, ClaimID: t.ClaimID, AdjudicationVersion: t.AdjudicationVersion,
+		ID: t.ID, ClaimID: t.ClaimID, ClaimedPaise: t.ClaimedPaise, AdjudicationVersion: t.AdjudicationVersion,
 		Status:      apigen.ReviewTaskStatus(t.Status),
 		ReasonCodes: append(make([]apigen.ReasonCode, 0, len(t.Reasons)), t.Reasons...),
 		Assignee:    t.Assignee, LeaseExpiresAt: t.LeaseExpiresAt, DecidedAt: t.DecidedAt, CreatedAt: t.CreatedAt,

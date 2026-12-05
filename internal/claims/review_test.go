@@ -365,7 +365,8 @@ func TestListReviewTasks(t *testing.T) {
 	ctx := context.Background()
 	// A reason no other test's task has, so the queue below is this test's tasks only.
 	reason := "test_" + uuid.NewString()[:8]
-	var ids []uuid.UUID
+	var ids, claimIDs []uuid.UUID
+	var claimed []int64
 	var versions []int32
 	var s *claims.Store
 	// Ahead of every claim's creation, which a submission can't precede.
@@ -379,9 +380,13 @@ func TestListReviewTasks(t *testing.T) {
 			t.Fatal(err)
 		}
 		ids = append(ids, task.ID)
+		claimIDs = append(claimIDs, c.ID)
+		claimed = append(claimed, c.ClaimedAmountPaise)
 		versions = append(versions, c.Version+1) // the update above moved it
 	}
 	slices.Reverse(ids)
+	slices.Reverse(claimIDs)
+	slices.Reverse(claimed)
 	slices.Reverse(versions)
 	reviewer := newPrincipal()
 	now := time.Now()
@@ -436,6 +441,25 @@ func TestListReviewTasks(t *testing.T) {
 	}
 	if _, _, err := s.ListReviewTasks(ctx, claims.TaskFilter{After: "not a cursor", Limit: 2}); !errors.Is(err, claims.ErrBadCursor) {
 		t.Errorf("a bad cursor: %v", err)
+	}
+
+	// One claim's tasks, each with its claim's claimed amount.
+	for i := range ids {
+		tasks, next, err := s.ListReviewTasks(ctx, claims.TaskFilter{Status: claims.TaskDecided, ClaimID: &claimIDs[i], Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i < 3 && (len(tasks) != 0 || next != "") {
+			t.Errorf("claim %d's decided tasks are %+v, want none", i, tasks)
+		}
+		if all, _, err := s.ListReviewTasks(ctx, claims.TaskFilter{ClaimID: &claimIDs[i], Limit: 10}); err != nil {
+			t.Fatal(err)
+		} else if i < 3 && (len(all) != 1 || all[0].ID != ids[i] || all[0].ClaimedPaise != claimed[i]) {
+			t.Errorf("claim %d's tasks are %+v, want task %s claiming %d", i, all, ids[i], claimed[i])
+		}
+		if i == 3 && (len(tasks) != 1 || tasks[0].ID != ids[3] || tasks[0].ClaimedPaise != claimed[3]) {
+			t.Errorf("claim 3's decided tasks are %+v, want task %s claiming %d", tasks, ids[3], claimed[3])
+		}
 	}
 }
 

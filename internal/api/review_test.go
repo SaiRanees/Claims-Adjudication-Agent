@@ -23,7 +23,7 @@ var (
 func reviewTask() claims.ReviewTask {
 	v := int32(2)
 	return claims.ReviewTask{ID: taskID, ClaimID: newClaimID, AdjudicationVersion: &v, Reasons: []string{"high_value"},
-		Status: claims.TaskOpen, CreatedAt: createdAt, AwaitsDecision: true}
+		Status: claims.TaskOpen, CreatedAt: createdAt, AwaitsDecision: true, ClaimedPaise: 13708800}
 }
 
 // TestReviewRoles: a reviewer lists, leases and decides; an admin only lists; a submitter does
@@ -79,8 +79,14 @@ func TestListReviewTasksPassesItsFilterAndCursor(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Items) != 1 || *page.Items[0].AdjudicationVersion != 2 || page.NextCursor == nil || *page.NextCursor != "next-page" {
+	if len(page.Items) != 1 || *page.Items[0].AdjudicationVersion != 2 || page.Items[0].ClaimedPaise != 13708800 ||
+		page.NextCursor == nil || *page.NextCursor != "next-page" {
 		t.Errorf("page %+v", page)
+	}
+
+	do(h, call{method: http.MethodGet, path: "/v1/review-tasks?claimId=" + newClaimID.String(), auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1")})
+	if store.filter.ClaimID == nil || *store.filter.ClaimID != newClaimID {
+		t.Errorf("the claim filter is %v, want %s", store.filter.ClaimID, newClaimID)
 	}
 
 	do(h, call{method: http.MethodGet, path: "/v1/review-tasks", auth: "Bearer " + token(t, platform.RoleAdmin, "admin-1")})

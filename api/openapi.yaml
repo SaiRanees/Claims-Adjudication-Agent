@@ -358,6 +358,13 @@ paths:
           required: false
           schema:
             $ref: "#/components/schemas/ReasonCode"
+        - name: claimId
+          in: query
+          required: false
+          description: Only this claim's tasks, such as the task a recompute opened.
+          schema:
+            type: string
+            format: uuid
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -1088,7 +1095,7 @@ components:
 
     ReviewTask:
       type: object
-      required: [id, claimId, status, reasonCodes, createdAt]
+      required: [id, claimId, claimedPaise, status, reasonCodes, createdAt]
       properties:
         id:
           type: string
@@ -1096,6 +1103,11 @@ components:
         claimId:
           type: string
           format: uuid
+        claimedPaise:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The claim's claimed amount, which the queue shows beside its reasons.
         adjudicationVersion:
           type: integer
           format: int32

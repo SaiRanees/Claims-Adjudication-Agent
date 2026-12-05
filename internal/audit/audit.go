@@ -277,11 +277,25 @@ type Querier interface {
 // List returns a claim's events in chain order, oldest first, with their details decoded
 // from jsonb into strings and int64s.
 func List(ctx context.Context, q Querier, claimID uuid.UUID) ([]Record, error) {
+	return list(ctx, q, claimID, 0, nil)
+}
+
+// ListAfter is one page of List: at most limit events whose seq is above after, in chain order.
+func ListAfter(ctx context.Context, q Querier, claimID uuid.UUID, after int32, limit int) ([]Record, error) {
+	if after < 0 || limit < 1 {
+		return nil, fmt.Errorf("audit: a page of %d events after %d", limit, after)
+	}
+	return list(ctx, q, claimID, after, &limit)
+}
+
+// list reads the claim's events above after, at most limit of them, or all with a nil limit.
+func list(ctx context.Context, q Querier, claimID uuid.UUID, after int32, limit *int) ([]Record, error) {
 	rows, err := q.Query(ctx, `
 		SELECT claim_id, seq, occurred_at, actor_type, actor_id, action, details, prev_hash, hash
 		FROM audit_events
-		WHERE claim_id = $1
-		ORDER BY seq`, claimID)
+		WHERE claim_id = $1 AND seq > $2
+		ORDER BY seq
+		LIMIT $3`, claimID, after, limit)
 	if err != nil {
 		return nil, fmt.Errorf("listing claim %s's audit events: %w", claimID, err)
 	}
