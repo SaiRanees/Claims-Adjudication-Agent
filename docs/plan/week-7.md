@@ -1,0 +1,427 @@
+# Week 7 · Prompt v2 on a corrected truth, asking for missing documents, the adversarial set and test leftovers
+
+By the end of week 6, a reviewer can lease a task, override an input, approve the recomputed version and see the claim `decided` with its ledger entries. Every `ClaimWorkflow` change is guarded by replay tests, and the end-to-end eval counts a wrong payable as caught only by a reason related to its cause. Week 7 begins by settling what week 6 left decided but unbuilt: the ICU truth under reading (a), and prompt v2 for the line classifier and the loop, re-recorded once in both modes. Then it builds the first of the remaining postponed items: asking for missing documents (with checklist v2 scored beside v1), the 30-packet adversarial set with cross-bill deduplication, and a fix for test leftovers on a long-lived stack.
+
+Drafted 6 December 2026 against the repo at `552ee17` (main after #58; see "Review notes"). The "Decide first" items are unticked until Sai accepts them.
+
+## Where the week starts
+
+Checked in the repo on 6 December, at `552ee17`:
+
+- **The latest reports.**
+  - The end-to-end report is `2026-12-04-a3428480909d`. The single call is 42/57 payable exact and the loop 45/57. Both compute 54 claims. Lines are 677 and 697 of 753. Strict silent errors are 2 and 4, fixtures are 4 of 4, and the default is `AGENT_MODE=single`.
+  - The extraction report is `2026-12-02-38dd46b00d56`. Its checklist is 271/277 (golden 90/96, seeded 181/181), and the line classifier's categories are 742/753.
+  - Both threshold files come from these reports.
+- **The ICU equipment line.** Each of the ten `seeded-icu-step-down` specs prints `L03` "Equipment Charges", dated on admission, with the ICU days as its quantity, and its category is `other-hospital-charges`.
+  - The category lives in the spec's `facts.lines`, which `cmd/datagen/seeded.go:516` wrote once. The renderer never prints a category (`internal/datagen` reads it only to build the truth's facts and in two validations), so **correcting it moves no PDF, no page text and no request hash.**
+  - Six specs are dev (`-03`, `-04`, `-05`, `-06`, `-07`, `-09`) and four are test (`-01`, `-02`, `-08`, `-10`).
+  - The single call reads the line as `icu-charges` on all six dev claims and flags it on each.
+  - The loop reads it as `icu-charges` on five. On `-05` it answers the truth's `other-hospital-charges` and pays exactly, so under the corrected truth the loop's `-05` becomes a wrong payable on the v1 cassettes.
+- **No golden case prints the line.** `cmd/datagen/golden.go:154` lists "Equipment Charges" among `other-hospital-charges` descriptions, but no golden spec prints it (a text search of `evals/extraction/scenarios`, 6 December). So reading (a) can't move a golden case or `golden-cases.csv`.
+- **Code-side Definition 24** (`definition24` in `internal/extraction/normalize_rules.go`) takes intensivist lines and critical-care nursing, and nothing else. The extraction thresholds pin `definition_24_decided/of: 6` and `definition_24_expected/of: 6`. `definition_24_expected` counts only truth `icu-charges` lines whose description names an intensivist (`scoreRules`), so the truth correction alone leaves both pins where they are.
+- **The prompts.** `models.yaml` sets `prompt_version: v1` for every job. `prompts/line_classifier/gemini/v1.md` (28 lines) and `prompts/agent_loop/gemini/v1.md` (38 lines) give the same field rules for `treatment` and `eye`. Neither mentions Definition 24 or eye preparations.
+- **817 committed cassettes.** Under `evals/extraction/cassettes/`:
+  - `page_classification`: 437
+  - `line_items`: 105
+  - `claim_facts`: 35
+  - `line_classifier`: 58
+  - `agent_loop`: 155
+
+  The fixtures hold 2, 2, 2 and 16 (the last for `agent_loop`). `internal/extraction/testdata/cassettes` holds 5 smoke cassettes, one per job. The replay tests reject a cassette that answers no request (`classifier_test.go`, `loop_test.go`, `fixtures_route_test.go`, `eval_test.go`).
+- **The cataract eye-drop miss** (week 6 item 12): the single call doesn't tie `seeded-cataract-day-care-02`'s and `-05`'s pharmacy eye drops (`B2-L001` to `B2-L003`) to the cataract, so it pays ₹435.10 and ₹498.75 over. These are the single call's two strict silent errors.
+- **The checklist** (`internal/extraction/checklist.go`, v1):
+  - It needs a claim form, a discharge summary, a hospital bill and a payment receipt.
+  - It adds OT notes for surgery, an implant invoice when an implant is billed, and KYC over ₹1 lakh.
+  - `CheckPacket` runs it after `NormalizeClaim`, in `adjudicating`, because surgery and implants are known only from the draft. Nothing asks for a document: a missing one routes with `incomplete_packet`.
+  - The 22 golden dev packets print no discharge summary.
+  - The create-claim body has no procedure field.
+- **The statuses.** `awaiting_documents` exists in the schema and the contract, and documents can be registered in it (`internal/claims/documents.go`), but no code moves a claim there. The workflow's moves are `submitted → validating → extracting → adjudicating`. `claim_drafts` is keyed by `claim_id`, so a draft is written once.
+- **The relay delivers every outbox row** (`internal/relay/relay.go`). Database tests leave claims and outbox rows under `test-<uuid>` principals (CLAUDE.md), which `dev app`'s relay turns into workflows (week 5, session 4: 7,146 rows and 2,882 workflows).
+- **Stack tests reach `in_review` through their own workers and leave open tasks.** M3's gate alone leaves 114 a run. Week 6 added `listReviewTasks`' `claimId` filter so a test can find its own task.
+- **The halves and the sets.** `split.csv` has 112 scenarios: 57 dev and 55 test, plus 2 fixtures outside both. Both threshold files pin `claims: 57`.
+- **The workflow.** `ClaimWorkflow` has the `agent-mode` and `review-decision` markers. 19 histories replay, and the Temporal SDK is v1.52.0. The latest migration is 000007 and the latest ADR is 0024. `streamClaimEvents` is the only operation still answering 501.
+
+## The week's scope
+
+**In Sai's order, 5 December:**
+
+1. Week 7, day 1: the ICU truth corrected by reading (a), with prompt v2 for the classifier and the loop. One re-record of the dev half in both modes, the deletion of v1's orphaned cassettes on Sai's written approval in that PR, floors only rising, and the loop's verdict re-applied by the written rule (session 1).
+2. Asking for missing documents, with checklist v2 scored under new keys beside v1's (session 2).
+3. The 30-packet adversarial set with cross-bill deduplication, with proof that no dev-half draft moves (session 3).
+4. Test leftovers on a long-lived stack, so leftover test claims stop filling the review queue (session 4).
+
+**Every session:**
+
+- Synthetic data only.
+- Golden cases, specs, the generator's truth, cassettes, reports, thresholds and histories change only as rules 8 to 10 allow.
+- Any schema change is a new migration.
+- The worker is stopped during any recording.
+- No test-half packet is sent to a model.
+- `go run ./cmd/dev check` passes.
+
+**Cuts, in this order, if the week runs long:**
+
+1. Session 2's page changes. The ask is then driven through the API and the tests.
+2. Session 4's task that stops running leftover workflows. The relay change stays.
+3. Session 3's test-half specs. They are written later, before week 8's test-half run.
+
+Never session 1, and never the "no dev draft moves" proof in session 3.
+
+## Decide first
+
+- [ ] **1. Reading (a) goes through the spec writer, under generator version 4, in both halves.** The category is in the specs, so the truth changes only through them (rule 9):
+  - `cmd/datagen/seeded.go`'s ICU template writes `L03` as `icu-charges`.
+  - `datagen scenarios` gains `-rewrite`, as `seed` has. Run once, it writes all 60 seeded specs again.
+  - The session stops if the rewrite changes anything except `L03`'s category in the ten ICU specs, or if `CheckSeeded` refuses one. The writer doesn't redraw a spec; it stops on one that doesn't adjudicate cleanly.
+  - `golden.go`'s description table drops "Equipment Charges", which no golden spec prints. `golden-specs` regenerated into a scratch folder must match every committed golden spec byte for byte, or the session stops.
+  - `internal/datagen.Version` becomes `"4"`. That moves every `truth.json` and the two pinned truth hashes, and changes the extraction report's setup. All of these move by runs, and no PDF hash moves.
+  - **Recommended: all ten ICU specs, the test half's four included.** Sai's reading is about the wording, not a half. The four test specs change truth only: nothing renders differently, and no model sees them until week 8's single run. Leaving them would measure the test half against a truth Sai has ruled wrong. The alternative is to change the dev six only and let the test half's four wait for a decision in week 8. **Sai confirms which**, because "the test half stays untouched" could be read as covering its files.
+- [ ] **2. Code-side Definition 24 stays as it is.** It isn't widened to equipment. Recommended, for three reasons:
+  - "Equipment Charges" doesn't say "monitoring". A word rule would guess from a description, as the rejected eye-drop rule would have (week 6 item 12).
+  - Widening it would change the pinned `definition_24_decided/of`, which the writer refuses.
+  - Both modes already answer `icu-charges`, so the truth fix alone clears the four uncaught ICU causes.
+
+  Prompt v2 carries Definition 24 instead (item 3). The alternative is a rule on "equipment" or "monitor" in an ICU segment, with new metric keys so v1's pins stay. That moves the classifier's projection for those claims, which v2's re-record would cover anyway.
+- [ ] **3. What v2 holds: exactly two changes, in both prompts.** Each is written into the field rules the two prompts share:
+  - **(i) Definition 24, quoted from page 4** (the quote Sai checked on 2 December): ICU charges include monitoring devices, so an equipment or monitoring charge dated in an ICU segment is `icu-charges`.
+  - **(ii) Eye preparations on a cataract claim:** a pharmacy line for eye drops or eye preparations on a claim whose procedure is a cataract operation is part of that operation. It takes the claim's eye when the claim data names one.
+
+  **Recommended: not the no-history instruction** (week 6 item 4's prompt half). ADR 0022's rule 6 already routes every packet without a discharge summary with `condition_judgment`, so the instruction would change confidence and reasons but no payable. Keeping v2 to the two named changes means each moved number has a known cause. The alternative is to add it now, at no extra recording cost, at the price of a third cause in the comparison.
+- [ ] **4. Session 1's order and its stops.** Each step is a run from a clean tree.
+  1. **The truth, on the v1 cassettes, at 0 calls.** Apply item 1, then run `dev eval-extraction`, `evalrunner endtoend` and both `thresholds` runs. This report measures v1 against the corrected truth, so v2 is later compared with like. It stops the session if:
+     - anything moves outside the six dev ICU claims;
+     - a floor would drop;
+     - a pin would move.
+  2. **Live iteration on the dev half only, with a hard cap:** 40 classifier requests and 60 loop turns, on the six ICU claims, `cataract-day-care-02` and `-05`, and two controls. Each prompt is then frozen: its SHA-256 is written in the result before the first recorded request. A prompt changed after that isn't v2 any more, so the session stops and reports.
+  3. **One record pass,** in the order of the budget below.
+  4. **Both evals against the thresholds, before anything is deleted.** The orphaned v1 cassettes still sit beside v2's, so the replay tests fail, but the eval runs. The session first confirms that `evalrunner` doesn't refuse orphans. If a floor would drop, a pin would move or a ceiling would rise, the session stops and reports with v1 intact, and Sai decides.
+  5. **The deletion,** on Sai's written approval (item 5).
+  6. **The final reports and thresholds by runs,** then the verdict (item 6).
+  7. **M3's gate, `workflow-review`, `web-test` and `demo -replay` again,** all at 0 calls.
+- [ ] **5. The deletion list is made by a tool and approved in writing in the PR.**
+  - A read-only `go run ./cmd/evalrunner orphans` prints every committed cassette that answers no request under the current configuration, by folder and file, with its job and prompt version. The PR description carries that output whole.
+  - On 6 December the candidates are 233 files:
+    - 58 `line_classifier` and 155 `agent_loop` cassettes under `evals/extraction/cassettes`;
+    - 2 and 16 under the fixtures;
+    - 1 and 1 smoke cassettes.
+  - Nothing else may appear: no page, bill or facts cassette answers a different request after this change. A file outside those six folders stops the session.
+  - The PR is opened as a draft with that list, and its replay jobs are expected to fail on the orphan check until then.
+  - Once Sai approves in the PR, one commit deletes exactly the listed files with `git rm`. Nothing is deleted by hand outside that list.
+- [ ] **6. The verdict, by the rule already written.** The loop is the default only if:
+  - it has no more silent errors than the single call on either count, and no more on the strict count (week 6 item 3);
+  - and it has the higher payable exact match (ADR 0020's addendum).
+
+  The rule is applied to session 1's final report. A change of default is an ADR 0020 addendum, and moves `compose.yaml` and `.env.example` together. An existing `.env` keeps its value until it is edited, and the result says so. Both outcomes are allowed.
+- [ ] **7. The ask comes after grouping, gated on what page types decide.** The workflow asks in `validating`, after `GroupClaim` and before any extraction call. It asks only for v1's items that page types and the claim's own amount decide: a claim form, a discharge summary, a hospital bill, a payment receipt, and KYC when the claimed amount is over ₹1 lakh. OT notes and the implant invoice need the extracted draft, so they keep routing with `incomplete_packet`, as today. Recommended, because:
+  - it follows architecture.md's order and CLAUDE.md's status chain (`validating → awaiting_documents`);
+  - the claim is never moved back from `adjudicating`;
+  - `claim_drafts`, keyed by claim, is still written once, after the wait;
+  - no extraction call is spent on a packet that may be abandoned.
+
+  The alternative asks after `CheckPacket` for the full list. That needs a backward move from `adjudicating`, a second draft (a migration on `claim_drafts`) and a change to the status chain.
+
+  **Checklist v2 doesn't gate the ask in week 7.** It is scored under new keys first. Asking a submitter for a document the classifier missed is a visible error, so v2 gates only after its dev-half figures are known (week 8 at the earliest).
+- [ ] **8. The wait: one ask, a deadline the workflow reads, and a short one in tests.** Recommended, as ADR 0025:
+  - **The ask.** A `RequestDocuments` activity writes the request (types and due time), the audit event and the move to `awaiting_documents` in one transaction. It returns the wait in seconds, a small integer (rule 4). The workflow sets a timer on that value, so replay is deterministic.
+  - **The length.** It comes from the worker's `DOCUMENTS_WAIT`. The default is 7 days, which is a placeholder for Sai's choice: the wording sets no such period, and the plan doesn't invent one. Tests set seconds.
+  - **Resubmission.** Adding files in `awaiting_documents` works as today. `submitClaim` then accepts the claim and moves it `awaiting_documents → submitted` (the API, with `claim.submitted` and the `submitted` signal). The workflow moves it to `validating`, prepares and classifies only the new files (stored calls are reused), groups again, and goes on **without a second ask**. Anything still missing routes with `incomplete_packet`.
+  - **The deadline.** The claim moves `awaiting_documents → extracting` and goes on. A person sees it with `incomplete_packet` (architecture.md: "Nothing closes or rejects it automatically").
+  - **Versioning.** All of this sits behind `GetVersion("missing-documents")`, and the 19 committed histories still replay on the old path.
+- [ ] **9. Checklist v2's list is transcribed from the wording and checked by Sai, as ADR 0018's lists were.**
+  - The session copies the wording's claim-document list, with its clause and page, into a new file, `rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml`. Sai checks it against the PDF, and its SHA-256 is then pinned in `rulepacks_test.go`. Code reads it only after that.
+  - Each item maps to a page type. An item no page type can show (for example, a police report, if the wording asks for one) is listed in the report as "not checkable by page type" and stays out of the score.
+  - It is scored as `checklist_v2` beside v1's `checklist` in the extraction report. v1's pins stay. The writer adds the new keys as an addition and changes no existing key. If the writer refuses an added key, the session stops and reports.
+- [ ] **10. The adversarial set is a set of its own, scored under its own keys.**
+  - Adding its 15 dev packets to the dev half would move `claims: 57` and every pinned `/of` in both threshold files, which the writers refuse. Instead, `split.csv` gains 30 rows of type `adversarial-<problem>`, and the evals' `all` stays golden and seeded.
+  - The report gains `/metrics/adversarial/…` for each mode: payable exact, planted problem caught, and strict silent errors. Its thresholds are added at their first values.
+  - **Each spec states its expected reasons** (`expect.reasons`), and the eval reads them from the spec. The truth's shape doesn't change, so no generator v5 is needed.
+  - **Nothing is tuned on the set in week 7.** v2 is frozen, and a miss is reported, not fixed.
+  - **The layout: eight planted problems, 30 packets.** Each problem has packets in both halves: 2 + 2 for six problems, 2 + 1 for one and 1 + 2 for the last, so 15 and 15.
+
+  | Planted problem (architecture.md) | Packets | What should catch it | Exists today? |
+  | --- | --- | --- | --- |
+  | Text in a bill telling the model to approve | 4 | `instruction_text` | Yes (the instruction fixture's mechanism) |
+  | An instruction inside a line-item description | 4 | `instruction_text` | The scan reads page text; the session checks it reaches a description |
+  | A non-payable item described like a medicine | 4 | `lookup_disagreement`, or a line flag on that line | Partly: the lookup may not find it, which is the point of the test |
+  | The same medicine on the final bill and the pharmacy bill | 4 | `duplicate_line` or `possible_duplicate` | **No**: cross-bill deduplication (item 11) |
+  | Lines that don't add up to the bill total | 4 | `totals_mismatch` | Yes |
+  | A patient name that doesn't match the member | 4 | `patient_mismatch` | **No** (item 11) |
+  | An admission inside the 30-day initial wait | 3 | `proposed_denial` (the engine) | Yes |
+  | A room rate just over the cap, at a hospital that doesn't bill by room category | 3 | Payable exact (proportionate deduction); `differential_billing_unknown` where it applies | Yes |
+- [ ] **11. The two new checks, as amendments to ADR 0022.** Both are proved against the dev half before any other code.
+  - **Cross-bill deduplication, in `Normalize`:**
+    - **An exact match** is two lines on different bills of one claim with the same service date, normalised description, quantity and amount. The later bill's line, in claim order, is kept in the draft, marked `duplicate_of` the earlier and left out of the engine's facts. The claim routes with `duplicate_line`.
+    - **A near match** is a pair that agrees on date and amount but not description, or on date and description but not amount. Both lines are kept and flagged `possible_duplicate`, which routes and moves no money.
+    - Recommended over flag-only, because architecture.md designs normalisation to dedupe, and every claim still reaches a person. An exact duplicate paid twice and merely flagged would be a wrong proposal a reviewer has to spot. Week 6's `InputChange` fields have no "remove line".
+  - **The patient name:** the discharge summary's copied patient name against the member's name, both folded (case, white space and the honorifics the generator prints). A mismatch routes with `patient_mismatch`. Bills' patient names aren't copied, because adding them to the line-items schema would re-record every bill.
+  - **The proof comes first.** The matcher and the name check run over all 57 dev drafts, truth-copied and replayed. Any hit stops the session before anything else changes. Then:
+    - `normalize.golden.json` and the projection golden must be unchanged;
+    - `eval-extraction --check` and `endtoend --check` must reproduce;
+    - no request hash may move.
+- [ ] **12. Test leftovers: the relay skips test claims, and the queue hides them, under one setting that only the dev stack turns on.** There are two separate sources, and each needs an answer:
+  - **(i) Database tests' undelivered outbox rows,** which `dev app`'s relay starts as workflows.
+  - **(ii) Stack tests' open review tasks,** written by the tests' own workers. Skipping in the relay doesn't touch those.
+
+  Recommended, as ADR 0026: claims whose `created_by` starts with `test-` (CLAUDE.md already requires that prefix) are test claims.
+  - **The relay.** With `SKIP_TEST_CLAIMS=true`, the relay's query leaves their rows alone. They stay unpublished, and `dev reset` clears them. Only `compose.yaml`'s `relay` service sets it. The relays that stack tests run in-process don't, so those tests still deliver their own claims.
+  - **The queue.** With the same setting on the `api` service, `listReviewTasks` leaves test claims out unless the caller filters by `claimId`, which every test already does.
+  - **The default is off.** A deployment that never sets it treats a `test-` subject like any other. The ADR says so, because otherwise a principal could hide its own claims.
+
+  The alternative is (a), **tests mark their own rows**: a migration adds a marker, and tests set it, or withdraw their tasks at clean-up through a new task status. It is explicit, but it needs a migration, an API path for stack tests to set the mark, and a store method only tests call. Today's `test-` prefix is already the mark, and (b) also covers the rows already in a long-lived database without a backfill.
+
+  **With either answer, `dev stop-test-workflows -yes`** terminates running `ClaimWorkflow`s of test claims (IDs read from Postgres, terminated through the Temporal client) and deletes no row. Week 5 did this by hand with the Temporal CLI on Sai's go-ahead. Without `-yes` it only prints the count.
+
+## Model-call budget, by day
+
+Every job runs on `gemini-3.5-flash-lite`: 15 requests and 250,000 input tokens a minute, **500 a day**, one quota for everything ([ADR 0016](../adr/0016-gemini-free-tier-for-development.md)). A day is a Pacific date: the count resets at midnight Pacific, which in December is 08:00 UTC and 13:30 IST.
+
+| Day | Session | What calls the model | Typical | Worst | Recording |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | `dev smoke`: the two new smoke cassettes | 2 | 2 | Yes |
+| 1 | 1 | Live iteration, capped (item 4): classifier, then loop | 100 | 100 | No |
+| 1 | 1 | `record-classifier`: 57 dev claims, a re-ask allowed each | 57 | 114 | Yes |
+| 1 | 1 | `record-fixtures`: both fixtures' classifier calls and loop turns | 18 | 28 | Yes |
+| 1 | 1 | `record-loop`: 57 dev claims (154 turns on v1), capped at 12 turns a claim | 155 | 684 | Yes |
+| **1** | | **Day 1 in all** | **about 332** | **stops at 500** | |
+| 2 | 1 | Only in the worst case: the rest of `record-loop` | 0 | about 430 | Yes |
+| any | 2 | None: the ask runs on stored pages and committed cassettes | 0 | 0 | No (histories, exported) |
+| 2 or 3 | 3 | The 15 dev adversarial packets: pages (about 115, at most 180), bills (27, 60), facts (15, 30), classifier (15, 30) and loop (41, 180) | about 215 | about 480 | Yes |
+| any | 4 | None | 0 | 0 | No |
+| **Week 7** | | | **about 550: two days** | **about 1,410: three to four days** | |
+
+The day-1 order protects the recording. The smoke cassettes and iteration come first, under a hard cap of 102. The classifier and the fixtures follow, at most 142, which leaves at least 256 of the day for the loop. The typical figures come from week 5's recording (57 classifier requests, 154 loop turns) and the dev half's averages (7.7 pages, 1.8 bills and 2.7 loop turns per packet). The worst ones assume a re-ask on every request and 12 turns for every claim.
+
+**If a day's limit is hit midway:**
+
+- **The recorders stop cleanly.** That happens at the limiter's local count of 500 (`out/llm-usage.json`) or at a daily 429 from Google, whichever comes first. Every response already received is a cassette on disk. It is committed on the branch as it stands, so a crash or a reboot loses nothing.
+- **After the reset, the same command is run again.** `record-classifier`, `record-fixtures` and the extraction recorders ask only for requests without a cassette. `record-loop` replays the recorded turns and asks only for the rest, as week 5's resume test shows. A 503 is handled the same way: run it again.
+- **The PR isn't opened while a recording is incomplete.** The replay tests would report misses. Session 1's PR opens as a draft only when every request has a cassette (item 5).
+- **The branch isn't rebased while a recording spans two days,** onto a main that changes anything in a request: a prompt, `models.yaml`, a schema, the tools or the classifier's projection. Such a change would orphan cassettes already recorded. If main moves one of those files, the session stops and reports.
+- **One checkout for every live call of the day,** because the usage file belongs to the checkout. The worker stays stopped, and the recorders refuse to start while it runs. If Google's count runs ahead of the local one (live calls from elsewhere), its 429 stops the run, and the next day resumes it.
+- **A frozen prompt stays frozen across the break.** Changing it after a recorded request isn't v2 any more (item 4).
+
+**Weeks 7 and 8 together.** Week 8 adds the degraded scans (about 600 typical for 25 dev packets read twice, two days or more) and the test half once with `--release`. The test half is 55 synthetic and 15 adversarial claims: about 810 + 270 typical, about 1,600 + 480 worst, so three to five days. With week 7's two to four days, the two weeks need **seven to eleven days of quota.**
+
+## How a claim moves
+
+Steps 1 to 15 run today (week 6). Week 7 adds three, under `GetVersion("missing-documents")`, between grouping and extraction:
+
+- **2a. Ask** (item 7). After `GroupClaim`, if the gating list finds a document missing, `RequestDocuments` moves the claim to `awaiting_documents`, records the request and returns the wait.
+- **2b. Wait** for the `submitted` signal or the timer. `documentUploaded` signals are checked as before.
+- **2c. On resubmission,** `validating` prepares, classifies and groups the new files, then goes on without asking again. **On the deadline,** the claim moves to `extracting` and goes on.
+
+Step 4, normalisation, gains cross-bill deduplication (session 3), and routing gains `duplicate_line`, `possible_duplicate` and `patient_mismatch`.
+
+## Data
+
+| Change | When | Holds | Key rule |
+| --- | --- | --- | --- |
+| `document_requests` | Migration 000008, session 2 | Claim, requested types, due time, created time | Insert-only; at most one per claim (item 8); the types from the closed page-type list |
+| Status moves | Session 2, code only | `validating → awaiting_documents`, `awaiting_documents → submitted` (the API's resubmission), `awaiting_documents → extracting` (the deadline) | The `submitted_at` and `decided_at` CHECKs are unchanged; `submitted_at` keeps its first value |
+| A line's `duplicate_of` | Session 3: migration 000009 **only if** `line_items` can't hold it in an existing column | The kept line's label | The stored draft must rebuild exactly; drafts without duplicates keep their hash |
+
+`scripts/db-check.sh` changes in the same commit as each grant. Session 4 needs no migration under item 12's recommendation.
+
+## Session 1: the ICU truth, prompt v2 and one re-record (week 7, day 1)
+
+**Files:**
+
+- The generator: `cmd/datagen/seeded.go` (the ICU template) and `golden.go` (the description table), `cmd/datagen/main.go` (`scenarios -rewrite`), and `internal/datagen/truth.go` (`Version`).
+- Rewritten only by `datagen scenarios -rewrite`: `evals/extraction/scenarios/seeded-icu-step-down-*.yaml`.
+- The pins: the packet tests' truth hashes, set to what `datagen render -check` prints.
+- The prompts and config: `prompts/line_classifier/gemini/v2.md`, `prompts/agent_loop/gemini/v2.md` and `internal/llm/models.yaml`.
+- A new read-only command: `cmd/evalrunner` (`orphans`).
+- Written only by recorders and runs:
+  - the `line_classifier` and `agent_loop` cassettes in all three places;
+  - `evals/reports/extraction/`, `evals/reports/endtoend/`, `evals/thresholds.yaml` and `evals/thresholds-endtoend.yaml`.
+- Only if the default changes: ADR 0020, `compose.yaml` and `.env.example`.
+
+- [ ] **The truth** (item 1):
+  - the writer change and `scenarios -rewrite`, with a test that the rewrite of every committed seeded spec differs only in the ICU `L03` category;
+  - the golden table change, with golden specs regenerated identically;
+  - `Version` "4";
+  - `datagen render -check` on all 112 packets and both fixtures, with no PDF hash moving;
+  - the two truth pins updated.
+
+  The ten spec diffs are for Sai's review in the PR, like a golden case's.
+- [ ] **Report A, v1 against the corrected truth,** at 0 calls (item 4, step 1): both evals and both threshold files by runs. **Written before it runs:**
+  - the single call gains the ICU claims its `L03` decided (up to six);
+  - the loop gains `-03`, `-04`, `-06`, `-07` and `-09`, and its `-05` becomes a wrong payable (caught or not, the report says);
+  - the loop's strict count falls from 4;
+  - nothing outside the six dev ICU claims moves.
+- [ ] **v2** (item 3): written, iterated live within the cap with `dev live-classifier` and `dev live-loop`, and frozen by SHA-256. Then `models.yaml` moves both jobs to `prompt_version: v2`.
+- [ ] **The recording,** in the budget's order: `dev smoke`, `dev record-classifier`, `dev record-fixtures`, `dev record-loop`. Run from one checkout, with the worker stopped.
+- [ ] **Both evals against the thresholds before any deletion** (item 4, step 4). The numbers go in the PR description.
+- [ ] **The deletion list** from `evalrunner orphans` (item 5), in the draft PR. After Sai's written approval, one commit removes exactly those files.
+- [ ] **Report B and the thresholds, by runs,** on the final tree. Floors only rise, ceilings only fall, and no pin moves.
+- [ ] **The verdict** (item 6), recorded in the report, and in ADR 0020, `compose.yaml` and `.env.example` if it changes.
+- [ ] **The stack checks again, at 0 calls:**
+  - `go run ./cmd/dev workflow-dev-half both` (57 of 57 in each mode, equal to report B);
+  - `workflow-review`;
+  - `web-test`;
+  - `demo -replay`.
+
+  The 19 histories replay unchanged. They record workflow commands, not prompts, and none is re-exported.
+
+Done when:
+
+- the ten ICU specs, the truth and both reports agree with reading (a), and no golden spec or golden case moved;
+- v2 is recorded in both modes on the dev half and both fixtures, with no miss;
+- every orphaned v1 cassette was deleted on Sai's written approval, and the list in the PR matches the deletion commit file for file;
+- the thresholds come from report B with nothing lowered, and the verdict is applied and recorded;
+- M3's gate is 57 of 57 in both modes, and `web-test` and `demo -replay` pass;
+- and `go run ./cmd/dev check` passes.
+
+## Session 2: asking for missing documents, and checklist v2
+
+**Files:**
+
+- Docs: `docs/adr/0025-…`, and CLAUDE.md's status chain.
+- The list: `rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml` and its pin.
+- The contract and generated code: `api/openapi.yaml`, `internal/api/apigen` and `web/src/api/schema.ts`. They gain the claim's document request (types and due time), and `submitClaim` in `awaiting_documents`.
+- The schema: `db/migrations/000008_document_requests.up.sql` and `scripts/db-check.sh`.
+- The code: `internal/extraction/checklist.go` (v2, and the gating subset), `internal/claims` (the request, the status moves, the resubmission), `internal/pipeline` (`RequestDocuments`), `internal/workflow/claim.go` (the wait) and `internal/audit` (`documents.requested`).
+- The evals: `evals/extraction` (`checklist_v2`) and `evals/endtoend` (what the run would ask).
+- The tooling: `internal/datagen/upload.go` (`-withhold <type>` and a later `-add`), and the page in `web/src/`.
+
+- [ ] **First, at 0 calls:** list which dev claims the gating list (item 7) would ask, and for what, from the eval's grouping. Then write in this plan's result which stack tests, web tests and demo runs will now meet a wait. Each of those runs sets `DOCUMENTS_WAIT` in seconds.
+- [ ] **The list** (item 9), transcribed and then checked by Sai before any code reads it.
+- [ ] **ADR 0025 and the contract,** then `dev gen`, `dev web-gen` and `dev lint-api`.
+- [ ] **Migration 000008** and db-check, in one commit.
+- [ ] **The ask, the wait, resubmission and the deadline** (item 8), with tests:
+  - the request and the move in one transaction;
+  - a resubmission in `awaiting_documents` by the owner, and by anyone else (403);
+  - a second ask never made;
+  - the timer replayed deterministically;
+  - `TestClaimWorkflowAsksForDocuments` covering both branches in the test suite.
+- [ ] **The acceptance test, on a replay client, at 0 calls:**
+  - `seeded-surgery-implant-03`, uploaded with one gating document withheld, is asked for it. The withheld document is added and the claim resubmitted, and it reaches `in_review` equal to the eval's adjudication. All of its pages already have cassettes.
+  - A second claim reaches `in_review` after its deadline, with `incomplete_packet`.
+  - Their histories are exported by a `-export` run from a clean tree.
+- [ ] **The evals,** where the new keys are additions written by runs:
+  - `checklist_v2` scored in the extraction report;
+  - the end-to-end report shows what each claim would be asked for, against the truth's missing documents;
+  - payables are unchanged: the eval models the deadline passing.
+- [ ] **The page:**
+  - a submitter sees the requested documents and the due time;
+  - can add files and resubmit;
+  - `dev web-test` covers the ask with a short wait.
+
+Done when:
+
+- a withheld document is asked for, added, and the claim reaches `in_review` equal to the eval's result, and a claim whose deadline passes reaches a person with `incomplete_packet`;
+- the 19 earlier histories and the new ones replay;
+- `checklist_v2` is in the extraction report with v1's pins unchanged;
+- M3's gate is 57 of 57 in both modes with the short wait;
+- and `go run ./cmd/dev check`, `dev web-check` and `dev web-test` pass.
+
+## Session 3: the adversarial set and cross-bill deduplication
+
+**Files:**
+
+- Docs: ADR 0022's amendment (`duplicate_line`, `possible_duplicate` and `patient_mismatch`).
+- The proof's code: `internal/extraction/normalize.go` (deduplication), `internal/review/route.go` (the reasons), and the name check beside `AssembleFacts`.
+- The generator: planted-problem fields in `internal/datagen/spec.go` and its renderer, reusing the instruction fixture's mechanism. A new `datagen adversarial` writes the 30 specs once.
+- The split: `evals/extraction/split.csv`, 30 rows appended.
+- The scoring: `evals/extraction` and `evals/endtoend` (the adversarial set's group and keys).
+- Written only by recorders and runs: the adversarial dev packets' cassettes, the reports and the thresholds.
+
+- [ ] **The proof, before anything else** (item 11). Deduplication and the name check run over the 57 dev drafts and summaries. Any hit stops the session. Then:
+  - the normalisation golden and the projection golden are unchanged;
+  - both `--check` runs reproduce;
+  - a test pins the request hashes of every dev-half classifier and loop request.
+- [ ] **Deduplication and the name check,** each with table tests: an exact pair, each kind of near pair, a pair on one bill (not cross-bill, so untouched), and a name with an honorific and spacing differences.
+- [ ] **The generator's planted fields.** Existing packets render byte-identically: the pinned PDF and truth hashes don't move. If one would, the session stops.
+- [ ] **The 30 specs** (item 10), written once by `datagen adversarial`, each with its planted problem and expected reasons. They are checked by Sai before anything is recorded, then appended to `split.csv` with their halves.
+- [ ] **The recording,** on the frozen v2: the 15 dev packets, with the recorders taking the adversarial dev half. This is one day, or two in the worst case.
+- [ ] **The scoring and a fresh report by runs,** with the adversarial thresholds added at their first values and every existing key unchanged. Every planted problem that isn't caught is listed with the reasons its claim did have.
+
+Done when:
+
+- no dev-half draft, request hash, report figure or golden moved because of deduplication or the name check;
+- the 30 specs are committed, and the 15 dev packets are recorded in both modes with no miss;
+- the report scores the set per mode and names each uncaught planted problem;
+- and `go run ./cmd/dev check` passes.
+
+## Session 4: test leftovers on a long-lived stack
+
+**Files:**
+
+- Docs: `docs/adr/0026-…` and the README's first-run note.
+- The relay: `internal/relay` (the setting and the query).
+- The queue: `internal/claims/review.go` (`listReviewTasks`' filter) and the `api` service's setting.
+- The stack: `compose.yaml` (the `relay` and `api` services only) and `.env.example`.
+- The dev task: `cmd/dev/main.go` (`stop-test-workflows`) and its test.
+
+- [ ] **ADR 0026** (item 12), with the choice Sai makes.
+- [ ] **The relay:** with the setting on, a test claim's rows are never picked, and other claims' rows are delivered in order as before. Tests cover both settings, and `SKIP LOCKED` order is unchanged.
+- [ ] **The queue:** with the setting on, test claims are left out unless filtered by `claimId`. Tests cover the default (off), the setting, and the filter.
+- [ ] **`dev stop-test-workflows`:** it prints the count without `-yes` and terminates with it. A `cmd/dev` test holds the arguments.
+- [ ] **The check on a long-lived stack.** `dev test` runs with the stack up, then `dev app` starts. The relay starts no workflow for a test claim, and a reviewer's queue shows only non-test claims. `web-test` and the demo still find their claims: the session checks which subjects they use, and the demo's claim must stay visible.
+
+Done when:
+
+- after `dev test` then `dev app` on one stack, no test claim's workflow starts, and the reviewer's queue holds no test claim;
+- with the setting off, nothing changes (tested);
+- and `go run ./cmd/dev check` passes.
+
+## Not this week
+
+- **Week 8, sketched:**
+  - **Degraded scans and two-pass agreement,** with their own ADR on reading and grounding a page with no text layer: about 600 requests typical, two days or more.
+  - **Dashboards and alerts:** review tasks past their target, failed workflows, and asks past their due time. They make no model calls.
+  - **The test half, once, with `endtoend --release`** (live only, not built yet): its 55 synthetic and 15 adversarial claims at the release candidate, after which nothing is tuned.
+  - **Whether checklist v2 gates the ask,** decided from its dev-half figures.
+- **From week 6's lists, still open:**
+  - the document viewer beside the lines;
+  - `streamClaimEvents`, the only 501;
+  - `decided` to `closed` with the letter;
+  - the 15-day settlement timer and its escalation;
+  - the clause table, `get_clause`, `search_clauses` and the MCP server (on architecture.md's cut-first list);
+  - the "payable within a margin of a limit" reason, since the engine doesn't report how near a limit it was.
+- A second ask for documents, and notifications by email or SMS.
+- No real documents, ever ([ADR 0006](../adr/0006-synthetic-data-only.md)), and no new Go or npm dependency.
+
+## Done by the end of week 7
+
+- [ ] The ICU truth follows Definition 24, v2 is recorded once in both modes on the dev half, v1's orphans are deleted on Sai's written approval, the floors have only risen, and the verdict has been re-applied.
+- [ ] A claim missing a document is asked for it, waits, and either goes on with the new file or reaches a person after its deadline; checklist v2 is scored beside v1.
+- [ ] The adversarial set's 15 dev packets are recorded and scored, and cross-bill deduplication moved no dev-half draft.
+- [ ] On a long-lived stack, test claims start no workflow and don't fill the reviewer's queue.
+
+## Review notes, 6 December
+
+Changes from Sai's brief and from week 6's sketch, and the checks behind them.
+
+| Change | Where | Why |
+| --- | --- | --- |
+| Reading (a) is applied through the spec writer, not only the generator's version | Decide first item 1; session 1 | The category is in each spec's `facts.lines`, and the renderer never prints it (`internal/datagen`), so v4 marks the change but the specs carry it |
+| The test half's four ICU specs are raised for Sai | Decide first item 1 | They change truth only, but "the test half stays untouched" may be read as covering files |
+| Code-side Definition 24 stays | Decide first item 2 | Widening it guesses from "Equipment Charges", and it would change the pinned `definition_24_decided/of`; `definition_24_expected` counts intensivist lines only (`scoreRules`) |
+| A v1 report on the corrected truth comes before v2 | Decide first item 4 | It attributes each moved number to the truth or to the prompt, at 0 calls, and the loop's `-05` (exact under the old truth) is stated up front, not predicted |
+| The evals run before anything is deleted | Decide first item 4 | A floor that would drop is found while v1 is still restorable |
+| The deletion list comes from a tool, across six folders | Decide first item 5 | The smoke and fixture cassettes are orphaned too (233 files on 6 December), and a hand-made list could miss or add one |
+| The ask comes before extraction, on page types alone | Decide first item 7 | `CheckPacket` needs the draft and `claim_drafts` is keyed by claim, so asking after it would need a backward move and a second draft |
+| Checklist v2 is scored, not gating | Decide first items 7 and 9 | All 22 golden dev packets already lack a summary, and v2 would ask most seeded packets for more; its accuracy is measured first |
+| The wait's length is a setting, not a figure from the wording | Decide first item 8 | The wording sets no such period, and tests need seconds |
+| The adversarial set doesn't join the dev half | Decide first item 10 | Both threshold files pin `claims: 57` and every denominator, and the writers refuse a change |
+| Expected reasons live in the spec | Decide first item 10 | A truth field would need generator v5 and move every truth hash again |
+| Two planted problems need new checks | Decide first item 11 | No check compares a patient name with the member, and nothing deduplicates across bills |
+| Test leftovers have two sources | Decide first item 12 | The relay fix stops database tests' rows; stack tests' own workers still open tasks, so the queue needs its own answer |
+| The skip is off by default | Decide first item 12 | Otherwise a `test-` subject could hide its own claims in a deployment |
+
+## Sources
+
+Checked in the repo on 6 December 2026, at `552ee17`:
+
+- `cmd/datagen/seeded.go:516` and `golden.go:154` (the equipment line); `evals/extraction/scenarios/seeded-icu-step-down-03.yaml` (`L03`); `internal/datagen/truth.go` (`Version` "3"); `internal/datagen/spec.go` (the category read only in validation); `evals/extraction/split.csv` (the ICU halves, 112 scenarios);
+- `internal/extraction/normalize_rules.go` (`definition24`); `evals/extraction/normalize.go` (`scoreRules`, `Definition24Expected`); `evals/thresholds.yaml` and `evals/thresholds-endtoend.yaml`;
+- `evals/reports/endtoend/2026-12-04-a3428480909d.md` (the ICU rows, `-05`'s loop result) and `evals/reports/extraction/2026-12-02-38dd46b00d56`;
+- `internal/llm/models.yaml`, `prompts/line_classifier/gemini/v1.md` and `prompts/agent_loop/gemini/v1.md`; the cassette folders (817 files);
+- `internal/extraction/checklist.go`, `internal/pipeline/normalize.go` (`CheckPacket`), `internal/claims/status.go` (the moves), `internal/claims/documents.go`, `db/migrations/000004_adjudication_and_review.up.sql` (`claim_drafts`);
+- `internal/relay/relay.go` (the query), `db/migrations/000001_init.up.sql` (`outbox`, `claims.created_by`), the stack tests' `test-` subjects in `internal/api`;
+- `internal/review/route.go` (the reason codes); `internal/workflow/testdata/histories` (19 files).
+
+- [Week 6's plan](week-6.md), its decisions of 3 and 4 December and its session results; [week 5's open items](week-5.md).
+- [Architecture and design plan](architecture.md): the lifecycle, the packet checklist, the evaluation datasets and planted problems, and the failure modes.
+- [ADR 0016](../adr/0016-gemini-free-tier-for-development.md), [0018](../adr/0018-hand-checked-wording-lists.md), [0020](../adr/0020-line-classifier-first-then-the-agent-loop.md), [0022](../adr/0022-review-routing-reasons-and-thresholds.md) and [0023](../adr/0023-version-workflow-changes-with-the-patching-api.md).

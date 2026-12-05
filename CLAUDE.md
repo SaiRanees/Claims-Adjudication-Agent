@@ -3,7 +3,7 @@
 An AI agent that adjudicates Indian health insurance reimbursement claims, starting with Arogya Sanjeevani on the Go Digit wording (UIN GODHLIP24179V022324). The agent gathers and checks facts from the claim documents, a deterministic rules engine computes every amount, and people review anything flagged and make every denial.
 
 - Full design: `docs/plan/architecture.md`. Read the relevant section before changing anything design-level.
-- Current checklist: `docs/plan/week-6.md`. Tick items there as they're finished.
+- Current checklist: `docs/plan/week-7.md`. Tick items there as they're finished.
 - Decisions: `docs/adr/`. A change that contradicts an ADR needs a new ADR first.
 
 ## Rules that are never broken
@@ -204,3 +204,10 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
   - **`listAuditEvents`** is built for reviewers and admins: paged, with an opaque cursor. The contract also gains `ReviewTask.claimedPaise` and `listReviewTasks`' `claimId` filter, both optional for a caller.
   - **The review desk** (`web/src/Review.tsx`) is shown for a reviewer's or an admin's token, on the same page with no new package. It has the queue, a task's claim with its flagged lines first, the adjustments, the audit trail, and a decision form with no total input.
   - **`dev web-test`** pins the worker to single mode and takes `seeded-surgery-implant-03` through the page to `in_review`, then through an override, version 2 and its approval, to `decided`. It passed on 5 December: version 1 pays ₹1,28,365.25 and version 2 ₹1,01,860.25, session 5's figures, with 15 model requests all answered from committed cassettes. It stops otel-lgtm, which the app's services start as a dependency, and waits up to five minutes for the keyless worker. `dev web-check` and `dev check` passed on 5 December.
+- Week 7 is planned in `docs/plan/week-7.md` (6 December), and its "Decide first" items are unticked until Sai accepts them. There are four sessions:
+  - **Day 1:** the ICU truth corrected by reading (a), through the spec writer, under generator version 4. Then prompt v2 for the classifier and the loop (Definition 24's monitoring devices, and eye preparations on a cataract claim), with one re-record of the dev half in both modes. v1's orphaned cassettes are deleted only on Sai's written approval in that PR, the floors only rise, and the verdict is re-applied.
+  - **Asking for missing documents** (migration 000008, ADR 0025), with checklist v2 scored beside v1.
+  - **The 30-packet adversarial set,** a set of its own, with cross-bill deduplication proved to move no dev-half draft.
+  - **Test leftovers** on a long-lived stack (ADR 0026).
+
+  It also gives the per-day quota plan and what happens when a day's limit is hit midway.
