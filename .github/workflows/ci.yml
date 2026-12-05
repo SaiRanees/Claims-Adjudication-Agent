@@ -144,10 +144,12 @@ jobs:
       # The tests that need the migrated, seeded database, as claims_app, Temporal and
       # SeaweedFS. They skip themselves in the other jobs, which have none of the variables.
       # Here TEST_S3_REQUIRED makes the upload tests fail rather than skip if theirs go
-      # missing, so they can't look done without running.
+      # missing, so they can't look done without running. The tests that finalize a claim
+      # give it a policy year of their own, written as claims_owner.
       - name: Database, Temporal and S3 tests
         env:
           TEST_DATABASE_URL: ${{ env.APP_URL }}?sslmode=disable
+          TEST_OWNER_DATABASE_URL: ${{ env.OWNER_URL }}?sslmode=disable
           TEST_TEMPORAL_ADDRESS: localhost:7233
           TEST_S3_ENDPOINT: http://localhost:8333
           TEST_S3_BUCKET: ${{ env.S3_BUCKET }}

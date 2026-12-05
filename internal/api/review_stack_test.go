@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +16,7 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/agent"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/api/apigen"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/datagen"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
@@ -24,13 +24,10 @@ import (
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/review"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules/money"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/workflow"
 )
-
-// reviewMember is db/seed/dev.sql's member for this test: seeded-surgery-implant-03's policy year,
-// sum insured and continuous cover, on a policy of its own, so the ledger entries a decided claim
-// writes never touch the seeded scenarios' years (ADR 0024).
-var reviewMember = uuid.MustParse("01930000-0000-7000-8000-000000000203")
 
 // The session 5 and 6 acceptance test (docs/plan/week-6.md): uploadScenario's packet goes through
 // the API, the relay and the workflow on a replay client to in_review. A reviewer takes the task
@@ -38,43 +35,13 @@ var reviewMember = uuid.MustParse("01930000-0000-7000-8000-000000000203")
 // on a new task, keeping the model's value beside the change. The reviewer approves version 2,
 // and the workflow finalizes it: ledger entries, decided, and the audit chain. Every amount is
 // compared with the engine run outside the stack on the eval's own draft and classification.
+// The claim's member has a policy year of the run's own (freshCover), so the ledger entries
+// never spend a seeded year and never pile up across runs.
 func TestAReviewerDecidesAClaimThroughTheWorkflow(t *testing.T) {
-	cfg, err := llm.DefaultConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-	replay, err := llm.NewClient(llm.Options{
-		Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore("../../evals/extraction/cassettes"), Config: cfg,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	historyExporter(t) // an export run refuses a dirty tree before any worker starts
-	var evalPDFium *documents.PDFium
-	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
-		evalPDFium = pdfium
-		store := claims.NewStore(a.pool)
-		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: pipeline.AgentModeSingle}
-		x := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: replay}
-		return steps, &workflow.ModelActivities{
-			Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: replay},
-			Extractor:  x, Lines: x, Loop: x,
-		}
-	})
-	spec, packet := seededPacket(t, s)
-	if got := queryStrings(t, s, `SELECT count(*)::text FROM members WHERE id = $1`, reviewMember); fmt.Sprint(got) != "[1]" {
-		const msg = "dev.sql's review member isn't loaded: run go run ./cmd/dev seed"
-		if os.Getenv("TEST_S3_REQUIRED") != "" {
-			t.Fatal(msg)
-		}
-		t.Skip(msg)
-	}
-	want := evalClaim(t, evalPDFium, replay, cfg, pipeline.AgentModeSingle, spec)
-	if want.Outcome.Result == nil {
-		t.Fatalf("the eval couldn't run the engine on %s", spec.ID)
-	}
+	s, spec, packet, want := reviewStack(t)
+	cover := newFreshCover(t, spec)
 
-	claimID := submitThroughAPIFor(t, s, spec, packet, reviewMember)
+	claimID := submitThroughAPIFor(t, s, spec, packet, cover.Member)
 	waitForReview(t, s.temporal, claimID, 3*time.Minute)
 
 	// Version 1 is the eval's.
@@ -86,7 +53,7 @@ func TestAReviewerDecidesAClaimThroughTheWorkflow(t *testing.T) {
 	// The change: the implant becomes a road ambulance, which C.I.1.1(v) limits to ₹2,000.
 	label := lineLabel(t, want, "implants-devices")
 	change := review.Change{Label: label, Field: review.FieldCategory, Value: "road-ambulance"}
-	wantV2 := withChanges(t, spec.Policy.WordingUIN, want, []review.Change{change})
+	wantV2 := withChanges(t, spec.Policy.WordingUIN, want, want.Cover, []review.Change{change})
 	if int64(wantV2.Result.Payable) >= v1.PayablePaise {
 		t.Fatalf("the change pays %d, not less than version 1's %d: pick a line it moves", wantV2.Result.Payable, v1.PayablePaise)
 	}
@@ -124,19 +91,7 @@ func TestAReviewerDecidesAClaimThroughTheWorkflow(t *testing.T) {
 		Outcome: apigen.Approve, ReasonCodes: []apigen.DecisionReasonCode{apigen.Verified},
 		ClaimVersion: s.claim(t, reviewer, claimID).Version,
 	})
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	if err := s.temporal.GetWorkflow(ctx, "claim-"+claimID.String(), "").Get(ctx, nil); err != nil {
-		t.Fatalf("the claim's workflow: %v", err)
-	}
-	if got := queryStrings(t, s, `SELECT status || ' ' || (decided_at IS NOT NULL) FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[decided true]" {
-		t.Errorf("the claim is %v, want decided with decided_at", got)
-	}
-	if got := queryStrings(t, s, `SELECT kind || ' ' || amount_paise || ' ' || a.version FROM ledger_entries l
-		JOIN adjudications a ON a.id = l.adjudication_id WHERE l.claim_id = $1 ORDER BY kind`, claimID); fmt.Sprint(got) !=
-		fmt.Sprintf("[paid %d 2]", wantV2.Result.Ledger.Paid) {
-		t.Errorf("ledger entries %v, want version 2's paid %d alone", got, wantV2.Result.Ledger.Paid)
-	}
+	waitForDecided(t, s, claimID, 2, int64(wantV2.Result.Ledger.Paid))
 	counts := map[string]int{}
 	for _, a := range queryStrings(t, s, `SELECT action FROM audit_events WHERE claim_id = $1`, claimID) {
 		counts[a]++
@@ -149,6 +104,126 @@ func TestAReviewerDecidesAClaimThroughTheWorkflow(t *testing.T) {
 		}
 	}
 	exportHistory(t, s, claimID, "single-review-"+spec.ID)
+}
+
+// TestABalanceChangedClaimGoesBackToAPerson takes the workflow through finalize's
+// balance_changed branch (ADR 0024) the way TestFinalizeTwoClaimsOnOneYear does in the store: two
+// claims on one policy year, both adjudicated against the same cover, the second finalized after
+// the first has paid. The year's earlier use (an opening entry) leaves room for one claim's
+// payable and a half, so each claim's version 1 is the eval's figure, and once the first is paid
+// the cover binds on the second. Its finalize writes version 2 routed with balance_changed on a
+// new task and pays nothing; its approval pays version 2, the engine's figure on the cover left.
+// The second claim's history is the branch's (ADR 0023).
+func TestABalanceChangedClaimGoesBackToAPerson(t *testing.T) {
+	s, spec, packet, want := reviewStack(t)
+	cover := newFreshCover(t, spec)
+	payable := int64(want.Outcome.Result.Payable)
+	if want.Cover.PaidThisYear != 0 {
+		t.Fatalf("%s already has earlier use; the opening entry below assumes none", spec.ID)
+	}
+	opening := cover.Cover - payable - payable/2
+	cover.open(t, "paid", opening)
+
+	first := submitThroughAPIFor(t, s, spec, packet, cover.Member)
+	second := submitThroughAPIFor(t, s, spec, packet, cover.Member)
+	for _, id := range []uuid.UUID{first, second} {
+		waitForReview(t, s.temporal, id, 3*time.Minute)
+		if v1 := s.adjudication(t, id); v1.Version != 1 || v1.PayablePaise != payable {
+			t.Fatalf("claim %s's version %d pays %d, want version 1 paying the eval's %d: the opening entry bound early",
+				id, v1.Version, v1.PayablePaise, payable)
+		}
+	}
+
+	reviewer := s.token(t, platform.RoleReviewer, "test-reviewer-"+uuid.NewString())
+	approve := func(claimID, taskID uuid.UUID) {
+		s.lease(t, reviewer, taskID)
+		s.decide(t, reviewer, claimID, taskID, apigen.ReviewDecisionRequest{
+			Outcome: apigen.Approve, ReasonCodes: []apigen.DecisionReasonCode{apigen.Verified},
+			ClaimVersion: s.claim(t, reviewer, claimID).Version,
+		})
+	}
+	approve(first, openTask(t, s, first, 1))
+	waitForDecided(t, s, first, 1, payable)
+
+	// The second's finalize sees the first's entry: the cover left no longer holds version 1.
+	approve(second, openTask(t, s, second, 1))
+	task2 := openTask(t, s, second, 2)
+	spent := want.Cover
+	spent.PaidThisYear = money.Paise(opening + payable)
+	wantV2 := withChanges(t, spec.Policy.WordingUIN, want, spent, nil)
+	v2 := s.adjudication(t, second)
+	if v2.Version != 2 || v2.PayablePaise != int64(wantV2.Result.Payable) || v2.PayablePaise >= payable {
+		t.Errorf("version %d pays %d, want version 2 paying the engine's %d on the cover left, under version 1's %d",
+			v2.Version, v2.PayablePaise, wantV2.Result.Payable, payable)
+	}
+	if !slices.Contains(v2.ReasonCodes, "balance_changed") {
+		t.Errorf("version 2's reasons %v, want balance_changed among them", v2.ReasonCodes)
+	}
+	if got := queryStrings(t, s, `SELECT status || ' ' || coalesce((SELECT sum(amount_paise) FROM ledger_entries WHERE claim_id = c.id), 0)
+		FROM claims c WHERE c.id = $1`, second); fmt.Sprint(got) != "[in_review 0]" {
+		t.Errorf("after balance_changed the second claim is %v, want in_review with nothing in the ledger", got)
+	}
+	t.Logf("%s: each claim's version 1 pays %d; after the first is paid, the second's version 2 pays %d with %v",
+		spec.ID, payable, v2.PayablePaise, v2.ReasonCodes)
+
+	approve(second, task2)
+	waitForDecided(t, s, second, 2, int64(wantV2.Result.Ledger.Paid))
+	exportHistory(t, s, second, "single-balance-changed-"+spec.ID)
+}
+
+// reviewStack is the review tests' stack: the real workflow on its own task queue, with the
+// pipeline in single mode and the model queue answered from the eval's cassettes, and
+// uploadScenario's spec, packet and eval adjudication. An export run refuses a dirty tree here,
+// before any worker starts.
+func reviewStack(t *testing.T) (*stack, datagen.Spec, datagen.Packet, evalext.ClaimAdjudication) {
+	t.Helper()
+	cfg, err := llm.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay, err := llm.NewClient(llm.Options{
+		Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore("../../evals/extraction/cassettes"), Config: cfg,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	historyExporter(t)
+	var evalPDFium *documents.PDFium
+	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
+		evalPDFium = pdfium
+		store := claims.NewStore(a.pool)
+		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: pipeline.AgentModeSingle}
+		x := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: replay}
+		return steps, &workflow.ModelActivities{
+			Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: replay},
+			Extractor:  x, Lines: x, Loop: x,
+		}
+	})
+	spec, packet := seededPacket(t, s) // the hospital register comes from the scenario seed
+	want := evalClaim(t, evalPDFium, replay, cfg, pipeline.AgentModeSingle, spec)
+	if want.Outcome.Result == nil {
+		t.Fatalf("the eval couldn't run the engine on %s", spec.ID)
+	}
+	return s, spec, packet, want
+}
+
+// waitForDecided waits for the claim's workflow to complete after an approval, and checks the
+// claim is decided with one paid entry, of paid paise, from the approved version.
+func waitForDecided(t *testing.T, s *stack, claimID uuid.UUID, version int, paid int64) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if err := s.temporal.GetWorkflow(ctx, "claim-"+claimID.String(), "").Get(ctx, nil); err != nil {
+		t.Fatalf("the claim's workflow: %v", err)
+	}
+	if got := queryStrings(t, s, `SELECT status || ' ' || (decided_at IS NOT NULL) FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[decided true]" {
+		t.Errorf("the claim is %v, want decided with decided_at", got)
+	}
+	if got := queryStrings(t, s, `SELECT kind || ' ' || amount_paise || ' ' || a.version FROM ledger_entries l
+		JOIN adjudications a ON a.id = l.adjudication_id WHERE l.claim_id = $1 ORDER BY kind`, claimID); fmt.Sprint(got) !=
+		fmt.Sprintf("[paid %d %d]", paid, version) {
+		t.Errorf("ledger entries %v, want version %d's paid %d alone", got, version, paid)
+	}
 }
 
 // lineLabel is the label of the eval draft's first line the classifier put in category.
@@ -167,8 +242,9 @@ func lineLabel(t *testing.T, want evalext.ClaimAdjudication, category string) st
 }
 
 // withChanges is the engine and routing on the eval's draft and classification with the changes,
-// as the eval runs them (evals/extraction's AdjudicateMode), on the truth's pack and cover.
-func withChanges(t *testing.T, uin string, want evalext.ClaimAdjudication, changes []review.Change) agent.Outcome {
+// as the eval runs them (evals/extraction's AdjudicateMode), on the truth's pack and the cover
+// given: the truth's, or the truth's with more of the year spent.
+func withChanges(t *testing.T, uin string, want evalext.ClaimAdjudication, cover rules.Cover, changes []review.Change) agent.Outcome {
 	t.Helper()
 	ix, err := policy.ForWording(uin)
 	if err != nil {
@@ -183,7 +259,7 @@ func withChanges(t *testing.T, uin string, want evalext.ClaimAdjudication, chang
 	for _, m := range jobs.Missing(jobs.Checklist(jobs.PartTypes(pd.Input.Parts), pd.Context)) {
 		missing = append(missing, string(m))
 	}
-	o, err := agent.Adjudicate(want.Pack, want.Cover, ix, rcfg, agent.Claim{
+	o, err := agent.Adjudicate(want.Pack, cover, ix, rcfg, agent.Claim{
 		ClaimedPaise: pd.Input.Claim.ClaimedPaise, Draft: pd.Draft, Classification: want.Classification,
 		Source: review.SourceSingle, MissingDocuments: missing,
 		PagesInstructionText: slices.Contains(want.Outcome.Reasons, "instruction_text"),

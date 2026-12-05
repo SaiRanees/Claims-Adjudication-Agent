@@ -24,22 +24,29 @@ const (
 
 // localTestEnv returns the variables that point the database, Temporal and S3
 // tests at the local stack: TEST_DATABASE_URL (the claims database as
-// claims_app, with the password from .env), TEST_TEMPORAL_ADDRESS, and the
-// four TEST_S3_* variables (SeaweedFS, with the bucket and keys from .env). A
-// variable that is already set, even to an empty value, is left alone, so
-// setting one to "" still skips those tests; TEST_S3_ENDPOINT stands for all
-// four S3 variables.
+// claims_app, with the password from .env), TEST_OWNER_DATABASE_URL (the same
+// as claims_owner, which only the tests that finalize a claim use, to give it a
+// policy year of its own), TEST_TEMPORAL_ADDRESS, and the four TEST_S3_*
+// variables (SeaweedFS, with the bucket and keys from .env). A variable that is
+// already set, even to an empty value, is left alone, so setting one to ""
+// still skips those tests; TEST_S3_ENDPOINT stands for all four S3 variables.
 func localTestEnv(dotenv map[string]string, isSet func(string) bool) map[string]string {
 	vars := map[string]string{}
-	if pw := dotenv["CLAIMS_APP_PASSWORD"]; pw != "" && !isSet("TEST_DATABASE_URL") {
+	for _, db := range []struct{ name, role, password string }{
+		{"TEST_DATABASE_URL", "claims_app", dotenv["CLAIMS_APP_PASSWORD"]},
+		{"TEST_OWNER_DATABASE_URL", "claims_owner", dotenv["CLAIMS_OWNER_PASSWORD"]},
+	} {
+		if db.password == "" || isSet(db.name) {
+			continue
+		}
 		u := url.URL{
 			Scheme:   "postgres",
-			User:     url.UserPassword("claims_app", pw),
+			User:     url.UserPassword(db.role, db.password),
 			Host:     localPostgres,
 			Path:     "/claims",
 			RawQuery: "sslmode=disable",
 		}
-		vars["TEST_DATABASE_URL"] = u.String()
+		vars[db.name] = u.String()
 	}
 	if !isSet("TEST_TEMPORAL_ADDRESS") {
 		vars["TEST_TEMPORAL_ADDRESS"] = localTemporal
@@ -57,7 +64,7 @@ func localTestEnv(dotenv map[string]string, isSet func(string) bool) map[string]
 // testAddress is where the service a test variable points at must answer.
 func testAddress(name string) string {
 	switch {
-	case name == "TEST_DATABASE_URL":
+	case name == "TEST_DATABASE_URL", name == "TEST_OWNER_DATABASE_URL":
 		return localPostgres
 	case name == "TEST_TEMPORAL_ADDRESS":
 		return localTemporal
