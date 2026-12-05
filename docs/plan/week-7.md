@@ -71,7 +71,7 @@ Never session 1, and never the "no dev draft moves" proof in session 3.
 
 - [ ] **1. Reading (a) goes through the spec writer, under generator version 4, in both halves.** The category is in the specs, so the truth changes only through them (rule 9):
   - `cmd/datagen/seeded.go`'s ICU template writes `L03` as `icu-charges`.
-  - `datagen scenarios` gains `-rewrite`, as `seed` has. Run once, it writes all 60 seeded specs again.
+  - `datagen scenarios` gains `-rewrite`, as `seed` has. Run once, it writes all 60 seeded specs again. The writer reproduces them today: on 6 December, `go run ./cmd/datagen scenarios -out <scratch>` wrote 60 specs identical byte for byte to the committed ones, so the rewrite's only change is the template's.
   - The session stops if the rewrite changes anything except `L03`'s category in the ten ICU specs, or if `CheckSeeded` refuses one. The writer doesn't redraw a spec; it stops on one that doesn't adjudicate cleanly.
   - `golden.go`'s description table drops "Equipment Charges", which no golden spec prints. `golden-specs` regenerated into a scratch folder must match every committed golden spec byte for byte, or the session stops.
   - `internal/datagen.Version` becomes `"4"`. That moves every `truth.json` and the two pinned truth hashes, and changes the extraction report's setup. All of these move by runs, and no PDF hash moves.
@@ -131,8 +131,23 @@ Never session 1, and never the "no dev draft moves" proof in session 3.
   - The session copies the wording's claim-document list, with its clause and page, into a new file, `rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml`. Sai checks it against the PDF, and its SHA-256 is then pinned in `rulepacks_test.go`. Code reads it only after that.
   - Each item maps to a page type. An item no page type can show (for example, a police report, if the wording asks for one) is listed in the report as "not checkable by page type" and stays out of the score.
   - It is scored as `checklist_v2` beside v1's `checklist` in the extraction report. v1's pins stay. The writer adds the new keys as an addition and changes no existing key. If the writer refuses an added key, the session stops and reports.
-- [ ] **10. The adversarial set is a set of its own, scored under its own keys.**
-  - Adding its 15 dev packets to the dev half would move `claims: 57` and every pinned `/of` in both threshold files, which the writers refuse. Instead, `split.csv` gains 30 rows of type `adversarial-<problem>`, and the evals' `all` stays golden and seeded.
+- [ ] **10. The adversarial set is a set of its own, in a folder of its own, scored under its own keys.**
+  - Adding its 15 dev packets to the dev half would move `claims: 57` and every pinned `/of` in both threshold files, which the writers refuse.
+  - Rows in `split.csv` would touch every dev-half reader, because `Split` accepts only the six claim types:
+    - the evals;
+    - the recorders;
+    - the replay tests' orphan checks;
+    - `datagen seed` and its test;
+    - M3's gate.
+  - **Recommended: a folder like the fixtures'.** `evals/extraction/adversarial/` holds:
+    - the 30 specs;
+    - its own append-only `split.csv` (scenario, planted problem, half);
+    - its cassettes under `cassettes/<job>/`.
+
+    No dev-half reader changes. The dev half stays 57 by construction, and the adversarial packets aren't seeded or run through the stack in week 7.
+  - **Recording:** one new task, `dev record-adversarial`, records the set's dev half (pages, bills, facts, classifier and loop), asking only for requests without a cassette.
+  - **Rule 9** names its protected cassette folders, so the new one needs a sentence in CLAUDE.md, in Sai's words. Proposed: "the cassettes under evals/extraction/adversarial/cassettes/ change only by a run of `dev record-adversarial`, from a clean tree; never by hand, never deleted without Sai's written approval in the PR."
+  - The alternative is rows in `split.csv` under a new claim type, with every reader above taught to leave the set out. That is more code that must each be right, for the same result.
   - The report gains `/metrics/adversarial/…` for each mode: payable exact, planted problem caught, and strict silent errors. Its thresholds are added at their first values.
   - **Each spec states its expected reasons** (`expect.reasons`), and the eval reads them from the spec. The truth's shape doesn't change, so no generator v5 is needed.
   - **Nothing is tuned on the set in week 7.** v2 is frozen, and a miss is reported, not fixed.
@@ -166,6 +181,12 @@ Never session 1, and never the "no dev draft moves" proof in session 3.
   - **The relay.** With `SKIP_TEST_CLAIMS=true`, the relay's query leaves their rows alone. They stay unpublished, and `dev reset` clears them. Only `compose.yaml`'s `relay` service sets it. The relays that stack tests run in-process don't, so those tests still deliver their own claims.
   - **The queue.** With the same setting on the `api` service, `listReviewTasks` leaves test claims out unless the caller filters by `claimId`, which every test already does.
   - **The default is off.** A deployment that never sets it treats a `test-` subject like any other. The ADR says so, because otherwise a principal could hide its own claims.
+  - **The page's runs keep working.** They go through `dev app`'s relay, which is the one that skips. None of their subjects starts with `test-` (`cmd/dev/web.go` and `token.go`, 6 December):
+    - `web-test` mints `web-test` and `web-test-reviewer`;
+    - the demo mints `demo`;
+    - `dev token` defaults to `dev-<role>`.
+
+    A `cmd/dev` test pins that, so a renamed subject can't silently stop the browser test.
 
   The alternative is (a), **tests mark their own rows**: a migration adds a marker, and tests set it, or withdraw their tasks at clean-up through a new task status. It is explicit, but it needs a migration, an API path for stack tests to set the mark, and a store method only tests call. Today's `test-` prefix is already the mark, and (b) also covers the rows already in a long-lived database without a backfill.
 
@@ -262,6 +283,7 @@ Step 4, normalisation, gains cross-bill deduplication (session 3), and routing g
   - `demo -replay`.
 
   The 19 histories replay unchanged. They record workflow commands, not prompts, and none is re-exported.
+- [ ] **The figures the demo and `web-test` show,** written in this plan's result from report B and the stack runs: `seeded-medical-09` (₹44,288.90 on v1) and `seeded-surgery-implant-03` (₹1,28,365.25, and ₹1,01,860.25 after the override). The tests read their figures from the eval. These figures appear only in dated results (CLAUDE.md's status and weeks 5 and 6), which stay as written. No README or runbook quotes them.
 
 Done when:
 
@@ -295,7 +317,8 @@ Done when:
   - the timer replayed deterministically;
   - `TestClaimWorkflowAsksForDocuments` covering both branches in the test suite.
 - [ ] **The acceptance test, on a replay client, at 0 calls:**
-  - `seeded-surgery-implant-03`, uploaded with one gating document withheld, is asked for it. The withheld document is added and the claim resubmitted, and it reaches `in_review` equal to the eval's adjudication. All of its pages already have cassettes.
+  - **A dev packet that step 1's count shows complete on the gating list,** uploaded with one gating document withheld (`datagen upload -withhold`), is asked for exactly that document. The withheld document is added and the claim resubmitted, and it reaches `in_review` equal to the eval's adjudication. All of its pages already have cassettes.
+  - The packet isn't chosen in advance. `seeded-surgery-implant-03` routes with `incomplete_packet` today (weeks 5 and 6), and at ₹1,37,088 it may lack KYC, so it would be asked whatever is withheld. `web-test`, `workflow-review` and possibly the demo will meet the wait with it, which the short `DOCUMENTS_WAIT` covers.
   - A second claim reaches `in_review` after its deadline, with `incomplete_packet`.
   - Their histories are exported by a `-export` run from a clean tree.
 - [ ] **The evals,** where the new keys are additions written by runs:
@@ -322,7 +345,9 @@ Done when:
 - Docs: ADR 0022's amendment (`duplicate_line`, `possible_duplicate` and `patient_mismatch`).
 - The proof's code: `internal/extraction/normalize.go` (deduplication), `internal/review/route.go` (the reasons), and the name check beside `AssembleFacts`.
 - The generator: planted-problem fields in `internal/datagen/spec.go` and its renderer, reusing the instruction fixture's mechanism. A new `datagen adversarial` writes the 30 specs once.
-- The split: `evals/extraction/split.csv`, 30 rows appended.
+- The set's folder: `evals/extraction/adversarial/` (the 30 specs, its own `split.csv`, and `cassettes/<job>/`, written only by its recorder).
+- The recorder: `cmd/dev/main.go` (`record-adversarial`) and its test.
+- Docs: CLAUDE.md's rule 9, with the sentence Sai approves (item 10).
 - The scoring: `evals/extraction` and `evals/endtoend` (the adversarial set's group and keys).
 - Written only by recorders and runs: the adversarial dev packets' cassettes, the reports and the thresholds.
 
@@ -332,8 +357,8 @@ Done when:
   - a test pins the request hashes of every dev-half classifier and loop request.
 - [ ] **Deduplication and the name check,** each with table tests: an exact pair, each kind of near pair, a pair on one bill (not cross-bill, so untouched), and a name with an honorific and spacing differences.
 - [ ] **The generator's planted fields.** Existing packets render byte-identically: the pinned PDF and truth hashes don't move. If one would, the session stops.
-- [ ] **The 30 specs** (item 10), written once by `datagen adversarial`, each with its planted problem and expected reasons. They are checked by Sai before anything is recorded, then appended to `split.csv` with their halves.
-- [ ] **The recording,** on the frozen v2: the 15 dev packets, with the recorders taking the adversarial dev half. This is one day, or two in the worst case.
+- [ ] **The 30 specs** (item 10), written once by `datagen adversarial`, each with its planted problem and expected reasons. They are checked by Sai before anything is recorded, then listed with their halves in the set's own `split.csv`. The dev half's `split.csv`, the seed and M3's gate don't change, and a test holds the dev half at 57.
+- [ ] **The recording,** on the frozen v2: the 15 dev packets, by `dev record-adversarial`, from a clean tree with the worker stopped. This is one day, or two in the worst case.
 - [ ] **The scoring and a fresh report by runs,** with the adversarial thresholds added at their first values and every existing key unchanged. Every planted problem that isn't caught is listed with the reasons its claim did have.
 
 Done when:
@@ -362,6 +387,7 @@ Done when:
 Done when:
 
 - after `dev test` then `dev app` on one stack, no test claim's workflow starts, and the reviewer's queue holds no test claim;
+- `dev web-test` and `dev demo -replay` pass with the setting on;
 - with the setting off, nothing changes (tested);
 - and `go run ./cmd/dev check` passes.
 
@@ -404,7 +430,8 @@ Changes from Sai's brief and from week 6's sketch, and the checks behind them.
 | The ask comes before extraction, on page types alone | Decide first item 7 | `CheckPacket` needs the draft and `claim_drafts` is keyed by claim, so asking after it would need a backward move and a second draft |
 | Checklist v2 is scored, not gating | Decide first items 7 and 9 | All 22 golden dev packets already lack a summary, and v2 would ask most seeded packets for more; its accuracy is measured first |
 | The wait's length is a setting, not a figure from the wording | Decide first item 8 | The wording sets no such period, and tests need seconds |
-| The adversarial set doesn't join the dev half | Decide first item 10 | Both threshold files pin `claims: 57` and every denominator, and the writers refuse a change |
+| The adversarial set doesn't join the dev half, and lives in a folder of its own | Decide first item 10 | Both threshold files pin `claims: 57` and every denominator, which the writers refuse to change, and `Split` accepts only the six claim types, which every dev-half reader relies on |
+| The skip can't stop the browser test or the demo | Decide first item 12 | Their subjects are `web-test`, `web-test-reviewer` and `demo` (`cmd/dev/web.go`), none with the `test-` prefix |
 | Expected reasons live in the spec | Decide first item 10 | A truth field would need generator v5 and move every truth hash again |
 | Two planted problems need new checks | Decide first item 11 | No check compares a patient name with the member, and nothing deduplicates across bills |
 | Test leftovers have two sources | Decide first item 12 | The relay fix stops database tests' rows; stack tests' own workers still open tasks, so the queue needs its own answer |
@@ -414,7 +441,8 @@ Changes from Sai's brief and from week 6's sketch, and the checks behind them.
 
 Checked in the repo on 6 December 2026, at `552ee17`:
 
-- `cmd/datagen/seeded.go:516` and `golden.go:154` (the equipment line); `evals/extraction/scenarios/seeded-icu-step-down-03.yaml` (`L03`); `internal/datagen/truth.go` (`Version` "3"); `internal/datagen/spec.go` (the category read only in validation); `evals/extraction/split.csv` (the ICU halves, 112 scenarios);
+- `cmd/datagen/seeded.go:516` and `golden.go:154` (the equipment line); `evals/extraction/scenarios/seeded-icu-step-down-03.yaml` (`L03`); `internal/datagen/truth.go` (`Version` "3"); `internal/datagen/spec.go` (the category read for the truth's facts and in validation, never rendered); `evals/extraction/split.csv` and `split.go` (the ICU halves, 112 scenarios, the six claim types); a dry run of `datagen scenarios` into a scratch folder (60 of 60 identical);
+- `cmd/dev/web.go` and `token.go` (the subjects `web-test`, `web-test-reviewer`, `demo` and `dev-<role>`);
 - `internal/extraction/normalize_rules.go` (`definition24`); `evals/extraction/normalize.go` (`scoreRules`, `Definition24Expected`); `evals/thresholds.yaml` and `evals/thresholds-endtoend.yaml`;
 - `evals/reports/endtoend/2026-12-04-a3428480909d.md` (the ICU rows, `-05`'s loop result) and `evals/reports/extraction/2026-12-02-38dd46b00d56`;
 - `internal/llm/models.yaml`, `prompts/line_classifier/gemini/v1.md` and `prompts/agent_loop/gemini/v1.md`; the cassette folders (817 files);
