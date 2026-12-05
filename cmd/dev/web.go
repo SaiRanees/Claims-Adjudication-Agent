@@ -87,17 +87,25 @@ func app(ctx context.Context, _ []string) error {
 // webTest runs the page's browser test (TestThePageTakesAPacketToReview) against `dev app`. The
 // worker is started without the model key first, so it never polls the model queue: the test
 // serves that queue itself from the committed cassettes, and no live model call can be made.
+// The worker runs the single call, whatever .env says: the test compares the review's versions
+// with the eval's single-call figures, as the review acceptance test does.
 func webTest(ctx context.Context, _ []string) error {
 	// Compose reads a variable from this process before .env, so an empty key here starts the
 	// worker without one. The key itself is never read or printed.
 	if err := os.Setenv(modelKeyVar, ""); err != nil {
 		return err
 	}
+	if err := os.Setenv("AGENT_MODE", "single"); err != nil {
+		return err
+	}
 	started := time.Now()
-	// The app's services and what they depend on, but not otel-lgtm: on an 8 GB machine the
-	// stack, Vite and Chromium together don't fit beside it, so the test leaves it as it is
-	// (docker compose stop otel-lgtm frees about 600 MB; the services' trace export just fails).
+	// The app's services and what they depend on, which starts otel-lgtm too. On an 8 GB machine
+	// the stack, Vite and Chromium together don't fit beside it, so the test stops it again: that
+	// frees about 600 MB, and the services' trace export just fails until `dev up` brings it back.
 	if err := composeIn(ctx, nil, "--profile", "app", "up", "--build", "--detach", "api", "relay", "worker", "web"); err != nil {
+		return err
+	}
+	if err := composeIn(ctx, nil, "stop", "otel-lgtm"); err != nil {
 		return err
 	}
 	if err := bucketCORS(ctx, nil); err != nil {
@@ -121,12 +129,17 @@ func webTest(ctx context.Context, _ []string) error {
 			return err
 		}
 	}
-	var tok strings.Builder
+	// The submitter and the reviewer are different people: nobody reviews a claim they created.
+	var tok, reviewer strings.Builder
 	if err := mintToken(".env", []string{"submitter", "web-test"}, &tok, time.Now); err != nil {
 		return err
 	}
+	if err := mintToken(".env", []string{"reviewer", "web-test-reviewer"}, &reviewer, time.Now); err != nil {
+		return err
+	}
 	for name, v := range map[string]string{
-		"TEST_WEB_E2E": "1", "TEST_WEB_TOKEN": strings.TrimSpace(tok.String()), "TEST_PLAYWRIGHT_IMAGE": playwrightImage,
+		"TEST_WEB_E2E": "1", "TEST_WEB_TOKEN": strings.TrimSpace(tok.String()),
+		"TEST_WEB_REVIEWER_TOKEN": strings.TrimSpace(reviewer.String()), "TEST_PLAYWRIGHT_IMAGE": playwrightImage,
 	} {
 		if err := os.Setenv(name, v); err != nil {
 			return err
@@ -140,7 +153,8 @@ const keylessWorker = "GEMINI_API_KEY isn't set"
 
 // awaitKeylessWorker waits for the worker started after since to log that it has no model key.
 func awaitKeylessWorker(ctx context.Context, since time.Time) error {
-	deadline := time.Now().Add(2 * time.Minute)
+	// A recreated worker can take three minutes to reach Temporal on a machine short of memory.
+	deadline := time.Now().Add(5 * time.Minute)
 	for time.Now().Before(deadline) {
 		//nolint:gosec // G204: a fixed docker command; the only variable is a formatted timestamp.
 		out, err := exec.CommandContext(ctx, "docker", "compose", "--profile", "app", "logs", "--since", since.UTC().Format(time.RFC3339), "worker").CombinedOutput()

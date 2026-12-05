@@ -43,6 +43,8 @@ The tests that need the database, Temporal or SeaweedFS skip themselves unless `
 
 The database tests leave their test claims behind, because `claims_app` can't delete claims; `go run ./cmd/dev reset` clears them.
 
+The stack tests that decide a claim (the review tests and `dev web-test`) write ledger entries, which are never deleted, so each run gives its claim a policy year of its own instead of spending a seeded one. They write it as `claims_owner` through `TEST_OWNER_DATABASE_URL`, which `dev test` and `check` fill from `CLAIMS_OWNER_PASSWORD` in `.env` like the other variables, and which CI's Database job sets.
+
 ### The demo: one claim through the page to review
 
 [docs/demo.md](docs/demo.md) is the runbook. From a fresh clone, after the steps above and with a free-tier `GEMINI_API_KEY` in `.env`:

@@ -56,3 +56,49 @@ export async function getAdjudication(claimId: string): Promise<Adjudication | n
   if (!data) throw failure("Reading the adjudication", response, error);
   return data;
 }
+
+export type ReviewTask = components["schemas"]["ReviewTask"];
+export type ReviewTaskPage = components["schemas"]["ReviewTaskPage"];
+export type ReviewDecisionRequest = components["schemas"]["ReviewDecisionRequest"];
+export type ReviewOutcome = components["schemas"]["ReviewOutcome"];
+export type DecisionReasonCode = components["schemas"]["DecisionReasonCode"];
+export type InputField = components["schemas"]["InputField"];
+export type InputChange = components["schemas"]["InputChange"];
+export type AuditEvent = components["schemas"]["AuditEvent"];
+export type LineItem = components["schemas"]["LineItem"];
+
+/** listReviewTasks reads one page of the review queue, oldest submission first (ADR 0024). */
+export async function listReviewTasks(query: { claimId?: string; cursor?: string }): Promise<ReviewTaskPage> {
+  const { data, error, response } = await api.GET("/v1/review-tasks", { params: { query } });
+  if (!data) throw failure("Reading the review queue", response, error);
+  return data;
+}
+
+/** takeTask leases the task to the caller for 30 minutes, or renews their lease. */
+export async function takeTask(taskId: string): Promise<ReviewTask> {
+  const { data, error, response } = await api.POST("/v1/review-tasks/{taskId}/claim", { params: { path: { taskId } } });
+  if (!data) throw failure("Taking the task", response, error);
+  return data;
+}
+
+/** decide records the reviewer's decision on a task they hold. */
+export async function decide(taskId: string, body: ReviewDecisionRequest): Promise<ReviewTask> {
+  const { data, error, response } = await api.POST("/v1/review-tasks/{taskId}/decision", { params: { path: { taskId } }, body });
+  if (!data) throw failure("Recording the decision", response, error);
+  return data;
+}
+
+/** listAuditEvents reads the claim's whole audit trail, oldest first, a page at a time. */
+export async function listAuditEvents(claimId: string): Promise<AuditEvent[]> {
+  const events: AuditEvent[] = [];
+  let cursor: string | undefined;
+  do {
+    const { data, error, response } = await api.GET("/v1/claims/{claimId}/audit", {
+      params: { path: { claimId }, query: { limit: 100, ...(cursor ? { cursor } : {}) } },
+    });
+    if (!data) throw failure("Reading the audit trail", response, error);
+    events.push(...data.items);
+    cursor = data.nextCursor;
+  } while (cursor);
+  return events;
+}

@@ -69,3 +69,50 @@ dl.totals dd {
 code {
   font-size: 0.95em;
 }
+select,
+textarea {
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+}
+label.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: 1rem;
+}
+.filter {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.change {
+  align-items: end;
+  border-top: 1px dashed #8884;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-top: 0.5rem;
+}
+tr.flagged > * {
+  background: #f9a8251f;
+}
+ol.audit small {
+  opacity: 0.8;
+}
+.decision {
+  border-left: 0.3rem solid #1565c0;
+  margin-top: 1.5rem;
+  padding-left: 0.75rem;
+}
+.visually-hidden {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

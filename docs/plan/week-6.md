@@ -543,11 +543,91 @@ No model call was made, and `internal/rules`, the rule packs, cassettes, reports
 - The page: a reviewer's view in `web/src/`, with no new package.
 - The browser test: `web/e2e/`, and its Go driver beside `internal/api/web_stack_test.go`.
 
-- [ ] **`listAuditEvents`** (reviewer and admin), built and tested, for the page's audit trail.
-- [ ] **The page, in `web/`, still one page with no router:** a reviewer's token shows the queue (reasons, claim value, time waiting); a task's claim, with flagged lines first, each line's category, payable, clauses and confidence, and each adjustment's explanation; the audit trail; and a decision form (approve, correct or override, reason codes, changes by field). It never shows an input for a total. No new npm package: if one is needed, ADR 0021's table and Sai's approval come first.
-- [ ] **`dev web-test` extends:** the reviewer takes `seeded-surgery-implant-03` from `in_review`, overrides one line, sees version 2 and approves it, and the claim reaches `decided`. Keyless, with the model queue served from cassettes.
+- [x] **`listAuditEvents`** (reviewer and admin), built and tested, for the page's audit trail.
+- [x] **The page, in `web/`, still one page with no router:** a reviewer's token shows the queue (reasons, claim value, time waiting); a task's claim, with flagged lines first, each line's category, payable, clauses and confidence, and each adjustment's explanation; the audit trail; and a decision form (approve, correct or override, reason codes, changes by field). It never shows an input for a total. No new npm package: if one is needed, ADR 0021's table and Sai's approval come first.
+- [x] **`dev web-test` extends:** the reviewer takes `seeded-surgery-implant-03` from `in_review`, overrides one line, sees version 2 and approves it, and the claim reaches `decided`. Keyless, with the model queue served from cassettes.
 
 Done when `dev web-test` and `dev web-check` pass, the decision through the page equals session 5's acceptance result, and `go run ./cmd/dev check` passes.
+
+### Session 7's result (5 December)
+
+**Two fixes from #57 came first**, in their own commits.
+
+- **The review test's member.** `TestAReviewerDecidesAClaimThroughTheWorkflow` no longer runs on dev.sql's SYN-AS-000003, whose ₹1,00,00,000 bonus the wording doesn't allow.
+  - Each run writes a fresh policy, year and member as `claims_owner` (`internal/api`'s `freshCover`), from `datagen`'s seed plan for the scenario. The year, sum insured (₹5,00,000), bonus (none) and continuous cover are the spec's, so the ledger never accumulates across runs.
+  - Version 1 still pays the eval's ₹1,28,365.25, and version 2 ₹1,01,860.25.
+  - SYN-AS-000003 is gone from `dev.sql`, since nothing else used it. A database that loaded it keeps the rows until `dev reset`.
+  - The owner's URL reaches the tests as `TEST_OWNER_DATABASE_URL`: `dev test` fills it from `.env`, and CI's Database job sets it. Where `TEST_S3_REQUIRED` is set, a test without it fails rather than skips.
+- **The `balance_changed` history.** `TestABalanceChangedClaimGoesBackToAPerson` follows the race test's path on the stack.
+  - Two `seeded-surgery-implant-03` claims go on one fresh year, whose opening entry leaves one payable and a half of cover.
+  - Both version 1s pay the eval's ₹1,28,365.25.
+  - Once the first is paid, the second's finalize routes version 2 (₹60,973.49) with `balance_changed` and pays nothing. Version 2's approval decides it with one `paid` entry.
+  - Its history, `single-balance-changed-seeded-surgery-implant-03`, was exported by `go run ./cmd/dev workflow-review -export` from a clean tree at `fa9b085`. That run kept the review's history as it was: the export helper now keeps a committed history and writes only the missing.
+  - The replay test pins 19 histories, and all replay.
+  - The history and its pin are a second commit, because an export needs the test committed first.
+
+**`listAuditEvents`** is built for reviewers and admins.
+
+- It returns the claim's chain in order, a page at a time (`audit.ListAfter`), behind an opaque cursor.
+- Hashes are in hex, the first event has no `prevHash`, and details hold exact integers and strings.
+- Tests cover:
+  - each role;
+  - paging;
+  - a 404 for an unknown claim;
+  - a 400 for a bad cursor;
+  - an amount beyond 2^53 written exactly.
+- `streamClaimEvents` is now the only operation answering 501.
+
+**Two additions to the contract,** both optional for a caller, which the plan didn't list:
+
+- `ReviewTask.claimedPaise`, the claim value the queue shows;
+- `listReviewTasks`' `claimId` filter.
+
+The queue runs oldest submission first, and test leftovers fill a long-lived stack, so the task a recompute opens is otherwise pages away.
+
+**The review desk** (`web/src/Review.tsx`) is on the same page, with no router and no new package.
+
+- **The token decides the view.** The page reads the role from the token's payload only to choose a view; the API checks every call. A submitter's token shows the form, and a reviewer's or an admin's shows the desk. An admin can't take or decide a task.
+- **The token field** moved out of the claim form into the page's state, keeping its label and masked type, so the demo's selectors hold.
+- **The queue** shows each task's claim, version, reasons, claimed amount, time waiting and status. It has "Load more" and a claim filter.
+- **A task's claim** shows:
+  - its reasons and totals;
+  - the lines, flagged first: a line is flagged when it has draft flags or an engine flag names it. Each line shows its category, payable, clauses, confidence and flags.
+  - the claim-level flags;
+  - each adjustment's explanation and clause;
+  - the audit trail.
+- **The decision form** takes the outcome and the reason codes each outcome allows. It also takes changes by field, with a line picker for line fields, and amounts typed in rupees and sent as paise. It has no input for a total, and the browser test checks that.
+- **After a decision,** the page reads the claim's tasks and status every two seconds. It offers "Take version N" when a recompute opens a new task, and shows the claim decided when finalize is done.
+
+**`dev web-test` extends** to the decision. The worker is pinned to `AGENT_MODE=single`, whatever `.env` says, and stays keyless. The claim's member has a fresh year. After the upload, a second Playwright test (serial, with a reviewer's token minted for another subject):
+
+1. checks the queue's first page against the API, then finds the claim by its ID and takes its task;
+2. checks the lines in flagged-first order, the adjustments and the audit trail (ending in `review_task.leased`) against the API, and that the form has no total input;
+3. overrides the implant line to `road-ambulance` with `wrong_category`;
+4. takes version 2, sees the line's new category and payable, and approves it;
+5. sees the claim decided.
+
+The Go driver then checks the database against the eval and the engine:
+
+- version 1 pays the eval's figure;
+- version 2 pays the engine's on the override;
+- the claim is `decided`, with two tasks and version 2's one `paid` entry.
+
+**The result.** `go run ./cmd/dev web-test` passed on 5 December, with otel-lgtm stopped. Both Playwright tests passed, in 35.9 s together, and the Go driver passed in 77 s:
+
+- version 1 pays ₹1,28,365.25 (12836525 paise), the eval's figure;
+- version 2 pays ₹1,01,860.25 (10186025 paise), the engine's on the override;
+- the claim is `decided`.
+
+These are session 5's acceptance figures. The claim made 15 model requests, every one answered from a committed cassette, and `dev web-check` passed.
+
+The first runs found three things, all fixed:
+
+- **`dev web-test` stops otel-lgtm.** Starting the app's services starts it too, because they depend on it, so the test now stops it after they're up.
+- **The keyless wait is now five minutes, up from two.** On this machine a recreated worker took three minutes to reach Temporal.
+- **The decision form's Field and Line selects** are named by their captions alone (`aria-labelledby`). A wrapping label had added the selected option's text to the select's name ("Field Line amount (₹)"), which a screen reader would announce and which made the test's `getByLabel("Line")` match both selects.
+
+No model call was made, and `internal/rules`, the rule packs, cassettes, reports, thresholds, truth, golden cases and the existing histories didn't change.
 
 ## Not this week
 
