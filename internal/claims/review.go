@@ -88,12 +88,14 @@ func (t ReviewTask) Shown(now time.Time) ReviewTask {
 }
 
 // TaskFilter selects tasks for the queue. Status is empty for every undecided task; Reason
-// keeps tasks routed with it; After is the previous page's cursor.
+// keeps tasks routed with it; ClaimID, when not nil, keeps one claim's tasks; After is the
+// previous page's cursor.
 type TaskFilter struct {
-	Status string
-	Reason string
-	After  string
-	Limit  int
+	Status  string
+	Reason  string
+	ClaimID *uuid.UUID
+	After   string
+	Limit   int
 }
 
 // taskCursor is where a page of the queue ends, in its order.
@@ -140,8 +142,9 @@ func (s *Store) ListReviewTasks(ctx context.Context, f TaskFilter) ([]ReviewTask
 		WHERE `+status+`
 		  AND ($2 = '' OR $2 = ANY (t.reason_codes))
 		  AND (NOT $3 OR (c.submitted_at, t.created_at, t.id) > ($4, $5, $6))
+		  AND ($8::uuid IS NULL OR t.claim_id = $8)
 		ORDER BY c.submitted_at, t.created_at, t.id
-		LIMIT $7`, now, f.Reason, hasAfter, after.SubmittedAt, after.CreatedAt, after.ID, f.Limit+1)
+		LIMIT $7`, now, f.Reason, hasAfter, after.SubmittedAt, after.CreatedAt, after.ID, f.Limit+1, f.ClaimID)
 	if err != nil {
 		return nil, "", fmt.Errorf("listing review tasks: %w", err)
 	}
@@ -151,8 +154,7 @@ func (s *Store) ListReviewTasks(ctx context.Context, f TaskFilter) ([]ReviewTask
 	for rows.Next() {
 		var t ReviewTask
 		var at time.Time
-		if err := rows.Scan(&at, &t.ID, &t.ClaimID, &t.AdjudicationID, &t.AdjudicationVersion, &t.Reasons, &t.Status,
-			&t.Assignee, &t.LeaseExpiresAt, &t.Outcome, &t.DecidedAt, &t.AwaitsDecision, &t.DecisionID, &t.CreatedAt); err != nil {
+		if err := rows.Scan(append([]any{&at}, t.taskFields()...)...); err != nil {
 			return nil, "", fmt.Errorf("reading a review task: %w", err)
 		}
 		tasks = append(tasks, t.Shown(now))

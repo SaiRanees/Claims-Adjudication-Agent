@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/api/apigen"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/audit"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/claims"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
@@ -29,6 +30,8 @@ type Claims interface {
 	ReviewOf(ctx context.Context, claimID uuid.UUID) (claims.Review, error)
 	// StatusEvents is every status the claim has had, oldest first, from its audit chain.
 	StatusEvents(ctx context.Context, claimID uuid.UUID) ([]claims.StatusEvent, error)
+	// AuditEvents is one page of the claim's audit chain: at most limit events after seq after.
+	AuditEvents(ctx context.Context, claimID uuid.UUID, after int32, limit int) ([]audit.Record, error)
 	// ListReviewTasks, LeaseTask and Decide are the review queue (ADR 0024).
 	ListReviewTasks(ctx context.Context, f claims.TaskFilter) ([]claims.ReviewTask, string, error)
 	LeaseTask(ctx context.Context, taskID uuid.UUID, reviewer string) (claims.ReviewTask, error)
@@ -330,11 +333,6 @@ func (s *Server) GetAdjudication(ctx context.Context, req apigen.GetAdjudication
 		return nil, fmt.Errorf("claim %s's adjudication: %w", c.ID, err)
 	}
 	return apigen.GetAdjudication200JSONResponse(view), nil
-}
-
-// ListAuditEvents is not built yet.
-func (s *Server) ListAuditEvents(context.Context, apigen.ListAuditEventsRequestObject) (apigen.ListAuditEventsResponseObject, error) {
-	return nil, ErrNotImplemented
 }
 
 // StreamClaimEvents is not built yet.

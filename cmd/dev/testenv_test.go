@@ -11,9 +11,12 @@ const (
 )
 
 func TestLocalTestEnv(t *testing.T) {
-	const appVar = "CLAIMS_APP_PASSWORD"
+	const appVar, ownerVar = "CLAIMS_APP_PASSWORD", "CLAIMS_OWNER_PASSWORD"
 	dbURL := func(escapedPW string) string {
 		return "postgres://claims_app:" + escapedPW + "@localhost:5432/claims?sslmode=disable"
+	}
+	ownerURL := func(escapedPW string) string {
+		return "postgres://claims_owner:" + escapedPW + "@localhost:5432/claims?sslmode=disable"
 	}
 	s3 := map[string]string{"S3_BUCKET": "claim-documents", "S3_ACCESS_KEY": "claims-dev", "S3_SECRET_KEY": "s3-secret"}
 	withS3 := func(vars map[string]string) map[string]string {
@@ -62,6 +65,18 @@ func TestLocalTestEnv(t *testing.T) {
 			dotenv: map[string]string{appVar: oddPW},
 			set:    []string{"TEST_TEMPORAL_ADDRESS"},
 			want:   map[string]string{"TEST_DATABASE_URL": dbURL("p%40ss%2Fw%3Ard")},
+		},
+		{
+			name:   "fills the owner's URL from .env, escaped",
+			dotenv: map[string]string{appVar: plainPW, ownerVar: oddPW},
+			set:    []string{"TEST_TEMPORAL_ADDRESS"},
+			want:   map[string]string{"TEST_DATABASE_URL": dbURL(plainPW), "TEST_OWNER_DATABASE_URL": ownerURL("p%40ss%2Fw%3Ard")},
+		},
+		{
+			name:   "keeps the owner's URL already set",
+			dotenv: map[string]string{ownerVar: plainPW},
+			set:    []string{"TEST_TEMPORAL_ADDRESS", "TEST_OWNER_DATABASE_URL"},
+			want:   map[string]string{},
 		},
 	}
 	for _, tt := range tests {

@@ -1,19 +1,51 @@
-import { useId, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAdjudication, getClaim, setToken, type Adjudication, type Claim, type ClaimStatus } from "./api/client";
+import { Field } from "./Field";
 import { formatPaise, parsePaise } from "./money";
+import { ReviewDesk } from "./Review";
+import { roleOf } from "./role";
 import { awaitChecks, createClaim, sendFile, submit, type ClaimInput } from "./upload";
 
-// One page (ADR 0021): a form for the claim and its files, the upload, and then the claim's
-// status, polled every two seconds while it moves, with its proposed adjudication and the
-// reasons a person is looking at it.
+// One page with no router (ADR 0021). The bearer token decides what it shows: a submitter's
+// token, a form for the claim and its files, the upload, and then the claim's status, polled
+// every two seconds while it moves, with its proposed adjudication and the reasons a person is
+// looking at it; a reviewer's or an admin's, the review desk (Review.tsx).
+
+export function App() {
+  const [token, setTokenText] = useState("");
+  const role = roleOf(token);
+  const reviewing = role === "reviewer" || role === "admin";
+  return (
+    <main>
+      <h1>{reviewing ? "Review claims" : "Submit a claim"}</h1>
+      <fieldset>
+        <legend>Access</legend>
+        <Field
+          label="Bearer token"
+          name="token"
+          type="password"
+          autoComplete="off"
+          required
+          value={token}
+          onChange={(e) => {
+            setTokenText(e.target.value);
+            setToken(e.target.value);
+          }}
+          hint="From go run ./cmd/dev token submitter, or token reviewer for the review desk. Kept in this page's memory only."
+        />
+      </fieldset>
+      {reviewing ? <ReviewDesk key={token} canDecide={role === "reviewer"} /> : <SubmitClaim token={token} />}
+    </main>
+  );
+}
 
 const settled: ReadonlySet<ClaimStatus> = new Set(["in_review", "decided", "closed", "rejected", "failed"]);
 const reviewed: ReadonlySet<ClaimStatus> = new Set(["in_review", "decided", "closed"]);
 
 type Phase = { kind: "idle" } | { kind: "sending" } | { kind: "watching"; claimId: string } | { kind: "error" };
 
-export function App() {
+function SubmitClaim({ token }: { token: string }) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [message, setMessage] = useState("");
   // One key per claim the form describes, so a retry after a failure finds the same claim.
@@ -44,7 +76,12 @@ export function App() {
       showStatus();
       return;
     }
-    setToken(text("token"));
+    if (!token.trim()) {
+      setPhase({ kind: "error" });
+      setMessage("Paste a bearer token first.");
+      showStatus();
+      return;
+    }
     const input: ClaimInput = {
       memberId: text("memberId"),
       admittedOn: text("admittedOn"),
@@ -98,20 +135,8 @@ export function App() {
       : message;
 
   return (
-    <main>
-      <h1>Submit a claim</h1>
+    <>
       <form onSubmit={onSubmit}>
-        <fieldset>
-          <legend>Access</legend>
-          <Field
-            label="Bearer token"
-            name="token"
-            type="password"
-            autoComplete="off"
-            required
-            hint="From go run ./cmd/dev token submitter. Kept in this page's memory only."
-          />
-        </fieldset>
         <fieldset>
           <legend>Claim</legend>
           <Field label="Member ID" name="memberId" required />
@@ -139,20 +164,7 @@ export function App() {
       </p>
 
       {claim.data && <ClaimView claim={claim.data} adjudication={adjudication.data ?? null} loaded={adjudication.isFetched} />}
-    </main>
-  );
-}
-
-type FieldProps = { label: string; name: string; hint?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "name">;
-
-function Field({ label, name, hint, ...input }: FieldProps) {
-  const id = useId();
-  return (
-    <label htmlFor={id}>
-      {label}
-      <input id={id} name={name} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
-      {hint && <small id={`${id}-hint`}>{hint}</small>}
-    </label>
+    </>
   );
 }
 

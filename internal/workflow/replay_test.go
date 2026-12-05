@@ -31,7 +31,9 @@ import (
 // of each type with a claim the engine can't run (golden-15) and an inferred stay (golden-16),
 // and from the turn-limit test. Sessions 5 and 6 added the review's, from internal/api's
 // TestAReviewerDecidesAClaimThroughTheWorkflow (dev workflow-review -export): the review-decision
-// marker, an override's recompute and the approval's finalize, to decided.
+// marker, an override's recompute and the approval's finalize, to decided. Session 7 added
+// finalize's balance_changed branch, from TestABalanceChangedClaimGoesBackToAPerson: an approval
+// whose finalize finds the year's cover spent and routes version 2, then version 2's approval.
 var historyNames = []string{
 	"loop-golden-15-no-room-charge",
 	"loop-golden-16-undated-line",
@@ -42,6 +44,7 @@ var historyNames = []string{
 	"loop-seeded-medical-01",
 	"loop-seeded-surgery-implant-03",
 	"loop-step-limit-seeded-surgery-implant-03",
+	"single-balance-changed-seeded-surgery-implant-03",
 	"single-golden-15-no-room-charge",
 	"single-golden-16-undated-line",
 	"single-review-seeded-surgery-implant-03",

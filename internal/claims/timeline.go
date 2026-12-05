@@ -42,3 +42,9 @@ func (s *Store) StatusEvents(ctx context.Context, claimID uuid.UUID) ([]StatusEv
 	}
 	return events, nil
 }
+
+// AuditEvents reads one page of the claim's audit chain, in chain order: at most limit events
+// whose seq is above after.
+func (s *Store) AuditEvents(ctx context.Context, claimID uuid.UUID, after int32, limit int) ([]audit.Record, error) {
+	return audit.ListAfter(ctx, s.db, claimID, after, limit)
+}

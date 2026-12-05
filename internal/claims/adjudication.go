@@ -343,6 +343,8 @@ type ReviewTask struct {
 	// nil for a claim's first task.
 	DecisionID *uuid.UUID
 	CreatedAt  time.Time
+	// ClaimedPaise is the claim's claimed amount, which the queue shows.
+	ClaimedPaise int64
 }
 
 // SaveAdjudication writes the claim's adjudication (version 1, when the engine
@@ -499,15 +501,21 @@ func insertAdjudication(ctx context.Context, tx pgx.Tx, claimID uuid.UUID, versi
 	return id, nil
 }
 
-// taskSelect reads tasks as t, with their adjudication's version; a caller adds the WHERE.
+// taskSelect reads tasks as t, with their adjudication's version and their claim's claimed
+// amount; a caller adds the WHERE.
 const taskSelect = `SELECT t.id, t.claim_id, t.adjudication_id, a.version, t.reason_codes, t.status, t.assignee,
-	t.lease_expires_at, t.outcome, t.decided_at, t.awaits_decision, t.decision_id, t.created_at
-	FROM review_tasks t LEFT JOIN adjudications a ON a.id = t.adjudication_id`
+	t.lease_expires_at, t.outcome, t.decided_at, t.awaits_decision, t.decision_id, t.created_at, tc.claimed_amount_paise
+	FROM review_tasks t LEFT JOIN adjudications a ON a.id = t.adjudication_id JOIN claims tc ON tc.id = t.claim_id`
+
+// taskFields are where a taskSelect row scans to, in its order.
+func (t *ReviewTask) taskFields() []any {
+	return []any{&t.ID, &t.ClaimID, &t.AdjudicationID, &t.AdjudicationVersion, &t.Reasons, &t.Status, &t.Assignee,
+		&t.LeaseExpiresAt, &t.Outcome, &t.DecidedAt, &t.AwaitsDecision, &t.DecisionID, &t.CreatedAt, &t.ClaimedPaise}
+}
 
 func scanTask(row pgx.Row) (ReviewTask, error) {
 	var t ReviewTask
-	err := row.Scan(&t.ID, &t.ClaimID, &t.AdjudicationID, &t.AdjudicationVersion, &t.Reasons, &t.Status, &t.Assignee,
-		&t.LeaseExpiresAt, &t.Outcome, &t.DecidedAt, &t.AwaitsDecision, &t.DecisionID, &t.CreatedAt)
+	err := row.Scan(t.taskFields()...)
 	return t, err
 }
 

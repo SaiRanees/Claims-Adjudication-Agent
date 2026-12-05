@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 )
 
 // The dev half through the workflow (docs/plan/week-6.md, session 4): internal/api's
@@ -67,14 +68,16 @@ func devHalfArgs(args []string) (map[string]string, []string, error) {
 	return map[string]string{devHalfVar: mode}, []string{"-timeout", devHalfTimeout, "-v", "-run", "^(" + devHalfTest + ")$", devHalfAPIPackage}, nil
 }
 
-// reviewTest is internal/api's review acceptance test (docs/plan/week-6.md, sessions 5 and 6):
-// one packet through the workflow to in_review, an override, version 2 and its approval, to
-// decided with its ledger entries.
-const reviewTest = "TestAReviewerDecidesAClaimThroughTheWorkflow"
+// reviewTests are internal/api's review tests on the stack (docs/plan/week-6.md): the acceptance
+// test (sessions 5 and 6: one packet through the workflow to in_review, an override, version 2
+// and its approval, to decided with its ledger entries) and the balance_changed branch (two
+// claims on one policy year; the second's finalize finds the cover spent and routes version 2,
+// which its approval pays). Each runs on a policy year of its own.
+var reviewTests = []string{"TestAReviewerDecidesAClaimThroughTheWorkflow", "TestABalanceChangedClaimGoesBackToAPerson"}
 
-// workflowReview runs the review acceptance test on the stack, and with -export writes the
-// history of its decided workflow, which the replay test reads (ADR 0023). The dev half's
-// histories end at in_review and were exported before decisions existed; this one carries the
+// workflowReview runs the review tests on the stack, and with -export writes the history of each
+// decided workflow not already exported, which the replay test reads (ADR 0023). The dev half's
+// histories end at in_review and were exported before decisions existed; these carry the
 // review-decision marker, the signals, the recompute and the finalize.
 func workflowReview(ctx context.Context, args []string) error {
 	env, goArgs, err := reviewArgs(args)
@@ -101,5 +104,5 @@ func reviewArgs(args []string) (map[string]string, []string, error) {
 		}
 		env[exportHistoryVar] = "1"
 	}
-	return env, []string{"-timeout", "30m", "-v", "-run", "^(" + reviewTest + ")$", devHalfAPIPackage}, nil
+	return env, []string{"-timeout", "30m", "-v", "-run", "^(" + strings.Join(reviewTests, "|") + ")$", devHalfAPIPackage}, nil
 }

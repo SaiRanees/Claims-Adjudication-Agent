@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -327,7 +328,8 @@ var (
 
 // exportHistory writes the claim's completed workflow history as name through the export helper
 // when TEST_EXPORT_HISTORIES is set (ADR 0023), and does nothing otherwise. The tree must be
-// clean when the first history of the run is written.
+// clean when the first history of the run is written. A history already committed under the
+// name is kept as it is, never written again (rule 10), so an export run adds only the missing.
 func exportHistory(t *testing.T, s *stack, claimID uuid.UUID, name string) {
 	t.Helper()
 	e := historyExporter(t)
@@ -335,6 +337,10 @@ func exportHistory(t *testing.T, s *stack, claimID uuid.UUID, name string) {
 		return
 	}
 	path, err := e.Export(context.Background(), s.temporal, "claim-"+claimID.String(), name)
+	if errors.Is(err, workflow.ErrHistoryExists) {
+		t.Logf("%s is already exported; kept as it is", name)
+		return
+	}
 	if err != nil {
 		t.Errorf("exporting %s: %v", name, err)
 		return

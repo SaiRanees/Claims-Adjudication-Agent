@@ -565,6 +565,11 @@ export interface components {
             /** Format: uuid */
             claimId: string;
             /**
+             * Format: int64
+             * @description The claim's claimed amount, which the queue shows beside its reasons.
+             */
+            claimedPaise: number;
+            /**
              * Format: int32
              * @description The adjudication version the task asks a person to decide on. Absent when the engine
              *     couldn't run the claim, which then can't be approved.
@@ -1039,6 +1044,8 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["ReviewTaskStatus"];
                 reasonCode?: components["schemas"]["ReasonCode"];
+                /** @description Only this claim's tasks, such as the task a recompute opened. */
+                claimId?: string;
                 /** @description The `nextCursor` from the previous page. */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
