@@ -11,6 +11,7 @@ import (
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/policy"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
 )
 
 // Normalisation in the eval (week 4, session 4): the draft of the engine's
@@ -504,12 +505,17 @@ func normalizeAll(res *Result, m *Metrics, packets []Packet, bills LineRun, fact
 		if err != nil {
 			return err
 		}
+		checklistV2, err := scoreChecklistV2(pk.Truth, c.Parts, pd.Context)
+		if err != nil {
+			return err
+		}
 		for _, g := range []string{pk.Group, GroupAll} {
 			n := m.Normalization[g]
 			n.plus(s)
 			m.Normalization[g] = n
 			cs := m.Classification[g]
 			cs.Checklist.plus(checklist)
+			cs.ChecklistV2.plus(checklistV2)
 			m.Classification[g] = cs
 		}
 	}
@@ -522,4 +528,66 @@ func normalizeAll(res *Result, m *Metrics, packets []Packet, bills LineRun, fact
 		m.Normalization[g] = n
 	}
 	return nil
+}
+
+// TruthPayable is what the engine pays on the packet's truth: the amount checklist_v2 judges KYC
+// by (ADR 0025).
+func TruthPayable(tr datagen.Truth) (int64, error) {
+	reg, err := rulepacks.Registry()
+	if err != nil {
+		return 0, err
+	}
+	e := tr.Engine
+	period, cover, facts, err := datagen.EngineInput(e.Policy, e.Cover, e.Facts)
+	if err != nil {
+		return 0, err
+	}
+	pack, err := reg.Select(period, facts.Admission)
+	if err != nil {
+		return 0, err
+	}
+	res, err := rules.Adjudicate(pack, facts, cover)
+	if err != nil {
+		return 0, fmt.Errorf("the engine on the truth: %w", err)
+	}
+	return int64(res.Payable), nil
+}
+
+// scoreChecklistV2 compares checklist_v2 as the packet derives it with the truth's, item by item
+// over every item either requires: an item is right when both require it and agree on whether it
+// is present. The truth requires surgery, an implant, an investigation and KYC from its own
+// engine facts and the engine's payable. The packet derives the first two from the draft and
+// KYC from the claimed amount, as the ask does, and derives no investigation requirement before
+// the line classifier runs (ADR 0025).
+func scoreChecklistV2(tr datagen.Truth, parts []jobs.Part, derived jobs.ClaimContext) (Ratio, error) {
+	truthCtx, err := ClaimContextOf(tr)
+	if err != nil {
+		return Ratio{}, err
+	}
+	payable, err := TruthPayable(tr)
+	if err != nil {
+		return Ratio{}, err
+	}
+	v2 := jobs.ContextV2{Surgery: truthCtx.Surgery, ImplantBilled: truthCtx.ImplantBilled, KYCAmountPaise: payable}
+	for _, l := range tr.Engine.Facts.Lines {
+		if rules.Category(l.Category) == rules.CategoryDiagnostics {
+			v2.InvestigationBilled = true
+		}
+	}
+	var truthDocs []jobs.PageType
+	for _, d := range tr.Documents {
+		truthDocs = append(truthDocs, PageTypeOf(d))
+	}
+	want := jobs.ChecklistV2(truthDocs, v2)
+	got := jobs.ChecklistV2(jobs.PartTypes(parts), jobs.ContextV2{
+		Surgery: derived.Surgery, ImplantBilled: derived.ImplantBilled, KYCAmountPaise: derived.ClaimedPaise,
+	})
+	var r Ratio
+	for i, w := range want {
+		if !w.Required && !got[i].Required {
+			continue
+		}
+		r.add(w == got[i])
+	}
+	return r, nil
 }

@@ -288,6 +288,7 @@ func (r Report) Markdown() []byte {
 	crow("Page types right", func(c Classification) string { return pct(c.Types) })
 	crow("Parts grouped exactly", func(c Classification) string { return pct(c.Parts) })
 	crow("Checklist items right", func(c Classification) string { return pct(c.Checklist) })
+	crow("Checklist v2 (the wording's claim documents) items right", func(c Classification) string { return pct(c.ChecklistV2) })
 	crow("Failed answers", func(c Classification) string { return fmt.Sprint(c.FailedAnswers) })
 	crow("Repeated pages", func(c Classification) string { return fmt.Sprint(c.RepeatedPages) })
 	crow("Pages without a text layer", func(c Classification) string { return fmt.Sprint(c.NoTextLayer) })

@@ -76,3 +76,61 @@ func TestGatingListMatchesTheTranscription(t *testing.T) {
 		}
 	}
 }
+
+// ClaimDocuments are the transcribed list's eleven checkable items, with its page types, and the
+// gating list is the subset of them ADR 0025 asks for.
+func TestClaimDocumentsAreTheTranscriptionsCheckableItems(t *testing.T) {
+	d, err := rulepacks.DocumentsFor("GODHLIP24179V022324")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, _ := d.List("claim-documents")
+	var checkable []rulepacks.DocumentItem
+	for _, it := range l.Items {
+		if it.Checkable {
+			checkable = append(checkable, it)
+		}
+	}
+	if len(checkable) != len(extraction.ClaimDocuments) {
+		t.Fatalf("%d checkable items in the transcription, %d in ClaimDocuments", len(checkable), len(extraction.ClaimDocuments))
+	}
+	for i, it := range checkable {
+		c := extraction.ClaimDocuments[i]
+		var shown []string
+		for _, s := range c.Shown {
+			shown = append(shown, string(s))
+		}
+		if c.Numeral != it.Numeral || !slices.Equal(shown, it.PageTypes) {
+			t.Errorf("item %d: ClaimDocuments has %s %v, the transcription %s %v", i, c.Numeral, shown, it.Numeral, it.PageTypes)
+		}
+	}
+	for _, g := range extraction.GatingList {
+		if !slices.ContainsFunc(extraction.ClaimDocuments, func(c extraction.ClaimDocument) bool { return c.Numeral == g.Numeral }) {
+			t.Errorf("gating item %s is not a claim document", g.Numeral)
+		}
+	}
+}
+
+func TestChecklistV2(t *testing.T) {
+	present := []extraction.PageType{"claim_form", "prescription", "pharmacy_bill", "payment_receipt", "discharge_summary", "ot_notes"}
+	items := extraction.ChecklistV2(present, extraction.ContextV2{Surgery: true, KYCAmountPaise: extraction.KYCThresholdPaise})
+	got := map[string]extraction.ItemV2{}
+	for _, it := range items {
+		got[it.Numeral] = it
+	}
+	if len(items) != 11 {
+		t.Fatalf("%d items, want 11", len(items))
+	}
+	for numeral, want := range map[string][2]bool{ // required, present
+		"i": {true, true}, "ii": {true, false}, "iii": {true, true}, "iv": {true, true}, "v": {true, true}, "vi": {true, true},
+		"vii": {false, false}, "viii": {true, true}, "ix": {false, false}, "xi": {true, false}, "xii": {false, false},
+	} {
+		if got[numeral].Required != want[0] || got[numeral].Present != want[1] {
+			t.Errorf("item %s: required %v present %v, want %v", numeral, got[numeral].Required, got[numeral].Present, want)
+		}
+	}
+	over := extraction.ChecklistV2(present, extraction.ContextV2{KYCAmountPaise: extraction.KYCThresholdPaise + 1, InvestigationBilled: true, ImplantBilled: true})
+	if !over[10].Required || over[10].Numeral != "xii" || !over[6].Required || !over[8].Required || over[7].Required {
+		t.Errorf("conditions: %+v", over)
+	}
+}
