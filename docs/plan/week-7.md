@@ -347,25 +347,25 @@ Sai decided on 6 December not to adopt v2 for either job, and approved deleting 
 - The tooling: `internal/datagen/upload.go` (`-withhold <type>` and a later `-add`), and the page in `web/src/`.
 
 - [x] **First, at 0 calls:** list which dev claims the gating list (item 7) would ask, and for what, from the eval's grouping. Then write in this plan's result which stack tests, web tests and demo runs will now meet a wait. Each of those runs sets `DOCUMENTS_WAIT` in seconds.
-- [ ] **The list** (item 9), transcribed and then checked by Sai before any code reads it.
-- [ ] **ADR 0025 and the contract,** then `dev gen`, `dev web-gen` and `dev lint-api`.
-- [ ] **Migration 000008** and db-check, in one commit.
-- [ ] **The ask, the wait, resubmission and the deadline** (item 8), with tests:
+- [x] **The list** (item 9), transcribed and then checked by Sai before any code reads it.
+- [x] **ADR 0025 and the contract,** then `dev gen`, `dev web-gen` and `dev lint-api`.
+- [x] **Migration 000008** and db-check, in one commit.
+- [x] **The ask, the wait, resubmission and the deadline** (item 8), with tests:
   - the request and the move in one transaction;
   - a resubmission in `awaiting_documents` by the owner, and by another submitter (404);
   - a second ask never made;
   - the timer replayed deterministically;
   - `TestClaimWorkflowAsksForDocuments` covering both branches in the test suite.
-- [ ] **The acceptance test, on a replay client, at 0 calls:**
+- [x] **The acceptance test, on a replay client, at 0 calls:**
   - **A dev packet that step 1's count shows complete on the gating list,** uploaded with one gating document withheld (`datagen upload -withhold`), is asked for exactly that document. The withheld document is added and the claim resubmitted, and it reaches `in_review` equal to the eval's adjudication. All of its pages already have cassettes.
   - The packet isn't chosen in advance. `seeded-surgery-implant-03` routes with `incomplete_packet` today (weeks 5 and 6), and at ₹1,37,088 it may lack KYC, so it would be asked whatever is withheld. `web-test`, `workflow-review` and possibly the demo will meet the wait with it, which the short `DOCUMENTS_WAIT` covers.
   - A second claim reaches `in_review` after its deadline, with `incomplete_packet`.
   - Their histories are exported by a `-export` run from a clean tree.
-- [ ] **The evals,** where the new keys are additions written by runs:
+- [x] **The evals,** where the new keys are additions written by runs:
   - `checklist_v2` scored in the extraction report;
   - the end-to-end report shows what each claim would be asked for, against the truth's missing documents;
   - payables are unchanged: the eval models the deadline passing.
-- [ ] **The page:**
+- [x] **The page:**
   - a submitter sees the requested documents and the due time;
   - can add files and resubmit;
   - `dev web-test` covers the ask with a short wait.
@@ -399,6 +399,17 @@ Done when:
 2. **Items iv and vii:** iv as mapped accepts a pharmacy bill, and vii has no condition in the wording, so checklist v2 will mark most seeded packets incomplete.
 
 **A correction to item 8's citation:** the 15 days to submit a claim are in the table on page 17 (28.2), and the 15-day settlement is on page 15 (clause 16) and page 18 (28.d), not "pages 16 and 17". ADR 0025 should cite those pages.
+
+### Session 2's result (6 December 2026, at 0 calls)
+
+**The ask.** After grouping, a claim whose packet lacks a gating document (claim form, discharge summary, hospital bill, payment receipt, KYC over ₹1 lakh) is asked once and waits in `awaiting_documents`. Its submitter adds files and submits again, or the deadline passes and a person sees `incomplete_packet`. ADR 0025 holds the decisions, among them the two Sai ruled on: item iii takes an admission advice or a prescription, item vii is a JUDGMENT item, and the ask uses the claimed amount as a conservative proxy for item xii's "claim liability" (it can over-ask and never miss) while `checklist_v2` scores the computed payable.
+
+- **Schema and API:** migration 000008 (`document_requests` insert-only, `claims.documents_complete_at`), db-check 170. `Claim.documentRequest` and `submitClaim` in `awaiting_documents` (404 for another submitter, 403 for another role).
+- **Workflow:** behind `GetVersion("missing-documents")`. The 19 earlier histories replay unchanged, and two new ones (the resubmission and the deadline of `seeded-medical-09` with its claim form withheld) were exported from a clean tree, so 21 are pinned and replayed. A check still running at the deadline is drained before the files are read.
+- **Evals, new keys only:** extraction report `2026-12-06-404d67b809bc` has `checklist_v2` at 440 of 487 items (90.3%) beside v1's 271 of 277; end-to-end report `2026-12-06-9cabcbf19139` records per claim what the ask and v2 would request (31 of 57 and 51 of 57 claims) and equals the previous report in every other figure. Thresholds gained v2's denominators and floors and nothing moved.
+- **The page:** a claim in `awaiting_documents` shows the types asked for and the due time, with a form that adds files and submits again. `dev web-test` now takes `seeded-surgery-implant-03` through that ask (KYC, added from `seeded-medical-09`'s claim form) before the review: version 1 pays ₹1,28,365.25 and version 2 ₹1,01,860.25 as before, with 20 model requests all from committed cassettes. The worker runs with `DOCUMENTS_WAIT=30m`.
+- **Gates, all at 0 calls:** M3's gate `workflow-dev-half both` passed 57 of 57 in each mode with the short wait (31 claims carry `incomplete_packet` from the deadline); `workflow-review` passed its four tests, two of them the ask; `demo -replay` passed (`seeded-medical-09` is complete, so it meets no wait: 22 model calls from cassettes, in_review in loop mode).
+- **Not done here:** the end-to-end Markdown report doesn't print the asked counts (they are in its JSON), and `checklist_v2` gates nothing.
 
 ## Session 3: the adversarial set and cross-bill deduplication
 
