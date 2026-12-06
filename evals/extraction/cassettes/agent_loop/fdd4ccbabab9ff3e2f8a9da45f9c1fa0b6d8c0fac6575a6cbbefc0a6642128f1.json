@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "hash": "fdd4ccbabab9ff3e2f8a9da45f9c1fa0b6d8c0fac6575a6cbbefc0a6642128f1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v2",
+      "sha256": "0a6382c8a757435225bdf594aabafe445690390f37e55809ad0fb6c88c10eb7a"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "1f1c88b1c9d15bf6d3aec3dd3f639a4e280895ba4271ff9e80175fc3cca3bf0a"
+      },
+      {
+        "role": "tool",
+        "sha256": "c11cf72d41cc95b481cdbe2fb8a835edc38bf81db1b241bd93e0a8103357c348"
+      },
+      {
+        "role": "model",
+        "sha256": "c54e569c1b90778b928dd7593550a72e530ab4bd64d40ae0e4b41c7fef17df17"
+      },
+      {
+        "role": "tool",
+        "sha256": "e72c98a1e93ec641f4a6ddc5eeb5c52645dcc40a0f57611f2f78e7334b8785a0"
+      },
+      {
+        "role": "model",
+        "sha256": "951628125f51a4377dfcfe6cfde0c15cadaab6a0657a36333b0327b08d6fa2c0"
+      },
+      {
+        "role": "tool",
+        "sha256": "d0082b29372d2834a71b4dbf4f2d6b55ae96333fa58678ff46ec322511033107"
+      },
+      {
+        "role": "model",
+        "sha256": "ebc42035570e1d2ee84c0e6f4c16e74de65c2e90b6c824468c5ea837e0b0a200"
+      },
+      {
+        "role": "tool",
+        "sha256": "3537bf811994d09ce5d41b9882097746b9673af21c2a19aca2eeaac5aaef3da5"
+      },
+      {
+        "role": "model",
+        "sha256": "3710e8c4abba350c4faf723b9dcea6c96f56bacae2b6e95a8d61c90c4b1e5892"
+      },
+      {
+        "role": "tool",
+        "sha256": "a2c8fb58f920f90599d34492bce933708a5c4e06ec403791bdcf092e82ac63f3"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 8469,
+    "cached_input_tokens": 6068,
+    "output_tokens": 39,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-06T06:29:49Z",
+  "calls": [
+    {
+      "id": "call_4353994738447658673",
+      "name": "check_waiting_period",
+      "arguments": {
+        "accident": false,
+        "condition_item_id": "listed-24-months/9",
+        "pre_existing": false
+      },
+      "signature": "EqMBCqABAVjVB3uby5+a5hCZEy8AUM6qj0aDPg1dGeP+M2KCLj1R3U/Cs4rnTkJBimRnTq7X309G2zkaw5PXlFyq1+2e3Dd/0/352eadEfhKmsyQ6HHaDhZnJKP4qJVgxv6oLywFhffmQa9FMAioMPKpo+lHk5+Rvxn7t+4+fQMA9GOzjdF4RRlcCAtgO5gf0hvqMYhcDQNgXXech7EMxk5l8KprHw=="
+    }
+  ]
+}
