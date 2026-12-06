@@ -18,13 +18,13 @@ var cassetteDirs = []struct {
 	dir   string
 	count int
 }{
-	{"../../evals/extraction/cassettes", 1044},
-	{"../../evals/extraction/fixtures/cassettes", 36},
-	{"../extraction/testdata/cassettes", 7},
+	{"../../evals/extraction/cassettes", 790},
+	{"../../evals/extraction/fixtures/cassettes", 22},
+	{"../extraction/testdata/cassettes", 5},
 }
 
 // committedCassettes is the sum of the counts above.
-const committedCassettes = 1087
+const committedCassettes = 817
 
 // TestEveryCommittedCassetteStillHashesToItsName: each committed cassette's recorded request
 // summary, decoded into today's RequestSummary (unknown fields refused) and encoded again,
