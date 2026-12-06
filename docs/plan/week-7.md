@@ -135,8 +135,8 @@ Never session 1, and never the "no dev draft moves" proof in session 3.
   - **Versioning.** All of this sits behind `GetVersion("missing-documents")`, and the 19 committed histories still replay on the old path.
 
   **Decided 6 December: as recommended, with two choices.**
-  - **`DOCUMENTS_WAIT` defaults to 15 days.** ADR 0025 records it as a product choice matching the wording's 15-day limit for submitting a reimbursement claim (pages 16 and 17), not as a rule of the wording.
-  - **ADR 0025 also stores the time a claim's documents became complete,** beside `submitted_at`, so the future settlement timer can run from either. The wording's 15-day settlement clause counts from "submission of claim", and which of the two that means is left to the timer's own decision.
+  - **`DOCUMENTS_WAIT` defaults to 15 days.** ADR 0025 records it as a product choice matching the wording's 15-day limit for submitting a reimbursement claim (the table in clause 28.2, page 17; corrected 6 December from "pages 16 and 17"), not as a rule of the wording.
+  - **ADR 0025 also stores the time a claim's documents became complete,** beside `submitted_at`, so the future settlement timer can run from either. The wording's 15-day settlement (clause 16, page 15, and clause 28.d, page 18) counts from "submission of claim", and which of the two that means is left to the timer's own decision.
 - [x] **9. Checklist v2's list is transcribed from the wording and checked by Sai, as ADR 0018's lists were.**
   - The session copies the wording's claim-document list, with its clause and page, into a new file, `rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml`. Sai checks it against the PDF, and its SHA-256 is then pinned in `rulepacks_test.go`. Code reads it only after that.
   - Each item maps to a page type. An item no page type can show (for example, a police report, if the wording asks for one) is listed in the report as "not checkable by page type" and stays out of the score.

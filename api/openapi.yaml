@@ -213,15 +213,19 @@ paths:
     post:
       operationId: submitClaim
       tags: [claims]
-      summary: Lock the documents and start adjudication
+      summary: Lock the documents and start adjudication, or resubmit after being asked for more
       description: |
-        Moves a `draft` claim to `submitted`. It needs at least one `accepted` document and
+        Moves a `draft` claim to `submitted`. A claim in `awaiting_documents` (the workflow
+        asked for missing documents, ADR 0025) is submitted again the same way: it moves back
+        to `submitted` and its workflow reads the new files, without asking a second time.
+        Only the submitter who created the claim can do either; anyone else gets a 403. It needs at least one `accepted` document and
         none still `uploaded`, so no check is pending; otherwise it's a 409 with the code
         `no_accepted_documents` or `document_checks_pending`. The accepted documents' pages
         add up to at most 300; more is a 409 with the code `too_many_pages`, and the claim
         stays a `draft`. Documents still
         `pending_upload` stay out of the packet. The workflow hears about it through the
-        outbox. Submitting an already submitted claim returns its current state.
+        outbox. Submitting a claim that is already past `draft` and `awaiting_documents` returns
+        its current state.
         Rate-limited per caller, sharing the limit with registering uploads. Role: the
         submitter who created the claim.
       parameters:
@@ -699,6 +703,36 @@ components:
           description: The total the member is claiming, in paise.
           example: 12500000
 
+    DocumentRequest:
+      type: object
+      description: |
+        The documents the claim was asked for, once, when its packet lacked one the wording
+        requires (ADR 0025). Present from the ask on, and kept after the claim moves on. The
+        claim waits in `awaiting_documents` until `dueAt`, or until its submitter adds files
+        and submits again.
+      required:
+        - types
+        - requestedAt
+        - dueAt
+      properties:
+        types:
+          type: array
+          description: The page types asked for, in the order the wording lists them.
+          minItems: 1
+          items:
+            type: string
+            enum:
+              - claim_form
+              - discharge_summary
+              - hospital_bill
+              - payment_receipt
+              - kyc
+        requestedAt:
+          type: string
+          format: date-time
+        dueAt:
+          type: string
+          format: date-time
     Claim:
       type: object
       required:
@@ -749,6 +783,8 @@ components:
           description: Every status the claim has had, oldest first, from its audit events.
           items:
             $ref: "#/components/schemas/ClaimStatusEvent"
+        documentRequest:
+          $ref: "#/components/schemas/DocumentRequest"
         totals:
           $ref: "#/components/schemas/ClaimTotals"
         reviewReasonCodes:

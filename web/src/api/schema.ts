@@ -127,14 +127,18 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Lock the documents and start adjudication
-         * @description Moves a `draft` claim to `submitted`. It needs at least one `accepted` document and
+         * Lock the documents and start adjudication, or resubmit after being asked for more
+         * @description Moves a `draft` claim to `submitted`. A claim in `awaiting_documents` (the workflow
+         *     asked for missing documents, ADR 0025) is submitted again the same way: it moves back
+         *     to `submitted` and its workflow reads the new files, without asking a second time.
+         *     Only the submitter who created the claim can do either; anyone else gets a 403. It needs at least one `accepted` document and
          *     none still `uploaded`, so no check is pending; otherwise it's a 409 with the code
          *     `no_accepted_documents` or `document_checks_pending`. The accepted documents' pages
          *     add up to at most 300; more is a 409 with the code `too_many_pages`, and the claim
          *     stays a `draft`. Documents still
          *     `pending_upload` stay out of the packet. The workflow hears about it through the
-         *     outbox. Submitting an already submitted claim returns its current state.
+         *     outbox. Submitting a claim that is already past `draft` and `awaiting_documents` returns
+         *     its current state.
          *     Rate-limited per caller, sharing the limit with registering uploads. Role: the
          *     submitter who created the claim.
          */
@@ -348,6 +352,20 @@ export interface components {
              */
             claimedAmountPaise: number;
         };
+        /**
+         * @description The documents the claim was asked for, once, when its packet lacked one the wording
+         *     requires (ADR 0025). Present from the ask on, and kept after the claim moves on. The
+         *     claim waits in `awaiting_documents` until `dueAt`, or until its submitter adds files
+         *     and submits again.
+         */
+        DocumentRequest: {
+            /** @description The page types asked for, in the order the wording lists them. */
+            types: ("claim_form" | "discharge_summary" | "hospital_bill" | "payment_receipt" | "kyc")[];
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            dueAt: string;
+        };
         Claim: {
             /** Format: uuid */
             id: string;
@@ -369,6 +387,7 @@ export interface components {
             documents: components["schemas"]["Document"][];
             /** @description Every status the claim has had, oldest first, from its audit events. */
             timeline: components["schemas"]["ClaimStatusEvent"][];
+            documentRequest?: components["schemas"]["DocumentRequest"];
             totals?: components["schemas"]["ClaimTotals"];
             /**
              * @description Why the claim is in front of a person, sorted. Present from `in_review`, and empty for
