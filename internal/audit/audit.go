@@ -68,6 +68,13 @@ const (
 	// ActionClaimDecided is a claim decided on an approved adjudication: its details hold the
 	// adjudication's ID, version and payable paise, and the decision's ID.
 	ActionClaimDecided = "claim.decided"
+	// ActionDocumentsRequested is the one ask a claim gets for missing documents (ADR 0025): its
+	// details hold the request's ID, the page types asked for, as comma-separated codes, and the
+	// wait in seconds.
+	ActionDocumentsRequested = "documents.requested"
+	// ActionDocumentsComplete is the first time the claim's documents satisfy the gating list
+	// (ADR 0025); its details hold nothing but whether it followed a resubmission.
+	ActionDocumentsComplete = "documents.complete"
 )
 
 // Actor is who caused an event: a user's subject, a service's name or a model call's ID.

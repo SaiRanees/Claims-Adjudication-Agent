@@ -165,8 +165,9 @@ type PartRow struct {
 }
 
 // SaveParts commits a claim's parts in one transaction, under the claim's lock, and reports
-// whether it wrote them. A claim that already has parts is left as it is, so running
-// grouping again writes nothing new.
+// whether it wrote any. A file that already has parts is left as it is, so running grouping
+// again writes nothing new, and a file added after a request for documents (ADR 0025) gets its
+// parts without the others' changing.
 func (s *Store) SaveParts(ctx context.Context, claimID uuid.UUID, rows []PartRow) (bool, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -177,16 +178,30 @@ func (s *Store) SaveParts(ctx context.Context, claimID uuid.UUID, rows []PartRow
 	if _, err := lock(ctx, tx, claimID); err != nil {
 		return false, err
 	}
-	var have int
-	if err := tx.QueryRow(ctx, `
-		SELECT count(*) FROM document_parts p JOIN documents d ON d.id = p.document_id WHERE d.claim_id = $1`,
-		claimID).Scan(&have); err != nil {
-		return false, fmt.Errorf("counting claim %s's parts: %w", claimID, err)
+	grouped := map[uuid.UUID]bool{}
+	have, err := tx.Query(ctx, `
+		SELECT DISTINCT p.document_id FROM document_parts p JOIN documents d ON d.id = p.document_id WHERE d.claim_id = $1`,
+		claimID)
+	if err != nil {
+		return false, fmt.Errorf("listing claim %s's grouped files: %w", claimID, err)
 	}
-	if have > 0 {
-		return false, nil
+	for have.Next() {
+		var id uuid.UUID
+		if err := have.Scan(&id); err != nil {
+			have.Close()
+			return false, fmt.Errorf("reading claim %s's grouped files: %w", claimID, err)
+		}
+		grouped[id] = true
 	}
+	if err := have.Err(); err != nil {
+		return false, fmt.Errorf("reading claim %s's grouped files: %w", claimID, err)
+	}
+	wrote := false
 	for _, r := range rows {
+		if grouped[r.DocumentID] {
+			continue
+		}
+		wrote = true
 		relabelled := r.Relabelled
 		if relabelled == nil {
 			relabelled = []int32{}
@@ -201,7 +216,7 @@ func (s *Store) SaveParts(ctx context.Context, claimID uuid.UUID, rows []PartRow
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("committing claim %s's parts: %w", claimID, err)
 	}
-	return true, nil
+	return wrote, nil
 }
 
 // Parts returns the claim's parts in claim order.
