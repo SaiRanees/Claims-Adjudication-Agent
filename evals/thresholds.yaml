@@ -14,7 +14,7 @@
 # deterministic, so a score either reproduces or the recording changed.
 format: 1
 half: dev
-report: 2026-12-02-38dd46b00d56.json
+report: 2026-12-06-5ce02d23bd4e.json
 pinned:
   /metrics/classification/all/checklist/of: 277
   /metrics/classification/all/packets: 57
@@ -327,7 +327,7 @@ floors:
   /metrics/layouts/pharmacy/unit_price_exact/n: 338
   /metrics/layouts/pharmacy/unit_prices_on_row/n: 338
   /metrics/line_classifier/all/accident/n: 35
-  /metrics/line_classifier/all/category/n: 742
+  /metrics/line_classifier/all/category/n: 748
   /metrics/line_classifier/all/item_list/n: 752
   /metrics/line_classifier/all/listed_group/n: 34
   /metrics/line_classifier/all/listed_lines/n: 20
@@ -343,7 +343,7 @@ floors:
   /metrics/line_classifier/golden/pre_existing/n: 0
   /metrics/line_classifier/golden/treatment_and_eye/n: 61
   /metrics/line_classifier/seeded/accident/n: 35
-  /metrics/line_classifier/seeded/category/n: 682
+  /metrics/line_classifier/seeded/category/n: 688
   /metrics/line_classifier/seeded/item_list/n: 692
   /metrics/line_classifier/seeded/listed_group/n: 34
   /metrics/line_classifier/seeded/listed_lines/n: 17
