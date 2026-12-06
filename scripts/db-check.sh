@@ -50,9 +50,10 @@ agent_messages=ra
 agent_runs=ra
 audit_events=ra
 claim_drafts=ra
-claims=ra+w(decided_at,status,submitted_at)
+claims=ra+w(decided_at,documents_complete_at,status,submitted_at)
 document_pages=ra
 document_parts=ra
+document_requests=ra
 documents=ra+w(checked_at,page_count,pdf_sha256,rejection_reason,status,uploaded_at)
 extractions=ra
 hospitals=r
@@ -616,7 +617,30 @@ must_fail "an entry's claim is its member's" "$APP_URL" 23503 \
 must_fail "an entry's year is its policy's" "$APP_URL" 23503 \
 	"INSERT INTO ledger_entries (id, policy_id, policy_period_id, member_id, source, kind, amount_paise)
 	 VALUES (gen_random_uuid(), '$SEED_POLICY', '$CLAIM', '$SEED_MEMBER', 'opening', 'paid', 100)"
-for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages review_decisions input_changes ledger_entries; do
+
+request() { # request [TYPES [WAIT_SECONDS [DUE_SECONDS]]]: one ask of the db-check claim
+	both='{claim_form,kyc}'
+	printf "INSERT INTO document_requests (id, claim_id, types, wait_seconds, created_at, due_at)
+		VALUES (gen_random_uuid(), '%s', '%s', %s, TIMESTAMPTZ '2026-12-06 10:00:00+00',
+		TIMESTAMPTZ '2026-12-06 10:00:00+00' + %s * interval '1 second')" "$CLAIM" "${1:-$both}" "${2:-60}" "${3:-${2:-60}}"
+}
+submitted() { printf "%s; UPDATE claims SET status = 'submitted', submitted_at = now() WHERE id = '%s'" "$(new_claim)" "$CLAIM"; }
+
+echo "asking for documents"
+must_pass "a claim's missing documents are asked for" "$APP_URL" "$(new_claim); $(request)"
+must_fail "a claim is asked once" "$APP_URL" 23505 "$(new_claim); $(request); $(request)"
+must_fail "a request names a type from the gating list" "$APP_URL" 23514 "$(new_claim); $(request '{claim_form,photo_id}')"
+must_fail "a request names at least one type" "$APP_URL" 23514 "$(new_claim); $(request '{}')"
+must_fail "a request's wait is above zero" "$APP_URL" 23514 "$(new_claim); $(request '{kyc}' 0 0)"
+must_fail "a request's due time is its wait after the ask" "$APP_URL" 23514 "$(new_claim); $(request '{kyc}' 60 61)"
+must_fail "a request belongs to a claim" "$APP_URL" 23503 	"INSERT INTO document_requests (id, claim_id, types, wait_seconds, created_at, due_at)
+	 VALUES (gen_random_uuid(), gen_random_uuid(), '{kyc}', 60, now(), now() + 60 * interval '1 second')"
+must_pass "a submitted claim's documents become complete once" "$APP_URL" 	"$(submitted); UPDATE claims SET documents_complete_at = now() WHERE id = '$CLAIM'"
+must_fail "a claim's documents can't be complete before it is submitted" "$APP_URL" 23514 	"$(new_claim); UPDATE claims SET documents_complete_at = now() WHERE id = '$CLAIM'"
+must_fail "the time a claim's documents became complete never changes" "$APP_URL" 23514 	"$(submitted); UPDATE claims SET documents_complete_at = now() WHERE id = '$CLAIM';
+	 UPDATE claims SET documents_complete_at = now() + interval '1 day' WHERE id = '$CLAIM'"
+
+for t in claim_drafts line_items line_classifications adjudications adjudication_lines adjustments review_tasks agent_runs agent_messages review_decisions input_changes ledger_entries document_requests; do
 	must_fail "claims_app cannot UPDATE $t" "$APP_URL" 42501 "UPDATE $t SET created_at = created_at"
 	must_fail "claims_app cannot DELETE from $t" "$APP_URL" 42501 "DELETE FROM $t"
 done
