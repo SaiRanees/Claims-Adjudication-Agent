@@ -26,7 +26,7 @@ facts:
   lines:
     - {id: L01, category: icu-charges, service_date: "2025-12-24", quantity: 4, unit_price_paise: 900000, amount_paise: 3600000}
     - {id: L02, category: icu-charges, service_date: "2025-12-24", quantity: 4, unit_price_paise: 200000, amount_paise: 800000}
-    - {id: L03, category: other-hospital-charges, service_date: "2025-12-24", quantity: 4, unit_price_paise: 150000, amount_paise: 600000}
+    - {id: L03, category: icu-charges, service_date: "2025-12-24", quantity: 4, unit_price_paise: 150000, amount_paise: 600000}
     - {id: L04, category: room-rent, service_date: "2025-12-28", quantity: 3, unit_price_paise: 350000, amount_paise: 1050000}
     - {id: L05, category: nursing, service_date: "2025-12-28", quantity: 3, unit_price_paise: 50000, amount_paise: 150000}
     - {id: L06, category: patient-diet, service_date: "2025-12-28", quantity: 3, unit_price_paise: 25000, amount_paise: 75000}
