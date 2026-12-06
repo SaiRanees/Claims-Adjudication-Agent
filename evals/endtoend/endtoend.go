@@ -111,6 +111,9 @@ type ModeMetrics struct {
 	// truth's and that have a cause with no related reason (causes.go;
 	// docs/plan/week-6.md, "Decide first" item 1). The target is zero.
 	SilentErrorsStrict int `json:"silent_errors_strict"`
+	// AskedClaims and AskedV2Claims count the claims whose Asked and AskedV2 aren't empty.
+	AskedClaims   int `json:"asked_claims"`
+	AskedV2Claims int `json:"asked_v2_claims"`
 	// Routed is the claims with at least one reason. Every claim still stops
 	// at a person; a claim with none has an empty task.
 	Routed  Ratio          `json:"routed"`
@@ -134,6 +137,12 @@ type ClaimLine struct {
 	Computed bool     `json:"computed"`
 	Exact    bool     `json:"exact"`
 	Reasons  []string `json:"reasons"`
+	// Asked is what the ask would request before extraction (ADR 0025): the gating list's page
+	// types the packet lacks. AskedV2 is what checklist_v2 would request with the classifier's
+	// categories and the computed payable: the numerals of the claim documents it requires and
+	// the packet lacks. Neither gates anything in week 7.
+	Asked   []string `json:"asked"`
+	AskedV2 []string `json:"asked_v2"`
 }
 
 // ClaimDiff is a computed claim whose payable differs from the truth's.
@@ -352,8 +361,15 @@ func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row, 
 		for _, r := range o.Reasons {
 			mm.Reasons[r]++
 		}
+		asked, askedV2 := whatWouldBeAsked(a)
+		if len(asked) > 0 {
+			mm.AskedClaims++
+		}
+		if len(askedV2) > 0 {
+			mm.AskedV2Claims++
+		}
 		mm.PerClaim = append(mm.PerClaim, ClaimLine{Packet: a.Packet, Computed: o.Result != nil,
-			Exact: o.Result != nil && o.Result.Payable == a.Truth.Payable, Reasons: o.Reasons})
+			Exact: o.Result != nil && o.Result.Payable == a.Truth.Payable, Reasons: o.Reasons, Asked: asked, AskedV2: askedV2})
 		if len(o.Reasons) > 0 {
 			mm.Routed.N++
 		}
@@ -419,4 +435,34 @@ func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row, 
 	slices.SortFunc(mm.Differ, func(x, y ClaimDiff) int { return cmp.Compare(x.Packet, y.Packet) })
 	slices.SortFunc(mm.NotComputed, func(x, y ClaimNoRun) int { return cmp.Compare(x.Packet, y.Packet) })
 	return mm, golden, nil
+}
+
+// whatWouldBeAsked is what each way of asking would request of the claim: the gating list's page
+// types from the grouped parts and the claimed amount, and checklist_v2's missing claim documents
+// with the classifier's categories (an investigation billed) and the computed payable, or the
+// claimed amount where the engine didn't run. Both lists are empty, never nil.
+func whatWouldBeAsked(a extraction.ClaimAdjudication) (asked, askedV2 []string) {
+	asked, askedV2 = []string{}, []string{}
+	present := jobs.PartTypes(a.Draft.Input.Parts)
+	claimed := a.Draft.Context.ClaimedPaise
+	for _, t := range jobs.GatingMissing(present, claimed) {
+		asked = append(asked, string(t))
+	}
+	v2 := jobs.ContextV2{Surgery: a.Draft.Context.Surgery, ImplantBilled: a.Draft.Context.ImplantBilled, KYCAmountPaise: claimed}
+	if a.Outcome.Result != nil {
+		v2.KYCAmountPaise = int64(a.Outcome.Result.Payable)
+	}
+	if a.Classification != nil {
+		for _, l := range a.Classification.Lines {
+			if l.Category == rules.CategoryDiagnostics {
+				v2.InvestigationBilled = true
+			}
+		}
+	}
+	for _, it := range jobs.ChecklistV2(present, v2) {
+		if it.Required && !it.Present {
+			askedV2 = append(askedV2, it.Numeral)
+		}
+	}
+	return asked, askedV2
 }
