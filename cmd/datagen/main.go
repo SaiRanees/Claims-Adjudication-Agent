@@ -3,7 +3,7 @@
 //
 //	go run ./cmd/datagen render [-specs dir] [-out dir] [-only id] [-check]
 //	go run ./cmd/datagen golden-specs [-out dir]
-//	go run ./cmd/datagen scenarios [-out dir]
+//	go run ./cmd/datagen scenarios [-out dir] [-rewrite]
 //	go run ./cmd/datagen fixtures [-out dir]
 //	go run ./cmd/datagen split [-specs dir] [-file split.csv]
 //	go run ./cmd/datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql] [-rewrite]
@@ -20,7 +20,9 @@
 // scenarios writes the 60 seeded specs, ten for each of six claim types (the
 // ninth and tenth with the six supporting documents of generator version 3),
 // the same way: once, each checked to parse, render and adjudicate
-// without a flag that would mean the generator erred.
+// without a flag that would mean the generator erred. -rewrite writes all 60
+// again after a deliberate change to the writer, so the change shows as a
+// diff of the committed specs; it is never a way to edit one by hand.
 //
 // fixtures writes the specs in evals/extraction/fixtures once, the same way:
 // packets for one behaviour each, in no half of split.csv, with cassettes of
@@ -66,8 +68,8 @@ const usage = `Usage:
       Render each scenario's PDFs and truth.json into <out>/<scenario>/
   datagen golden-specs [-out dir]
       Write a spec for each golden case that has none; never overwrites
-  datagen scenarios [-out dir]
-      Write each seeded scenario spec that doesn't exist; never overwrites
+  datagen scenarios [-out dir] [-rewrite]
+      Write each seeded scenario spec that doesn't exist; -rewrite writes all 60 again
   datagen fixtures [-out dir]
       Write each fixture spec that doesn't exist (outside the scenarios and the split); never overwrites
   datagen split [-specs dir] [-file split.csv]

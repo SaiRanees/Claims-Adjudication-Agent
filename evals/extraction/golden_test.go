@@ -126,6 +126,57 @@ func TestGoldenSpecsHoldTheirCases(t *testing.T) {
 	}
 }
 
+// TestICUEquipmentIsICUCharges holds every spec to reading (a) of
+// Definition 24 (week 7, item 1): ICU charges include monitoring devices, so
+// an equipment or monitoring line dated inside an ICU segment must be
+// icu-charges. cmd/datagen's golden description table still lists
+// "Equipment Charges" under other-hospital-charges, which is consistent with
+// the reading only outside an ICU segment. No golden spec prints such a line
+// today, and this keeps a future one from printing it inside one; the ten
+// seeded ICU specs' L03 lines are the ones it checks now.
+func TestICUEquipmentIsICUCharges(t *testing.T) {
+	specs, err := Specs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := map[bool]int{}
+	for _, s := range specs {
+		described := map[string]string{}
+		for _, lf := range s.Lines {
+			described[lf.Line] = lf.Description
+		}
+		for _, l := range s.Facts.Lines {
+			d := strings.ToLower(described[l.ID])
+			if !strings.Contains(d, "equipment") && !strings.Contains(d, "monitor") {
+				continue
+			}
+			if !inICUSegment(s.Facts.Segments, l.ServiceDate) {
+				continue
+			}
+			checked[s.GoldenCase != ""]++
+			if l.Category != string(rules.CategoryICUCharges) {
+				t.Errorf("%s %s %q, dated %s in an ICU segment, is %s; Definition 24 makes it %s",
+					s.ID, l.ID, described[l.ID], l.ServiceDate, l.Category, rules.CategoryICUCharges)
+			}
+		}
+	}
+	t.Logf("equipment or monitoring lines dated in an ICU segment: %d golden, %d seeded", checked[true], checked[false])
+}
+
+// inICUSegment reports whether an ISO date falls in one of the ICU segments.
+// ISO dates compare as strings.
+func inICUSegment(segments []datagen.SegmentSpec, date string) bool {
+	if date == "" {
+		return false
+	}
+	for _, seg := range segments {
+		if seg.Kind == string(rules.SegmentICU) && seg.From <= date && date <= seg.To {
+			return true
+		}
+	}
+	return false
+}
+
 // TestGoldenPacketsPayTheCheckedFigures runs the engine on each golden
 // packet's truth.json, decoded as M3 will read it, and compares the result
 // with the case's checked rows in golden-cases.csv: the claim's payable,

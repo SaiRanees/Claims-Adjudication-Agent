@@ -48,15 +48,17 @@ var claimTypes = []claimType{
 // seededID is the nth (from 0) seeded scenario's ID within its type.
 func seededID(claimType string, n int) string { return fmt.Sprintf("seeded-%s-%02d", claimType, n+1) }
 
-// seededSpecs writes the seeded scenario specs once, eight for each claim
-// type. A spec that exists is never overwritten: specs are committed and
-// reviewed like golden cases, so a later change to this code can't quietly
-// move them. Each spec must parse, render and adjudicate cleanly before
-// it's written.
+// seededSpecs writes the seeded scenario specs once, ten for each claim
+// type. A spec that exists is overwritten only with -rewrite: specs are
+// committed and reviewed like golden cases, so a later change to this code
+// can't quietly move them, and a rewrite after a deliberate change shows as
+// a diff of the committed specs (week 7: the ICU equipment line). Each spec
+// must parse, render and adjudicate cleanly before it's written.
 func seededSpecs(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("scenarios", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	out := fs.String("out", defaultSpecs, "directory to write the specs into")
+	rewrite := fs.Bool("rewrite", false, "write every spec again, even one that exists, after the generator changed on purpose")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -77,21 +79,12 @@ func seededSpecs(args []string, stdout, stderr io.Writer) error {
 			total++
 			id := seededID(ct.Name, n)
 			path := filepath.Join(*out, id+".yaml")
-			if _, err := os.Stat(path); err == nil {
+			if _, err := os.Stat(path); err == nil && !*rewrite {
 				continue
-			} else if !errors.Is(err, os.ErrNotExist) {
+			} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
-			s, err := seededSpec(ti, n)
-			if err != nil {
-				return fmt.Errorf("%s: %w", id, err)
-			}
-			header := fmt.Sprintf("# Seeded scenario %s: %s.\n", id, ct.About) +
-				"# Written once by `go run ./cmd/datagen scenarios`, then reviewed and\n" +
-				"# committed like a golden case. Everything in it is invented, and the\n" +
-				"# engine adjudicates its facts without a flag that would mean the\n" +
-				"# generator erred.\n\n"
-			src, err := encodeSpec(header, s)
+			src, err := seededSource(ti, n)
 			if err != nil {
 				return err
 			}
@@ -116,6 +109,23 @@ func seededSpecs(args []string, stdout, stderr io.Writer) error {
 	}
 	fmt.Fprintf(stdout, "wrote %d seeded specs into %s; %d already existed\n", written, *out, total-written)
 	return nil
+}
+
+// seededSource is the nth (from 0) spec of claim type ti, encoded as the
+// file the writer commits, header included.
+func seededSource(ti, n int) ([]byte, error) {
+	ct := claimTypes[ti]
+	id := seededID(ct.Name, n)
+	s, err := seededSpec(ti, n)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", id, err)
+	}
+	header := fmt.Sprintf("# Seeded scenario %s: %s.\n", id, ct.About) +
+		"# Written once by `go run ./cmd/datagen scenarios`, then reviewed and\n" +
+		"# committed like a golden case. Everything in it is invented, and the\n" +
+		"# engine adjudicates its facts without a flag that would mean the\n" +
+		"# generator erred.\n\n"
+	return encodeSpec(header, s)
 }
 
 // adjudicatesCleanly runs extraction.CheckSeeded on a spec's facts.
@@ -513,7 +523,9 @@ func (b *builder) icu(c condition) {
 	b.s.Clinical.TreatingDoctor = physicians[b.seq%len(physicians)]
 	b.line("B1", rules.CategoryICUCharges, b.adm, int64(icuDays), rs(pick(b, []int64{6000, 7500, 9000, 12000})), "ICU Bed Charges")
 	b.line("B1", rules.CategoryICUCharges, b.adm, int64(icuDays), rs(pick(b, []int64{1500, 2000, 2500})), "Intensivist Charges")
-	b.line("B1", rules.CategoryOtherHospitalCharges, b.adm, int64(icuDays), rs(pick(b, []int64{1500, 2000})), "Equipment Charges")
+	// Definition 24 (page 4) includes monitoring devices in ICU charges, so
+	// the ICU's equipment line is icu-charges (reading (a), week 7, item 1).
+	b.line("B1", rules.CategoryICUCharges, b.adm, int64(icuDays), rs(pick(b, []int64{1500, 2000})), "Equipment Charges")
 	b.room(roomFrom, roomDays-1)
 	b.visits(b.adm, nights)
 	b.tests(c.Tests, b.adm, icuDays)

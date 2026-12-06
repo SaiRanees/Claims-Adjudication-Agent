@@ -12,7 +12,13 @@ package datagen
 // advice, investigation report, prescription, bank details, KYC form and an
 // "other" page (a hospital's visitor information sheet). The PDFs of the 100
 // packets before it don't change: only their truth.json does.
-const Version = "3"
+//
+// Version 4 (week 7, session 1) follows Definition 24 on the ICU equipment
+// line: the ten seeded ICU specs' "Equipment Charges" line (L03) is
+// icu-charges, because ICU charges include monitoring devices (reading (a)).
+// The category is never printed, so no PDF changes: only the truth of those
+// ten packets does, and every truth.json carries the new version.
+const Version = "4"
 
 // Truth is what a rendered packet holds, for scoring extraction against it.
 // Every printed string is exactly what the page shows, beside the value it
