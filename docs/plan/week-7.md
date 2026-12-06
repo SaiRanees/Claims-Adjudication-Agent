@@ -346,7 +346,7 @@ Sai decided on 6 December not to adopt v2 for either job, and approved deleting 
 - The evals: `evals/extraction` (`checklist_v2`) and `evals/endtoend` (what the run would ask).
 - The tooling: `internal/datagen/upload.go` (`-withhold <type>` and a later `-add`), and the page in `web/src/`.
 
-- [ ] **First, at 0 calls:** list which dev claims the gating list (item 7) would ask, and for what, from the eval's grouping. Then write in this plan's result which stack tests, web tests and demo runs will now meet a wait. Each of those runs sets `DOCUMENTS_WAIT` in seconds.
+- [x] **First, at 0 calls:** list which dev claims the gating list (item 7) would ask, and for what, from the eval's grouping. Then write in this plan's result which stack tests, web tests and demo runs will now meet a wait. Each of those runs sets `DOCUMENTS_WAIT` in seconds.
 - [ ] **The list** (item 9), transcribed and then checked by Sai before any code reads it.
 - [ ] **ADR 0025 and the contract,** then `dev gen`, `dev web-gen` and `dev lint-api`.
 - [ ] **Migration 000008** and db-check, in one commit.
@@ -377,6 +377,28 @@ Done when:
 - `checklist_v2` is in the extraction report with v1's pins unchanged;
 - M3's gate is 57 of 57 in both modes with the short wait;
 - and `go run ./cmd/dev check`, `dev web-check` and `dev web-test` pass.
+
+### Session 2's first two steps (6 December 2026, at 0 calls)
+
+**The gating list's asks on the dev half.** A throwaway test (not committed) applied item 7's gating list to the dev half's replayed grouping. The replay equals the truth's parts for all 57 packets, so the figures are the same from either. **31 of 57 would be asked:**
+
+- **All 22 golden packets** print no claim form and no discharge summary, so each is asked for both. `golden-07` (₹1,02,000.00) is also asked for KYC.
+- **Nine seeded claims** over ₹1 lakh have no KYC: `seeded-accident-ambulance-04`, `seeded-long-pharmacy-04`, `-06` and `-07` (₹1,00,024.00, just over), and `seeded-surgery-implant-01`, `-03`, `-04`, `-05` and `-07`.
+- **The other 26 seeded claims** are complete on the gating list, among them `seeded-surgery-implant-09` (over ₹1 lakh, with KYC) and `seeded-medical-09`.
+
+**Which runs will meet a wait.** Each sets `DOCUMENTS_WAIT` in seconds.
+
+- **Every test on `uploadScenario` (`seeded-surgery-implant-03`, asked for KYC):** `TestThePipelineReadsAPacketAsTheEvalDoes`, both loop tests, both review tests (so `dev workflow-review`, and `balance_changed`'s two claims use the same packet), and `TestThePageTakesAPacketToReview` (so `dev web-test`).
+- **M3's gate, `workflow-dev-half`, in both modes:** 31 of its 57 claims.
+- **No wait:** `dev demo` and `demo -replay` (`seeded-medical-09` is complete), and the 19 committed histories, which replay on the old path behind `GetVersion`.
+- **Depends on how the ask is stubbed:** the checks, page-limit and upload-client stack tests (their `noSteps` stub groups nothing, so an unstubbed ask would see an empty packet and ask for everything), and the workflow unit tests.
+
+**The list, transcribed and not yet checked.** `rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml` holds clause 28.2(b)'s items i to xiv and the three notes under them, all on page 18 (clause 28 and 28.2 start on page 17). 11 items map to a page type and three (x, xiii, xiv) are "not checkable by page type". It was read from PDFium's page text only, since no page renderer was available, and a script confirmed that all 17 names (items and notes) occur in page 18's text with white space folded. Sai's check against the PDF is still to do, and nothing reads the file. The only Go change is that `rulepacks.Paths()` leaves `*-documents.yaml` out, as it does `*-lists.yaml`, because the file would otherwise be parsed as a rule pack (`TestDocumentsAreNeitherPackNorLists`). Two points need Sai's ruling before any code reads it:
+
+1. **Item xii** says KYC "of the proposer, where claim liability is above Rs 1 Lakh". Item 7's gate uses the claimed amount. The two can differ, and which claims are asked changes with them.
+2. **Items iv and vii:** iv as mapped accepts a pharmacy bill, and vii has no condition in the wording, so checklist v2 will mark most seeded packets incomplete.
+
+**A correction to item 8's citation:** the 15 days to submit a claim are in the table on page 17 (28.2), and the 15-day settlement is on page 15 (clause 16) and page 18 (28.d), not "pages 16 and 17". ADR 0025 should cite those pages.
 
 ## Session 3: the adversarial set and cross-bill deduplication
 

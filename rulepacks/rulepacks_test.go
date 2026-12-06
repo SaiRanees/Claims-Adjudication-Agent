@@ -51,6 +51,26 @@ func TestListsAreNotPacks(t *testing.T) {
 	}
 }
 
+// TestDocumentsAreNeitherPackNorLists: the claim-document transcription is
+// unpublished and read by no code, so neither Paths nor ListsPaths offers it.
+func TestDocumentsAreNeitherPackNorLists(t *testing.T) {
+	const documents = "arogya-sanjeevani/godigit-2024-documents.yaml"
+	if _, err := rulepacks.Source(documents); err != nil {
+		t.Fatalf("Source(%s): %v", documents, err)
+	}
+	packs, err := rulepacks.Paths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lists, err := rulepacks.ListsPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(packs, documents) || slices.Contains(lists, documents) {
+		t.Errorf("%s is offered as a pack (%v) or a transcription (%v)", documents, packs, lists)
+	}
+}
+
 // published pins the SHA-256 of every published pack version. A published
 // pack never changes: a change to one, even to a comment, means a new
 // version in a new file, pinned here when it is published. Never edit a pin

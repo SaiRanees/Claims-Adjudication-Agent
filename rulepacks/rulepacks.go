@@ -24,9 +24,16 @@ var files embed.FS
 // which sits beside its rule pack but isn't one (ADR 0018).
 const listsSuffix = "-lists.yaml"
 
+// documentsSuffix ends the name of the claim-document list's transcription
+// ("godigit-2024-documents.yaml"), also beside its pack and not one. It is
+// embedded and read by no code until the reviewer has checked it and its
+// SHA-256 is pinned (week 7, session 2).
+const documentsSuffix = "-documents.yaml"
+
 // Paths lists the embedded pack files, such as
 // "arogya-sanjeevani/godigit-2024.yaml", in lexical order. The transcription
-// files beside them are listed by ListsPaths.
+// files beside them are listed by ListsPaths (the claim-document list is
+// left out of both until it is published).
 func Paths() ([]string, error) {
 	all, err := fs.Glob(files, "*/*.yaml")
 	if err != nil {
@@ -34,7 +41,7 @@ func Paths() ([]string, error) {
 	}
 	packs := make([]string, 0, len(all))
 	for _, p := range all {
-		if !strings.HasSuffix(p, listsSuffix) {
+		if !strings.HasSuffix(p, listsSuffix) && !strings.HasSuffix(p, documentsSuffix) {
 			packs = append(packs, p)
 		}
 	}
