@@ -61,6 +61,8 @@ type fakeClaims struct {
 	createErr error
 	replay    *claims.CreateResult
 	claim     claims.Claim
+	// request is the claim's request for documents; the zero value means none.
+	request   claims.DocumentRequest
 	getErr    error
 	submitErr error
 	docs      []claims.Document
@@ -647,4 +649,11 @@ func TestCreateClaimRefusesAnOversizedBody(t *testing.T) {
 	if len(store.createCalls()) != 0 {
 		t.Error("the store was called with an oversized body")
 	}
+}
+
+func (f *fakeClaims) DocumentRequest(_ context.Context, id uuid.UUID) (claims.DocumentRequest, bool, error) {
+	if id != f.claim.ID {
+		return claims.DocumentRequest{}, false, errors.New("a request asked for the wrong claim")
+	}
+	return f.request, f.request.ID != uuid.Nil, nil
 }

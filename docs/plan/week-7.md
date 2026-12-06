@@ -352,7 +352,7 @@ Sai decided on 6 December not to adopt v2 for either job, and approved deleting 
 - [ ] **Migration 000008** and db-check, in one commit.
 - [ ] **The ask, the wait, resubmission and the deadline** (item 8), with tests:
   - the request and the move in one transaction;
-  - a resubmission in `awaiting_documents` by the owner, and by anyone else (403);
+  - a resubmission in `awaiting_documents` by the owner, and by another submitter (404);
   - a second ask never made;
   - the timer replayed deterministically;
   - `TestClaimWorkflowAsksForDocuments` covering both branches in the test suite.

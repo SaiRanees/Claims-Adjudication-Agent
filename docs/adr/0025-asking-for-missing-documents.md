@@ -44,7 +44,7 @@ One row of `document_requests` per claim (a UNIQUE `claim_id`), insert-only: the
 
 ### Resubmission
 
-While the claim is `awaiting_documents`, registering and completing files work as in `draft`. `submitClaim` then accepts the claim from its submitter (anyone else gets 403) under the claim's lock, with the same checks as the first submission (an accepted file, none still `uploaded`, at most 300 pages). It moves the claim `awaiting_documents → submitted`, with a `claim.submitted` event and the `submitted` signal; `submitted_at` keeps its first value.
+While the claim is `awaiting_documents`, registering and completing files work as in `draft`. `submitClaim` then accepts the claim from its submitter (another submitter gets 404, as for any claim that is not theirs, and a caller who is not a submitter 403) under the claim's lock, with the same checks as the first submission (an accepted file, none still `uploaded`, at most 300 pages). It moves the claim `awaiting_documents → submitted`, with a `claim.submitted` event and the `submitted` signal; `submitted_at` keeps its first value.
 
 The workflow moves the claim to `validating`, prepares and classifies the files that have no stored pages (stored calls are reused, so no model request is repeated), groups again, and goes on **without a second ask**. Grouping writes parts only for files that have none (`SaveParts`), and a file's stored parts are never rewritten. Anything still missing routes with `incomplete_packet`.
 

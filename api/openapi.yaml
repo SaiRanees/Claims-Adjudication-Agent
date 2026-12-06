@@ -218,7 +218,8 @@ paths:
         Moves a `draft` claim to `submitted`. A claim in `awaiting_documents` (the workflow
         asked for missing documents, ADR 0025) is submitted again the same way: it moves back
         to `submitted` and its workflow reads the new files, without asking a second time.
-        Only the submitter who created the claim can do either; anyone else gets a 403. It needs at least one `accepted` document and
+        Only the submitter who created the claim can do either: another submitter gets a 404, as
+        for any claim that is not theirs, and a caller who is not a submitter a 403. It needs at least one `accepted` document and
         none still `uploaded`, so no check is pending; otherwise it's a 409 with the code
         `no_accepted_documents` or `document_checks_pending`. The accepted documents' pages
         add up to at most 300; more is a 409 with the code `too_many_pages`, and the claim

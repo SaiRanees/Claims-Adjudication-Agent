@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -15,11 +14,6 @@ import (
 // ErrNoDocumentsWait: a claim needs documents asked for and the Pipeline has no wait. A test or
 // a worker that forgets DOCUMENTS_WAIT fails here instead of waiting the default (ADR 0025).
 var ErrNoDocumentsWait = errors.New("the pipeline has no wait for requested documents")
-
-// DefaultDocumentsWait is DOCUMENTS_WAIT's default: 15 days, matching the wording's fifteen-day
-// limit for submitting a claim (clause 28.2, page 17). It is a product choice, not a rule of
-// the wording.
-const DefaultDocumentsWait = 15 * 24 * time.Hour
 
 // DocumentsAsk is what the RequestDocuments step tells the workflow: whether the claim was
 // asked, for which page types, and how long to wait. Small values only (rule 4).
