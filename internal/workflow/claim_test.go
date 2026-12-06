@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -521,8 +522,19 @@ func TestClaimWorkflowFailsTheClaimWhenExtractionCannotContinue(t *testing.T) {
 				t.Fatalf("completed %v, error %v; want the workflow to end with an error", env.IsWorkflowCompleted(), env.GetWorkflowError())
 			}
 			got := tr.seen()
-			if last := got[len(got)-1]; last != "fail "+tt.reason {
-				t.Errorf("the last step is %q, want %q (all: %q)", last, "fail "+tt.reason, got)
+			// The parts' activities start together, and the first failure cancels the others,
+			// which can't stop one already running: its step may be recorded after the claim's
+			// failure, depending on scheduling (CI's -race runner showed it). So the failure must
+			// be recorded once, and only a part's own step may follow it, never a later stage.
+			failAt := slices.Index(got, "fail "+tt.reason)
+			if failAt < 0 || slices.Contains(got[failAt+1:], "fail "+tt.reason) {
+				t.Errorf("want %q once, and the claim failed that way (all: %q)", "fail "+tt.reason, got)
+			} else {
+				for _, s := range got[failAt+1:] {
+					if !strings.HasPrefix(s, "bill ") && !strings.HasPrefix(s, "facts ") {
+						t.Errorf("%q was recorded after the claim failed; only a part already running may be (all: %q)", s, got)
+					}
+				}
 			}
 			for _, s := range got {
 				if s == "adjudicating" || s == "normalize" || s == "check" || s == "lines" || s == "adjudicate" {
