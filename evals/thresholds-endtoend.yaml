@@ -17,7 +17,7 @@
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 format: 1
 half: dev
-report: 2026-12-04-a3428480909d.json
+report: 2026-12-06-46e0f49bb3ed.json
 pinned:
   /metrics/claims: 57
   /metrics/fixtures_passed/of: 4
@@ -36,16 +36,16 @@ floors:
   /metrics/fixtures_passed/n: 4
   /metrics/modes/loop/computed/n: 54
   /metrics/modes/loop/golden_payable/n: 15
-  /metrics/modes/loop/lines/n: 697
-  /metrics/modes/loop/payable/n: 45
+  /metrics/modes/loop/lines/n: 731
+  /metrics/modes/loop/payable/n: 49
   /metrics/modes/single/computed/n: 54
   /metrics/modes/single/golden_payable/n: 15
-  /metrics/modes/single/lines/n: 677
-  /metrics/modes/single/payable/n: 42
+  /metrics/modes/single/lines/n: 719
+  /metrics/modes/single/payable/n: 48
 ceilings:
   /metrics/modes/loop/silent_errors: 0
   /metrics/modes/loop/silent_errors_ignoring_incomplete_packet: 0
-  /metrics/modes/loop/silent_errors_strict: 4
+  /metrics/modes/loop/silent_errors_strict: 0
   /metrics/modes/single/silent_errors: 0
   /metrics/modes/single/silent_errors_ignoring_incomplete_packet: 0
   /metrics/modes/single/silent_errors_strict: 2
