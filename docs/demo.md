@@ -29,7 +29,7 @@ Put the key in `.env` as `GEMINI_API_KEY=...` with an editor. Never paste it on 
 go run ./cmd/dev app       # api, relay, worker and the web page; lets the page PUT uploads to the bucket
 ```
 
-The page is at http://localhost:5173. The worker classifies lines in the mode `AGENT_MODE` gives it: `single` by default (compose.yaml), the end-to-end eval's latest verdict ([ADR 0020](adr/0020-line-classifier-first-then-the-agent-loop.md)'s addendum of week 6, session 1). The video in week 5 was recorded with `AGENT_MODE=loop`; set it in `.env` to run the loop again. An existing `.env` keeps whatever it already says.
+The page is at http://localhost:5173. The worker classifies lines in the mode `AGENT_MODE` gives it: `loop` by default (compose.yaml), the end-to-end eval's latest verdict ([ADR 0020](adr/0020-line-classifier-first-then-the-agent-loop.md)'s addendum of week 7, session 1); set `AGENT_MODE=single` in `.env` for the single call. An existing `.env` keeps whatever it already says, so one that says `single` stays on `single` until it is edited.
 
 ## 3. The packet and the form's values
 

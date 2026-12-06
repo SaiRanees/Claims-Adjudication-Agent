@@ -114,3 +114,36 @@ Four facts shape how it's built for the demo ([week-4.md](../plan/week-4.md)):
 - **An existing `.env` keeps `AGENT_MODE=loop`.** `dev up` adds only variables that are new in `.env.example`, so a developer edits `.env` to follow the default.
 - **Four of the loop's seven rest on a truth that will change.** Sai decided ICU equipment by reading (a) on 3 December: Definition 24's "monitoring devices" make it `icu-charges`. The truth is corrected in week 7, day 1, with prompt v2. After that the four ICU claims are no longer wrong payables, and the verdict is re-applied on that report.
 - **Session 2 adds a rule for the three golden claims.** Its no-summary routing rule (ADR 0022's amendment) adds `condition_judgment` to them. The verdict is re-applied on session 2's report by the same rule.
+
+## Addendum, 6 December 2026 (week 7, session 1): the loop is the default again, on the corrected truth
+
+**Why.** The week 6 addendum above left two things to re-apply: four of the loop's seven strict silent errors rested on the ICU equipment truth, which week 7 corrected under reading (a) (Definition 24's "monitoring devices"), and session 2's no-summary rule had since added `condition_judgment` to the three golden claims. The rule is unchanged, and applied as written: the loop becomes the default only if it has no more silent errors than the single call on every count (every reason, ignoring `incomplete_packet`, and strict) and a payable exact match above the single call's (a tie goes to the single call).
+
+**Prompt v2 was measured and rejected.** Week 7's day 1 recorded a v2 of both prompts (Definition 24's monitoring devices and eye preparations on a cataract claim's pharmacy bill) and Sai decided on 6 December not to adopt it for either job: the classifier lost category floors and made three confident golden errors (`golden-52` and `golden-32`), and the loop failed the injection fixture, hit its token budget on three claims and dropped four floors. `models.yaml` is back on v1 for both jobs, the 270 v2 cassettes are deleted and no v1 cassette was touched. This result is therefore **report B**, v1 on the corrected truth: `evals/reports/endtoend/2026-12-06-dbdd5180a3ec`, which equals report A (`2026-12-06-46e0f49bb3ed`) in every figure, and the extraction report `2026-12-06-8c01135c7e85` equals `2026-12-06-5ce02d23bd4e`.
+
+**Result.** On the 57 dev claims, both modes on the same drafts, replayed from the committed cassettes:
+
+| | single call | agent loop |
+| --- | --- | --- |
+| Payable exact match | 48 of 57 | 49 of 57 |
+| Golden packets against `golden-cases.csv` | 15 of 22 | 15 of 22 |
+| Lines | 719 of 753 | 731 of 753 |
+| Silent errors, every reason / ignoring `incomplete_packet` | 0 / 0 | 0 / 0 |
+| Silent errors, strict | 2 | 0 |
+| Claims computed / routed | 54 / 56 | 54 / 52 |
+| Requests, whole path / its own step | 627 / 58 | 780 / 211 |
+
+The single call's two strict errors are `seeded-cataract-day-care-02` and `-05`: the pharmacy bill's eye drops aren't tied to the cataract, and those lines carry no reason of their own. That miss stays open for the single call only.
+
+**Decision.** The loop has no more silent errors on any count and a higher payable exact match (49 against 48), so it is the default:
+
+- `compose.yaml` passes `AGENT_MODE=${AGENT_MODE:-loop}` to the worker;
+- `.env.example` sets `AGENT_MODE=loop`;
+- the worker's own default when the variable is absent stays `single`, and `single` remains supported and tested.
+
+**Consequences.**
+
+- **An existing `.env` keeps its value.** `dev up` adds only variables that are new in `.env.example`, so a developer whose `.env` says `AGENT_MODE=single` edits it to follow the default.
+- **Cost.** The loop's own step takes about 3.7 requests a claim against 1.0, so a claim is 13.7 requests over the whole path against 11.0. That is still well inside 500 a day for a demo.
+- **Routing.** The loop routes four claims fewer (52 of 57 against 56), so five claims carry no routing reason (the single call has one). They still reach a person as an empty review task. A person still sees every claim (ADR 0022), and a denial is always a person's.
+- **Dev half only.** The routing thresholds and the prompts were tuned on this half, so these figures are the best case. The honest comparison is a `--release` run on the test half, with Sai's go-ahead, and the verdict is revisited then.
