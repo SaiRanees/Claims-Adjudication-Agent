@@ -47,14 +47,27 @@ test("a seeded packet goes from the page's form to in_review, with its reasons a
   await expect(status).toBeInViewport();
   await expect(status).toHaveText(/^Claim status: /, { timeout: 12 * 60_000 });
   await expect(status).toBeInViewport();
-  await expect(status).toHaveText("Claim status: in_review", { timeout: 15 * 60_000 });
-  await expect(status).toBeInViewport();
+  // The packet claims more than ₹1 lakh and prints no KYC form, so the claim is asked for one
+  // (ADR 0025) and waits in awaiting_documents: the page names what was asked and when the wait
+  // ends, and its form adds a file and submits again.
+  await expect(status).toHaveText("Claim status: awaiting_documents", { timeout: 15 * 60_000 });
   const heading = await page.getByRole("heading", { level: 2 }).textContent();
   const claimId = (heading ?? "").replace(/^Claim /, "");
+  const auth = { Authorization: `Bearer ${token}` };
+  const asked = await (await request.get(`/v1/claims/${claimId}`, { headers: auth })).json();
+  expect(asked.documentRequest.types).toEqual(["kyc"]);
+  await expect(page.getByRole("heading", { name: "Documents needed" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Documents asked for" }).getByRole("listitem")).toHaveText(["KYC form"]);
+  await expect(page.getByRole("region", { name: "Documents needed" }).locator("time")).toHaveAttribute("datetime", asked.documentRequest.dueAt);
+  await page.getByLabel("Add files").setInputFiles(path.join(dir, claim.addedFile));
+  await page.getByRole("button", { name: "Add and submit again" }).click();
+
+  await expect(status).toHaveText("Claim status: in_review", { timeout: 15 * 60_000 });
+  await expect(status).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Documents needed" })).toHaveCount(0);
   writeFileSync(path.join(dir, "result.json"), JSON.stringify({ claimId }) + "\n");
 
   // What the API holds, which the page must show.
-  const auth = { Authorization: `Bearer ${token}` };
   const got = await request.get(`/v1/claims/${claimId}`, { headers: auth });
   expect(got.status()).toBe(200);
   const c = await got.json();
@@ -64,7 +77,9 @@ test("a seeded packet goes from the page's form to in_review, with its reasons a
   const a = await adj.json();
 
   // The timeline is every status the claim passed through, from its audit events, in order.
-  expect(c.timeline.map((e) => e.status)).toEqual(["draft", "submitted", "validating", "extracting", "adjudicating", "in_review"]);
+  expect(c.timeline.map((e) => e.status)).toEqual([
+    "draft", "submitted", "validating", "awaiting_documents", "submitted", "validating", "extracting", "adjudicating", "in_review",
+  ]);
   const timeline = page.getByRole("list", { name: "Status timeline" }).getByRole("listitem");
   await expect(timeline).toHaveCount(c.timeline.length);
   for (const [i, e] of c.timeline.entries()) {

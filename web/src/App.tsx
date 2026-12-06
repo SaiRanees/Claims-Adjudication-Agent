@@ -1,6 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getAdjudication, getClaim, setToken, type Adjudication, type Claim, type ClaimStatus } from "./api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  getAdjudication,
+  getClaim,
+  setToken,
+  type Adjudication,
+  type Claim,
+  type ClaimStatus,
+  type DocumentRequest,
+} from "./api/client";
 import { Field } from "./Field";
 import { formatPaise, parsePaise } from "./money";
 import { ReviewDesk } from "./Review";
@@ -183,6 +191,10 @@ function ClaimView({ claim, adjudication, loaded }: { claim: Claim; adjudication
         ))}
       </ol>
 
+      {claim.status === "awaiting_documents" && claim.documentRequest && (
+        <AskedForDocuments claim={claim} request={claim.documentRequest} />
+      )}
+
       {reviewed.has(claim.status) && (
         <div className="proposed">
           <h3>Proposed: a person decides.</h3>
@@ -212,6 +224,90 @@ function ClaimView({ claim, adjudication, loaded }: { claim: Claim; adjudication
           {adjudication && <AdjudicationView a={adjudication} />}
         </div>
       )}
+    </section>
+  );
+}
+
+// What the ask names, in the words a member reads (ADR 0025). The types are the contract's.
+const askedLabels: Record<DocumentRequest["types"][number], string> = {
+  claim_form: "Claim form",
+  discharge_summary: "Discharge summary",
+  hospital_bill: "Hospital bill",
+  payment_receipt: "Payment receipt",
+  kyc: "KYC form",
+};
+
+/**
+ * The claim is waiting for documents: what was asked for, when the wait ends, and a form to add
+ * files and submit again. The claim then goes back to submitted and its workflow regroups the
+ * pages, without asking a second time; at the due time it goes on with what it has.
+ */
+function AskedForDocuments({ claim, request }: { claim: Claim; request: DocumentRequest }) {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  async function onAdd(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const files = new FormData(form).getAll("more").filter((f): f is File => f instanceof File && f.size > 0);
+    if (files.length === 0) {
+      setFailed(true);
+      setMessage("Pick at least one file to add.");
+      return;
+    }
+    setBusy(true);
+    setFailed(false);
+    try {
+      for (const [i, f] of files.entries()) {
+        setMessage(`Uploading ${f.name} (${i + 1} of ${files.length})…`);
+        await sendFile(claim.id, f);
+      }
+      setMessage("Waiting for the files to be checked…");
+      await awaitChecks(claim.id, claim.documents.length + files.length);
+      setMessage("Submitting again…");
+      await submit(claim.id);
+      setMessage("Submitted again.");
+      form.reset();
+      await queryClient.invalidateQueries({ queryKey: ["claim", claim.id] });
+    } catch (err) {
+      setFailed(true);
+      setMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="asked-heading" className="asked">
+      <h3 id="asked-heading">Documents needed</h3>
+      <p>
+        The claim is waiting for these documents. It goes on without them at{" "}
+        <time dateTime={request.dueAt}>{new Date(request.dueAt).toLocaleString()}</time>.
+      </p>
+      <ul aria-label="Documents asked for">
+        {request.types.map((t) => (
+          <li key={t}>{askedLabels[t]}</li>
+        ))}
+      </ul>
+      <form onSubmit={onAdd}>
+        <Field
+          label="Add files"
+          name="more"
+          type="file"
+          multiple
+          accept="application/pdf,image/jpeg,image/png"
+          hint="PDF, JPEG or PNG. The claim is submitted again with them."
+        />
+        <button type="submit" disabled={busy}>
+          Add and submit again
+        </button>
+      </form>
+      {/* Not role="status": the page's one status line is the claim's, which the tests and a screen reader follow. */}
+      <p aria-live="polite" className={failed ? "status error" : "status"}>
+        {message}
+      </p>
     </section>
   );
 }
