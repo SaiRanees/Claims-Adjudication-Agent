@@ -124,6 +124,10 @@ type trace struct {
 	outcomes map[string]string
 	// balanceChanged lists the approvals whose finalize opens a new version.
 	balanceChanged map[string]bool
+	// ask is what RequestDocuments answers; the zero value asks for nothing. docs logs the
+	// missing-documents steps (RequestDocuments and DocumentsSatisfied), apart from log.
+	ask  pipeline.DocumentsAsk
+	docs []string
 	// onAdjudicated, when set, replaces the default reviewer: it is called as each claims-queue
 	// activity completes, and sends the test's own decisions.
 	onAdjudicated func(env *testsuite.TestWorkflowEnvironment, activity string)
@@ -648,4 +652,35 @@ func TestClaimWorkflowWaitsForDecisions(t *testing.T) {
 	if !slices.Equal(tr.decisions, want) {
 		t.Errorf("decision steps %q, want %q", tr.decisions, want)
 	}
+}
+
+// docsStep records a step of the missing-documents wait in tr.docs, apart from the steps' log
+// (ADR 0025), so a test that asks for nothing sees the log it always did.
+func (tr *trace) docsStep(ctx context.Context, what string) error {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	if tr.queues == nil {
+		tr.queues, tr.attempts = map[string]string{}, map[string]int{}
+	}
+	tr.docs = append(tr.docs, what)
+	tr.queues[what] = activity.GetInfo(ctx).TaskQueue
+	return tr.failures[what]
+}
+
+func (tr *trace) RequestDocuments(ctx context.Context, _ uuid.UUID) (pipeline.DocumentsAsk, error) {
+	tr.mu.Lock()
+	ask := tr.ask
+	tr.mu.Unlock()
+	return ask, tr.docsStep(ctx, "request")
+}
+
+func (tr *trace) DocumentsSatisfied(ctx context.Context, _ uuid.UUID, afterResubmission bool) (bool, error) {
+	return true, tr.docsStep(ctx, fmt.Sprintf("satisfied resubmission=%v", afterResubmission))
+}
+
+// asked lists the missing-documents steps that ran, in order.
+func (tr *trace) asked() []string {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return append([]string(nil), tr.docs...)
 }

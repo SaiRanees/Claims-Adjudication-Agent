@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -44,6 +45,9 @@ type Pipeline struct {
 	AgentMode string
 	// AgentLimits bound a loop run; zero means agent.DefaultLimits. Tests shorten them.
 	AgentLimits agent.LoopLimits
+	// DocumentsWait is DOCUMENTS_WAIT: how long a claim asked for missing documents waits for them
+	// (ADR 0025). Zero is an error when a claim needs asking, never a default.
+	DocumentsWait time.Duration
 }
 
 // Errors the steps return for states a retry can't fix.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,14 +36,16 @@ const (
 	// SignalReviewDecided is sent when a reviewer decides the claim's task (ADR 0024).
 	SignalReviewDecided = claims.SignalReviewDecided
 
-	activityCheckDocument   = "CheckDocument"
-	activityRejectDocument  = "RejectDocument"
-	activityBeginValidation = "BeginValidation"
-	activityAcceptedFiles   = "AcceptedFiles"
-	activityPrepareFile     = "PrepareFile"
-	activityClassifyFile    = "ClassifyFile"
-	activityGroupClaim      = "GroupClaim"
-	activityFailClaim       = "FailClaim"
+	activityCheckDocument      = "CheckDocument"
+	activityRejectDocument     = "RejectDocument"
+	activityBeginValidation    = "BeginValidation"
+	activityAcceptedFiles      = "AcceptedFiles"
+	activityPrepareFile        = "PrepareFile"
+	activityClassifyFile       = "ClassifyFile"
+	activityGroupClaim         = "GroupClaim"
+	activityRequestDocuments   = "RequestDocuments"
+	activityDocumentsSatisfied = "DocumentsSatisfied"
+	activityFailClaim          = "FailClaim"
 
 	activityBeginExtraction   = "BeginExtraction"
 	activityExtractionParts   = "ExtractionParts"
@@ -233,9 +236,9 @@ func ClaimWorkflow(ctx sdkworkflow.Context, in ClaimInput) error {
 	})
 
 	seen := map[string]bool{}
-	running := 0
+	st := &signalState{sel: sdkworkflow.NewSelector(ctx)}
+	sel := st.sel
 	submitted := false
-	sel := sdkworkflow.NewSelector(ctx)
 
 	sel.AddReceive(sdkworkflow.GetSignalChannel(ctx, SignalDocumentUploaded), func(c sdkworkflow.ReceiveChannel, _ bool) {
 		var up DocumentUploaded
@@ -246,18 +249,18 @@ func ClaimWorkflow(ctx sdkworkflow.Context, in ClaimInput) error {
 		}
 		seen[up.EventID], seen[up.DocumentID] = true, true
 		ref := DocumentRef{ClaimID: in.ClaimID, DocumentID: up.DocumentID}
-		running++
+		st.running++
 		sel.AddFuture(sdkworkflow.ExecuteActivity(checkCtx, activityCheckDocument, ref), func(f sdkworkflow.Future) {
 			var res CheckResult
 			err := f.Get(ctx, &res)
 			if err == nil {
-				running--
+				st.running--
 				return
 			}
 			log.Error("a file's check ran out of retries; rejecting it as check_failed",
 				"claimId", ref.ClaimID, "documentId", ref.DocumentID, "error", err)
 			sel.AddFuture(sdkworkflow.ExecuteActivity(rejectCtx, activityRejectDocument, ref), func(f sdkworkflow.Future) {
-				running--
+				st.running--
 				if err := f.Get(ctx, nil); err != nil {
 					log.Error("recording check_failed failed", "claimId", ref.ClaimID, "documentId", ref.DocumentID, "error", err)
 				}
@@ -270,20 +273,21 @@ func ClaimWorkflow(ctx sdkworkflow.Context, in ClaimInput) error {
 	sel.AddReceive(sdkworkflow.GetSignalChannel(ctx, SignalSubmitted), func(c sdkworkflow.ReceiveChannel, _ bool) {
 		var ev Event
 		c.Receive(ctx, &ev)
+		st.noteSubmission(ev.EventID)
 		if !submitted {
 			submitted = true
 			log.Info("claim submitted", "claimId", in.ClaimID, "eventId", ev.EventID)
 		}
 	})
 
-	for !submitted || running > 0 {
+	for !submitted || st.running > 0 {
 		sel.Select(ctx)
 	}
-	return readPacket(ctx, in.ClaimID)
+	return readPacket(ctx, in.ClaimID, st)
 }
 
 // readPacket runs the steps after the checks, and fails the claim if one gives up.
-func readPacket(ctx sdkworkflow.Context, claimID string) error {
+func readPacket(ctx sdkworkflow.Context, claimID string, st *signalState) error {
 	log := sdkworkflow.GetLogger(ctx)
 	retry := &temporal.RetryPolicy{
 		InitialInterval: time.Second, BackoffCoefficient: 2, MaximumInterval: stepMaxInterval,
@@ -318,36 +322,51 @@ func readPacket(ctx sdkworkflow.Context, claimID string) error {
 		return fmt.Errorf("%s: %w", step, err)
 	}
 
-	if err := sdkworkflow.ExecuteActivity(stepCtx, activityBeginValidation, ref).Get(ctx, nil); err != nil {
-		return fail(activityBeginValidation, err)
-	}
-	var files []string
-	if err := sdkworkflow.ExecuteActivity(stepCtx, activityAcceptedFiles, ref).Get(ctx, &files); err != nil {
-		return fail(activityAcceptedFiles, err)
-	}
-	// One file at a time and in claim order: a page that repeats an earlier one points at a
-	// page already stored.
-	for _, id := range files {
-		doc := DocumentRef{ClaimID: claimID, DocumentID: id}
-		if err := sdkworkflow.ExecuteActivity(prepareCtx, activityPrepareFile, doc).Get(ctx, nil); err != nil {
-			return fail(activityPrepareFile, err)
+	// The files are read in a closure because a claim that was asked for documents reads them
+	// again after its wait, for the files added meanwhile (ADR 0025).
+	intake := func(begin bool) (string, error) {
+		if begin {
+			if err := sdkworkflow.ExecuteActivity(stepCtx, activityBeginValidation, ref).Get(ctx, nil); err != nil {
+				return activityBeginValidation, err
+			}
 		}
-	}
-	// The files go together; the model's limits pace them, not the workflow.
-	classifyCtx, cancel := sdkworkflow.WithCancel(modelCtx)
-	defer cancel()
-	futures := make([]sdkworkflow.Future, len(files))
-	for i, id := range files {
-		futures[i] = sdkworkflow.ExecuteActivity(classifyCtx, activityClassifyFile, DocumentRef{ClaimID: claimID, DocumentID: id})
-	}
-	for _, f := range futures {
-		if err := f.Get(ctx, nil); err != nil {
-			cancel()
-			return fail(activityClassifyFile, err)
+		var files []string
+		if err := sdkworkflow.ExecuteActivity(stepCtx, activityAcceptedFiles, ref).Get(ctx, &files); err != nil {
+			return activityAcceptedFiles, err
 		}
+		// One file at a time and in claim order: a page that repeats an earlier one points at a
+		// page already stored.
+		for _, id := range files {
+			doc := DocumentRef{ClaimID: claimID, DocumentID: id}
+			if err := sdkworkflow.ExecuteActivity(prepareCtx, activityPrepareFile, doc).Get(ctx, nil); err != nil {
+				return activityPrepareFile, err
+			}
+		}
+		// The files go together; the model's limits pace them, not the workflow.
+		classifyCtx, cancel := sdkworkflow.WithCancel(modelCtx)
+		defer cancel()
+		futures := make([]sdkworkflow.Future, len(files))
+		for i, id := range files {
+			futures[i] = sdkworkflow.ExecuteActivity(classifyCtx, activityClassifyFile, DocumentRef{ClaimID: claimID, DocumentID: id})
+		}
+		for _, f := range futures {
+			if err := f.Get(ctx, nil); err != nil {
+				cancel()
+				return activityClassifyFile, err
+			}
+		}
+		if err := sdkworkflow.ExecuteActivity(stepCtx, activityGroupClaim, ref).Get(ctx, nil); err != nil {
+			return activityGroupClaim, err
+		}
+		return "", nil
 	}
-	if err := sdkworkflow.ExecuteActivity(stepCtx, activityGroupClaim, ref).Get(ctx, nil); err != nil {
-		return fail(activityGroupClaim, err)
+	if step, err := intake(true); err != nil {
+		return fail(step, err)
+	}
+	if sdkworkflow.GetVersion(ctx, missingDocumentsChange, sdkworkflow.DefaultVersion, 1) == 1 {
+		if step, err := missingDocuments(ctx, stepCtx, st, ref, intake); err != nil {
+			return fail(step, err)
+		}
 	}
 
 	// Extraction: each bill and each discharge summary is read once, on the model queue, and
@@ -501,6 +520,8 @@ type Steps interface {
 	AcceptedFiles(ctx context.Context, claimID uuid.UUID) ([]uuid.UUID, error)
 	PrepareFile(ctx context.Context, claimID, documentID uuid.UUID) error
 	GroupClaim(ctx context.Context, claimID uuid.UUID) error
+	RequestDocuments(ctx context.Context, claimID uuid.UUID) (pipeline.DocumentsAsk, error)
+	DocumentsSatisfied(ctx context.Context, claimID uuid.UUID, afterResubmission bool) (bool, error)
 	FailClaim(ctx context.Context, claimID uuid.UUID, reason string) error
 	BeginExtraction(ctx context.Context, claimID uuid.UUID) error
 	ExtractionParts(ctx context.Context, claimID uuid.UUID) ([]pipeline.ExtractionPart, error)
@@ -833,7 +854,8 @@ func stepError(err error) error {
 		errors.Is(err, llm.ErrCassetteMiss), errors.Is(err, llm.ErrUnsupported),
 		errors.Is(err, pipeline.ErrLoopOutOfStep), errors.Is(err, claims.ErrNoAgentRun),
 		errors.Is(err, claims.ErrNotApproved), errors.Is(err, pipeline.ErrNotThisClaims),
-		errors.Is(err, claims.ErrNoCover):
+		errors.Is(err, claims.ErrNoCover), errors.Is(err, claims.ErrNoWait),
+		errors.Is(err, pipeline.ErrNoDocumentsWait):
 		return temporal.NewNonRetryableApplicationError(err.Error(), errorTypePermanent, err)
 	}
 	return err
@@ -1051,4 +1073,115 @@ func (r AgentRef) ids() (uuid.UUID, uuid.UUID, error) {
 		return uuid.Nil, uuid.Nil, temporal.NewNonRetryableApplicationError(fmt.Sprintf("run ID %q", r.RunID), "input", err)
 	}
 	return claimID, runID, nil
+}
+
+// signalState is what the workflow's signal handlers keep: the selector they are added to, how
+// many file checks are running, and the distinct submitted events seen. A claim waiting for
+// missing documents reads it to find a resubmission (ADR 0025). Handlers only record into it;
+// no handler starts a command that depends on it, so it is the same in every version.
+type signalState struct {
+	sel     sdkworkflow.Selector
+	running int
+	// submits are the distinct EventIDs of the submitted signals, in arrival order. The first
+	// is the submission; each later one is a resubmission.
+	submits []string
+}
+
+// noteSubmission records a submitted signal's event once, so a redelivery isn't a resubmission.
+func (s *signalState) noteSubmission(eventID string) {
+	if eventID == "" || slices.Contains(s.submits, eventID) {
+		return
+	}
+	s.submits = append(s.submits, eventID)
+}
+
+// missingDocumentsChange marks the workflow version that asks for missing documents after
+// grouping, waits for them and reads the files again (ADR 0025). Histories from before it go
+// from GroupClaim straight to extraction.
+const missingDocumentsChange = "missing-documents"
+
+// missingDocuments is the ask (ADR 0025). RequestDocuments checks the grouped packet against
+// the gating list: a claim that has everything goes straight on, and any other is asked once
+// and moves to awaiting_documents. The workflow then waits for a resubmission or for the
+// timer, whichever comes first, and reads the files again with no second ask. It returns the
+// step that gave up, if one did.
+//
+// At the deadline the order matters, because a file completed as the timer fires must not be
+// lost: the claim moves to validating first (which closes uploads), the signals already
+// delivered are handled and the checks they started finish, and only then are the files read.
+// A resubmission has no race: submitting refused while a check was pending, and moved the claim
+// to submitted, so every file is checked by then. Only IDs, a bool and seconds pass through
+// here (ADR-0004).
+func missingDocuments(ctx, stepCtx sdkworkflow.Context, st *signalState, ref ClaimRef,
+	intake func(begin bool) (string, error)) (string, error) {
+	log := sdkworkflow.GetLogger(ctx)
+	var ask pipeline.DocumentsAsk
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityRequestDocuments, ref).Get(ctx, &ask); err != nil {
+		return activityRequestDocuments, err
+	}
+	if !ask.Asked {
+		return "", nil
+	}
+	log.Info("the claim is waiting for documents", "claimId", ref.ClaimID, "types", ask.Types, "waitSeconds", ask.WaitSeconds)
+
+	baseline := len(st.submits)
+	timerCtx, cancelTimer := sdkworkflow.WithCancel(ctx)
+	defer cancelTimer()
+	fired := false
+	st.sel.AddFuture(sdkworkflow.NewTimer(timerCtx, time.Duration(ask.WaitSeconds)*time.Second), func(f sdkworkflow.Future) {
+		if f.Get(ctx, nil) == nil {
+			fired = true
+		}
+	})
+	for !fired && len(st.submits) == baseline {
+		st.sel.Select(ctx)
+	}
+	cancelTimer()
+
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityBeginValidation, ref).Get(ctx, nil); err != nil {
+		return activityBeginValidation, err
+	}
+	for st.sel.HasPending() || st.running > 0 {
+		st.sel.Select(ctx)
+	}
+	resubmitted := len(st.submits) > baseline
+	log.Info("the wait for documents is over", "claimId", ref.ClaimID, "resubmitted", resubmitted)
+	if step, err := intake(false); err != nil {
+		return step, err
+	}
+	var satisfied bool
+	if err := sdkworkflow.ExecuteActivity(stepCtx, activityDocumentsSatisfied,
+		DocumentsCheck{ClaimID: ref.ClaimID, AfterResubmission: resubmitted}).Get(ctx, &satisfied); err != nil {
+		return activityDocumentsSatisfied, err
+	}
+	return "", nil
+}
+
+// DocumentsCheck is DocumentsSatisfied's input: the claim, and whether the wait ended in a
+// resubmission rather than at the deadline.
+type DocumentsCheck struct {
+	ClaimID           string `json:"claimId"`
+	AfterResubmission bool   `json:"afterResubmission,omitempty"`
+}
+
+// RequestDocuments asks for what the gating list finds missing, once (ADR 0025), and returns
+// the page types and the wait, nothing else.
+func (a *Activities) RequestDocuments(ctx context.Context, ref ClaimRef) (pipeline.DocumentsAsk, error) {
+	claimID, err := ref.id()
+	if err != nil {
+		return pipeline.DocumentsAsk{}, err
+	}
+	ask, err := a.Steps.RequestDocuments(ctx, claimID)
+	return ask, stepError(err)
+}
+
+// DocumentsSatisfied reports whether the gating list is now met, marking the claim's documents
+// complete the first time it is.
+func (a *Activities) DocumentsSatisfied(ctx context.Context, in DocumentsCheck) (bool, error) {
+	claimID, err := ClaimRef{ClaimID: in.ClaimID}.id()
+	if err != nil {
+		return false, err
+	}
+	ok, err := a.Steps.DocumentsSatisfied(ctx, claimID, in.AfterResubmission)
+	return ok, stepError(err)
 }
