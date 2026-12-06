@@ -290,14 +290,14 @@ Step 4, normalisation, gains cross-bill deduplication (session 3), and routing g
 - [x] **The deletion list** from `evalrunner orphans` (item 5), in the draft PR. After Sai's written approval, one commit removes exactly those files.
 - [x] **Report B and the thresholds, by runs,** on the final tree. Floors only rise, ceilings only fall, and no pin moves.
 - [x] **The verdict** (item 6), recorded in the report, and in ADR 0020, `compose.yaml` and `.env.example` if it changes.
-- [ ] **The stack checks again, at 0 calls:**
+- [x] **The stack checks again, at 0 calls:**
   - `go run ./cmd/dev workflow-dev-half both` (57 of 57 in each mode, equal to report B);
   - `workflow-review`;
   - `web-test`;
   - `demo -replay`.
 
   The 19 histories replay unchanged. They record workflow commands, not prompts, and none is re-exported.
-- [ ] **The figures the demo and `web-test` show,** written in this plan's result from report B and the stack runs: `seeded-medical-09` (₹44,288.90 on v1) and `seeded-surgery-implant-03` (₹1,28,365.25, and ₹1,01,860.25 after the override). The tests read their figures from the eval. These figures appear only in dated results (CLAUDE.md's status and weeks 5 and 6), which stay as written. No README or runbook quotes them.
+- [x] **The figures the demo and `web-test` show,** written in this plan's result from report B and the stack runs: `seeded-medical-09` (₹44,288.90 on v1) and `seeded-surgery-implant-03` (₹1,28,365.25, and ₹1,01,860.25 after the override). The tests read their figures from the eval. These figures appear only in dated results (CLAUDE.md's status and weeks 5 and 6), which stay as written. No README or runbook quotes them.
 
 Done when:
 
@@ -331,6 +331,8 @@ Sai decided on 6 December not to adopt v2 for either job, and approved deleting 
 **Report B** (extraction `2026-12-06-8c01135c7e85`, end-to-end `2026-12-06-dbdd5180a3ec`) is v1 on the corrected truth, written by runs from a clean tree, and equals report A in every figure (only commit, time and duration differ). Both threshold runs reported the files already what the reports make, so nothing was lowered, raised or moved.
 
 **The verdict (item 6), by the written rule, on report B:** the loop has 0, 0 and 0 silent errors on the three counts against the single call's 0, 0 and 2, and a payable exact match of 49 of 57 against 48. The loop is the default again: ADR 0020's addendum of 6 December, `compose.yaml` and `.env.example` say `loop`, and an existing `.env` keeps its value. The single call's two strict errors are the cataract eye-drop miss (`seeded-cataract-day-care-02` and `-05`), which **stays open for the single call only**; a v2 for it would have to be a different, narrower change, tried with a smaller recording.
+
+**The stack checks, at 0 calls, on the final tree (6 December):** `workflow-dev-half both` passed 57 of 57 in single mode and 57 of 57 in loop mode, each equal to report B's adjudication, lines and reasons. `workflow-review` passed both tests. `web-test` passed both its tests, with 15 model requests all answered from committed cassettes, and `demo -replay` passed (22 requests replayed, loop mode). The 19 workflow histories replayed unchanged and none was re-exported. The figures they show are the v1 ones: `seeded-medical-09` pays ₹44,288.90 in loop mode, and `seeded-surgery-implant-03` pays ₹1,28,365.25 in version 1 and ₹1,01,860.25 after the override, as in weeks 5 and 6. Each test reads its figure from the eval, and no README or runbook quotes them. Session 1 is done.
 
 ## Session 2: asking for missing documents, and checklist v2
 
