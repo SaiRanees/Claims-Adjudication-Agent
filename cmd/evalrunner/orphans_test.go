@@ -1,0 +1,57 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
+)
+
+// cassetteFile writes a minimal cassette named by its hash under root/job.
+func cassetteFile(t *testing.T, root, folder, job, version, hash string) {
+	t.Helper()
+	var c llm.Cassette
+	c.Hash = hash
+	c.Request.Job = job
+	c.Request.Prompt.Version = version
+	c.Request.Prompt.SHA256 = "abcdef0123456789"
+	b, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, folder)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, hash+".json"), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFindOrphans(t *testing.T) {
+	root := t.TempDir()
+	want := map[string]string{"line_classifier": "v2", "agent_loop": "v2", "claim_facts": "v1"}
+	cassetteFile(t, root, "line_classifier", "line_classifier", "v1", "aa")
+	cassetteFile(t, root, "line_classifier", "line_classifier", "v2", "bb")
+	cassetteFile(t, root, "agent_loop", "agent_loop", "v1", "cc")
+	cassetteFile(t, root, "claim_facts", "claim_facts", "v1", "dd")
+	cassetteFile(t, root, "claim_facts", "claim_facts", "v0", "ee")    // not a re-recorded job
+	cassetteFile(t, root, "agent_loop", "line_classifier", "v2", "ff") // in another job's folder
+
+	got, unexpected, err := findOrphans([]string{root, filepath.Join(root, "missing")}, want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	for _, o := range got {
+		paths = append(paths, filepath.Base(filepath.Dir(o.Path))+"/"+filepath.Base(o.Path))
+	}
+	if len(paths) != 2 || paths[0] != "agent_loop/cc.json" || paths[1] != "line_classifier/aa.json" {
+		t.Errorf("orphans = %v, want agent_loop/cc.json and line_classifier/aa.json", paths)
+	}
+	if len(unexpected) != 2 {
+		t.Errorf("unexpected = %v, want the claim_facts v0 file and the misfiled one", unexpected)
+	}
+}

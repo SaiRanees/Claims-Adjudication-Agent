@@ -51,6 +51,14 @@
 // and routing, from the committed cassettes only, and scores both modes on the
 // same claims, with the two fixtures' pass-or-fail lines and the loop's verdict.
 // Reports go to evals/reports/endtoend.
+//
+// Week 7 adds a read-only list for a prompt change:
+//
+//	go run ./cmd/evalrunner orphans
+//
+// orphans lists every cassette recorded under a prompt version models.yaml no
+// longer selects, so a person can approve its deletion in the pull request
+// (CLAUDE.md, rule 9). It deletes nothing.
 package main
 
 import (
@@ -89,6 +97,8 @@ const usage = `Usage:
   evalrunner thresholds [--eval extraction|endtoend] [--check]
                                    Write evals/thresholds.yaml (or thresholds-endtoend.yaml) from the latest dev report (a clean-tree run),
                                    or with --check fail unless the file is what that report makes
+  evalrunner orphans               List the line_classifier and agent_loop cassettes of a prompt version models.yaml no longer
+                                   selects, whole, for a person to approve; deletes nothing
 `
 
 func main() {
@@ -134,6 +144,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case cmd == "thresholds":
 		var ok bool
 		ok, err = thresholdsCommand(args[1:], stdout, stderr)
+		if errors.Is(err, errUsage) {
+			fmt.Fprintln(stderr, "evalrunner:", err)
+			fmt.Fprint(stderr, usage)
+			return exitUsage
+		}
+		if err == nil && !ok {
+			return exitFail
+		}
+	case cmd == "orphans":
+		var ok bool
+		ok, err = orphansCommand(args[1:], stdout, stderr)
 		if errors.Is(err, errUsage) {
 			fmt.Fprintln(stderr, "evalrunner:", err)
 			fmt.Fprint(stderr, usage)
