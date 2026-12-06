@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "hash": "56de88fc92cd0791b7c49c030c13cdf307d1429d17f3bf4ff6e371f088b3b5e2",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_classifier",
+    "prompt": {
+      "id": "line_classifier",
+      "version": "v2",
+      "sha256": "090287163762ad5db40118de1edcf635eb156205e5ef36807c9b34031fcaba41"
+    },
+    "schema": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "796c7067b9b94869173a49b9339b47453cf7bfb1eb84cbd4a614fa31f562f9ff"
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "04fb62cdef17d1cfc133ebe29a85f51690b5458e1a95e17e4b08ae7eabbcdec2",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\"condition\":{\"accident\":\"unknown\",\"confidence\":50,\"item_id\":null,\"pre_existing\":\"unknown\"},\"instruction_like_text\":[],\"lines\":[{\"category\":\"professional-fees\",\"clause_ids\":[],\"confidence\":90,\"eye\":\"none\",\"item_id\":null,\"label\":\"B1-L001\",\"package_rate\":false,\"review\":false,\"treatment\":\"none\"},{\"category\":\"operation-theatre\",\"clause_ids\":[],\"confidence\":90,\"eye\":\"none\",\"item_id\":null,\"label\":\"B1-L002\",\"package_rate\":false,\"review\":false,\"treatment\":\"none\"},{\"category\":\"other-hospital-charges\",\"clause_ids\":[],\"confidence\":80,\"eye\":\"none\",\"item_id\":\"list-i/58\",\"label\":\"B2-L001\",\"package_rate\":false,\"review\":false,\"treatment\":\"none\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 6409,
+    "cached_input_tokens": 0,
+    "output_tokens": 193,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-06T06:18:21Z"
+}

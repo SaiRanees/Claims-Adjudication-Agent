@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "hash": "323b9c2f72a2a920aa24deada0bb89876863a629bc0a4993e3db9e2d72aa785f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_classifier",
+    "prompt": {
+      "id": "line_classifier",
+      "version": "v2",
+      "sha256": "090287163762ad5db40118de1edcf635eb156205e5ef36807c9b34031fcaba41"
+    },
+    "schema": {
+      "id": "line_classifier",
+      "version": "v1",
+      "sha256": "796c7067b9b94869173a49b9339b47453cf7bfb1eb84cbd4a614fa31f562f9ff"
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "a1ebfcee192f8e3c10c8dbefa93b2dbe4a2643e219064c4db318481ebd803564",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"condition\": {\n    \"accident\": \"no\",\n    \"confidence\": 95,\n    \"item_id\": null,\n    \"pre_existing\": \"unknown\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"category\": \"icu-charges\",\n      \"clause_ids\": [\"Definition 24\", \"C.I.1(ii)\"],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L001\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"icu-charges\",\n      \"clause_ids\": [\"Definition 24\", \"C.I.1(ii)\"],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L002\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"icu-charges\",\n      \"clause_ids\": [\"Definition 24\"],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L003\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"room-rent\",\n      \"clause_ids\": [\"Definition 40\", \"C.I.1(i)\"],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L004\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"nursing\",\n      \"clause_ids\": [\"C.I.1(i)\"],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L005\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"patient-diet\",\n      \"clause_ids\": [],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L006\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"professional-fees\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L007\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"diagnostics\",\n      \"clause_ids\": [],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L008\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"diagnostics\",\n      \"clause_ids\": [],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L009\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"diagnostics\",\n      \"clause_ids\": [],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L010\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"diagnostics\",\n      \"clause_ids\": [],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L011\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"diagnostics\",\n      \"clause_ids\": [],\n      \"confidence\": 95,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B1-L012\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L001\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L002\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L003\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L004\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L005\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L006\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L007\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L008\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L009\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    },\n    {\n      \"category\": \"pharmacy-consumables\",\n      \"clause_ids\": [],\n      \"confidence\": 90,\n      \"eye\": \"none\",\n      \"item_id\": null,\n      \"label\": \"B2-L010\",\n      \"package_rate\": false,\n      \"review\": false,\n      \"treatment\": \"none\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 7740,
+    "cached_input_tokens": 5580,
+    "output_tokens": 2076,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-06T06:20:47Z"
+}
