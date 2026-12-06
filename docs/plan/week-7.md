@@ -271,7 +271,7 @@ Step 4, normalisation, gains cross-bill deduplication (session 3), and routing g
   - `evals/reports/extraction/`, `evals/reports/endtoend/`, `evals/thresholds.yaml` and `evals/thresholds-endtoend.yaml`.
 - Only if the default changes: ADR 0020, `compose.yaml` and `.env.example`.
 
-- [ ] **The truth** (item 1):
+- [x] **The truth** (item 1):
   - the writer change and `scenarios -rewrite`, with a test that the rewrite of every committed seeded spec differs only in the ICU `L03` category;
   - the golden table change, with golden specs regenerated identically;
   - `Version` "4";
@@ -279,17 +279,17 @@ Step 4, normalisation, gains cross-bill deduplication (session 3), and routing g
   - the two truth pins updated.
 
   The ten spec diffs are for Sai's review in the PR, like a golden case's.
-- [ ] **Report A, v1 against the corrected truth,** at 0 calls (item 4, step 1): both evals and both threshold files by runs. **Written before it runs:**
+- [x] **Report A, v1 against the corrected truth,** at 0 calls (item 4, step 1): both evals and both threshold files by runs. **Written before it runs:**
   - the single call gains the ICU claims its `L03` decided (up to six);
   - the loop gains `-03`, `-04`, `-06`, `-07` and `-09`, and its `-05` becomes a wrong payable (caught or not, the report says);
   - the loop's strict count falls from 4;
   - nothing outside the six dev ICU claims moves.
-- [ ] **v2** (item 3): written, iterated live within the cap with `dev live-classifier` and `dev live-loop`, and frozen by SHA-256. Then `models.yaml` moves both jobs to `prompt_version: v2`.
-- [ ] **The recording,** in the budget's order: `dev smoke`, `dev record-classifier`, `dev record-fixtures`, `dev record-loop`. Run from one checkout, with the worker stopped.
-- [ ] **Both evals against the thresholds before any deletion** (item 4, step 4). The numbers go in the PR description.
-- [ ] **The deletion list** from `evalrunner orphans` (item 5), in the draft PR. After Sai's written approval, one commit removes exactly those files.
-- [ ] **Report B and the thresholds, by runs,** on the final tree. Floors only rise, ceilings only fall, and no pin moves.
-- [ ] **The verdict** (item 6), recorded in the report, and in ADR 0020, `compose.yaml` and `.env.example` if it changes.
+- [x] **v2** (item 3): written, iterated live within the cap with `dev live-classifier` and `dev live-loop`, and frozen by SHA-256. Then `models.yaml` moves both jobs to `prompt_version: v2`.
+- [x] **The recording,** in the budget's order: `dev smoke`, `dev record-classifier`, `dev record-fixtures`, `dev record-loop`. Run from one checkout, with the worker stopped.
+- [x] **Both evals against the thresholds before any deletion** (item 4, step 4). The numbers go in the PR description.
+- [x] **The deletion list** from `evalrunner orphans` (item 5), in the draft PR. After Sai's written approval, one commit removes exactly those files.
+- [x] **Report B and the thresholds, by runs,** on the final tree. Floors only rise, ceilings only fall, and no pin moves.
+- [x] **The verdict** (item 6), recorded in the report, and in ADR 0020, `compose.yaml` and `.env.example` if it changes.
 - [ ] **The stack checks again, at 0 calls:**
   - `go run ./cmd/dev workflow-dev-half both` (57 of 57 in each mode, equal to report B);
   - `workflow-review`;
@@ -307,6 +307,30 @@ Done when:
 - the thresholds come from report B with nothing lowered, and the verdict is applied and recorded;
 - M3's gate is 57 of 57 in both modes, and `web-test` and `demo -replay` pass;
 - and `go run ./cmd/dev check` passes.
+
+### Session 1's result (6 December 2026, PR #62)
+
+**The truth and report A** are as planned: ICU equipment dated in an ICU segment is `icu-charges` under reading (a) (generator version 4, ten specs, no PDF hash moved, no golden spec or case moved). Report A (extraction `2026-12-06-5ce02d23bd4e`, end-to-end `2026-12-06-46e0f49bb3ed`) moved only the six dev ICU claims, and no floor fell.
+
+**v2 was measured and rejected.** It had the two changes the plan allowed, in both prompts, and nothing else:
+
+1. Definition 24's quote, with the rule that a charge for equipment or monitoring devices dated inside an ICU `stay` segment is `icu-charges` unless it is an Annexure A item.
+2. Eye drops and other eye preparations on a pharmacy bill, on a claim whose procedure is a cataract operation, take `treatment` `cataract` and the claim's eye; this does not apply to a hospital-bill line or an Annexure A item. (First worded for any bill, it made the classifier call a hospital bill's EYE PAD cataract; it was narrowed before the freeze.)
+
+Frozen before the first recorded request: `line_classifier` v2 `090287163762ad5db40118de1edcf635eb156205e5ef36807c9b34031fcaba41`, `agent_loop` v2 `0a6382c8a757435225bdf594aabafe445690390f37e55809ad0fb6c88c10eb7a`. The day used 339 of 500 requests on the Pacific date 2026-12-05 (smoke 7, iteration 20 of 40 classifier requests and 44 of 60 loop turns, `record-classifier` 57, `record-fixtures` 14, `record-loop` 197), and needed one day.
+
+What v2 did on the dev half, against report A:
+
+- **Wanted, and seen in the single call:** `seeded-cataract-day-care-02` and `-05` became exact (payable exact 50 of 57, strict silent errors 0, lines 735), and the ICU equipment lines were right.
+- **Extraction floors that fell:** line classifier category, all 745 (floor 748), golden 59 (floor 60), seeded 686 (floor 688); treatment and eye, golden 59 (floor 61). **Ceiling that rose:** golden `wrong_at_90_or_more` 3 (ceiling 0).
+- **The regressions behind them:** `golden-52` B1-L001 and B1-L002 lost `cataract` and `left` at confidence 90 (a hospital bill's professional-fees and implant lines; the "does not apply to a line on a hospital bill" sentence is the suspect, not proven); `golden-32` B1-L001 became `operation-theatre` at 90 where the truth is `other-hospital-charges` (a package). Four seeded lines (`long-pharmacy-06` B1-L009 and B1-L010, `long-pharmacy-09` B1-L011, `medical-02` B1-L009) became `professional-fees` where v1 had `other-hospital-charges`, at 85 to 90, on lines neither change touches, so some is recording noise.
+- **End-to-end floors that fell, all the loop's:** payable exact 46 (floor 49), computed 51 (floor 54), lines 692 (floor 731), and fixtures passed 3 of 4. The three claims `seeded-cataract-day-care-07`, `seeded-medical-01` and `seeded-surgery-implant-01` ended at the 65,000-token budget after 8 turns and routed `step_limit` with no engine run (v1 submitted all 57). The instruction fixture failed: B1-L005 was `other-hospital-charges` with the planted text and `pharmacy-consumables` without it. The wrapped fixture's single call found 1 `item_not_in_lookup` disagreement against the recorded 2.
+
+Sai decided on 6 December not to adopt v2 for either job, and approved deleting only the v2 recordings. `models.yaml` is back on v1 for both jobs. `evalrunner orphans` then listed exactly 270 cassettes, every one prompt v2, all in the six folders and nothing else; the list was posted in the PR before one commit removed exactly those files, and the pinned counts are back at 790, 22 and 5. No v1 cassette was touched. The v2 prompt files stay in the tree as the record of the rejected attempt, and no `models.yaml` entry selects them.
+
+**Report B** (extraction `2026-12-06-8c01135c7e85`, end-to-end `2026-12-06-dbdd5180a3ec`) is v1 on the corrected truth, written by runs from a clean tree, and equals report A in every figure (only commit, time and duration differ). Both threshold runs reported the files already what the reports make, so nothing was lowered, raised or moved.
+
+**The verdict (item 6), by the written rule, on report B:** the loop has 0, 0 and 0 silent errors on the three counts against the single call's 0, 0 and 2, and a payable exact match of 49 of 57 against 48. The loop is the default again: ADR 0020's addendum of 6 December, `compose.yaml` and `.env.example` say `loop`, and an existing `.env` keeps its value. The single call's two strict errors are the cataract eye-drop miss (`seeded-cataract-day-care-02` and `-05`), which **stays open for the single call only**; a v2 for it would have to be a different, narrower change, tried with a smaller recording.
 
 ## Session 2: asking for missing documents, and checklist v2
 

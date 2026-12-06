@@ -167,9 +167,9 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       LLM_USAGE_FILE: /var/lib/claims/out/llm-usage.json
       # single or loop (ADR 0020). The default is the end-to-end eval's latest verdict,
-      # single (evals/reports/endtoend, week 6 session 1, on the stricter silent-error
-      # count). The worker refuses any other value.
-      AGENT_MODE: ${AGENT_MODE:-single}
+      # loop (evals/reports/endtoend, week 7 session 1, report B: no more silent errors on any
+      # count, and a higher payable exact match). The worker refuses any other value.
+      AGENT_MODE: ${AGENT_MODE:-loop}
     volumes:
       # The host's out/ directory, so the worker and the dev tool's record runs count one day's
       # requests in one file (ADR 0016). The directory, not the file: the limiter writes a
