@@ -7,7 +7,7 @@
 //	go run ./cmd/datagen fixtures [-out dir]
 //	go run ./cmd/datagen split [-specs dir] [-file split.csv]
 //	go run ./cmd/datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql] [-rewrite]
-//	go run ./cmd/datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
+//	go run ./cmd/datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] [-withhold types] [-add types -claim id] <scenario>
 //
 // render writes each packet's PDFs and truth.json into <out>/<scenario>/.
 // With -check it reads every page back with PDFium and runs the
@@ -76,7 +76,7 @@ const usage = `Usage:
       Append the scenarios the split file doesn't list; never changes a line
   datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql] [-rewrite]
       Write the dev half's policies, members, hospitals and opening ledger entries; -rewrite overwrites
-  datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] <scenario>
+  datagen upload [-specs dir] [-api url] [-token t] [-check-timeout d] [-withhold types] [-add types -claim id] <scenario>
       Put a seeded scenario's packet through the API as a submitter and print the claim's ID
   datagen claim [-specs dir] [-json] <scenario>
       Print the values the web page's form takes for a scenario's claim, and its files in order

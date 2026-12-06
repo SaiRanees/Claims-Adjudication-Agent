@@ -126,7 +126,7 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 		evalPDFium = pdfium
 		store := claims.NewStore(a.pool)
-		steps = &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg}
+		steps = &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, DocumentsWait: stackDocumentsWait}
 		lines := &pipeline.Extractor{
 			Store: store, Objects: a.objects, Config: cfg, Model: model,
 			AfterResponse: func(context.Context, string) error {

@@ -63,7 +63,7 @@ func TestTheLoopTakesAPacketToReview(t *testing.T) {
 	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 		evalPDFium = pdfium
 		store := claims.NewStore(a.pool)
-		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: pipeline.AgentModeLoop}
+		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: pipeline.AgentModeLoop, DocumentsWait: stackDocumentsWait}
 		extractor := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: model}
 		return steps, &workflow.ModelActivities{
 			Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: model},
@@ -200,8 +200,14 @@ func TestTheLoopTakesAPacketToReview(t *testing.T) {
 // seededPacket renders uploadScenario, skipping (or failing in CI) when its seed isn't loaded.
 func seededPacket(t *testing.T, s *stack) (datagen.Spec, datagen.Packet) {
 	t.Helper()
+	return seededPacketFor(t, s, uploadScenario)
+}
+
+// seededPacketFor is seededPacket for the named scenario.
+func seededPacketFor(t *testing.T, s *stack, scenario string) (datagen.Spec, datagen.Packet) {
+	t.Helper()
 	var members int
-	if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM members WHERE id = $1`, datagen.MemberID(uploadScenario)).Scan(&members); err != nil {
+	if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM members WHERE id = $1`, datagen.MemberID(scenario)).Scan(&members); err != nil {
 		t.Fatal(err)
 	}
 	if members != 1 {
@@ -216,7 +222,7 @@ func seededPacket(t *testing.T, s *stack) (datagen.Spec, datagen.Packet) {
 		t.Fatal(err)
 	}
 	for _, sp := range specs {
-		if sp.ID == uploadScenario {
+		if sp.ID == scenario {
 			packet, err := datagen.Render(sp)
 			if err != nil {
 				t.Fatal(err)
@@ -224,7 +230,7 @@ func seededPacket(t *testing.T, s *stack) (datagen.Spec, datagen.Packet) {
 			return sp, packet
 		}
 	}
-	t.Fatalf("no spec for %s", uploadScenario)
+	t.Fatalf("no spec for %s", scenario)
 	return datagen.Spec{}, datagen.Packet{}
 }
 
@@ -238,6 +244,13 @@ func submitThroughAPI(t *testing.T, s *stack, spec datagen.Spec, packet datagen.
 // submitThroughAPIFor is submitThroughAPI for the given member, or the scenario's seeded one when
 // member is uuid.Nil.
 func submitThroughAPIFor(t *testing.T, s *stack, spec datagen.Spec, packet datagen.Packet, member uuid.UUID) uuid.UUID {
+	t.Helper()
+	return submitThroughAPIWith(t, s, spec, packet, member, nil)
+}
+
+// submitThroughAPIWith is submitThroughAPIFor holding back the files of the given document types,
+// as a submitter who forgot them would (ADR 0025).
+func submitThroughAPIWith(t *testing.T, s *stack, spec datagen.Spec, packet datagen.Packet, member uuid.UUID, withhold []datagen.DocumentType) uuid.UUID {
 	t.Helper()
 	srv := httptest.NewServer(s.h)
 	t.Cleanup(srv.Close)
@@ -276,6 +289,7 @@ func submitThroughAPIFor(t *testing.T, s *stack, spec datagen.Spec, packet datag
 	up := &datagen.Uploader{
 		BaseURL: srv.URL, Token: tok, HTTP: srv.Client(), PollEvery: 100 * time.Millisecond, CheckTimeout: 3 * time.Minute,
 		Member:   member,
+		Withhold: withhold,
 		Progress: func(e datagen.UploadEvent) { once.Do(func() { deliverIn <- e.ClaimID }) },
 	}
 	res, err := up.Upload(context.Background(), spec, packet)
@@ -362,7 +376,7 @@ func TestALoopAtItsTurnLimitRoutesWithStepLimit(t *testing.T) {
 	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 		store := claims.NewStore(a.pool)
 		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg,
-			AgentMode: pipeline.AgentModeLoop, AgentLimits: limits}
+			AgentMode: pipeline.AgentModeLoop, AgentLimits: limits, DocumentsWait: stackDocumentsWait}
 		x := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: replay}
 		return steps, &workflow.ModelActivities{
 			Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: replay},
