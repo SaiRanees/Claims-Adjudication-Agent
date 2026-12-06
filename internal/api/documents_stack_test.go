@@ -113,6 +113,7 @@ func TestAClaimMissingAFileIsAskedForItAndResubmitted(t *testing.T) {
 	if got := queryStrings(t, s, `SELECT (documents_complete_at IS NOT NULL)::text || ' ' || (documents_complete_at >= submitted_at)::text FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[true true]" {
 		t.Errorf("documents_complete_at %v, want set, and not before the first submission", got)
 	}
+	approveVersionOne(t, s, claimID, v1.PayablePaise)
 	exportHistory(t, s, claimID, "single-missing-documents-resubmitted-"+spec.ID)
 }
 
@@ -147,6 +148,7 @@ func TestAClaimNeverAnsweredGoesOnAtTheDeadline(t *testing.T) {
 	if got := queryStrings(t, s, `SELECT (documents_complete_at IS NULL)::text FROM claims WHERE id = $1`, claimID); fmt.Sprint(got) != "[true]" {
 		t.Errorf("documents_complete_at is set though the claim form never came: %v", got)
 	}
+	approveVersionOne(t, s, claimID, v1.PayablePaise)
 	exportHistory(t, s, claimID, "single-missing-documents-deadline-"+spec.ID)
 }
 
@@ -191,4 +193,19 @@ func reasonStrings(rs []string) []string {
 	out := slices.Clone(rs)
 	slices.Sort(out)
 	return out
+}
+
+// approveVersionOne has a reviewer take the claim's first task and approve it, so the workflow
+// finalizes the claim and completes (ADR 0024): only a completed workflow's history can be
+// exported (ADR 0023). It checks the claim is decided with its payable paid.
+func approveVersionOne(t *testing.T, s *stack, claimID uuid.UUID, paid int64) {
+	t.Helper()
+	reviewer := s.token(t, platform.RoleReviewer, "test-reviewer-"+uuid.NewString())
+	task := openTask(t, s, claimID, 1)
+	s.lease(t, reviewer, task)
+	s.decide(t, reviewer, claimID, task, apigen.ReviewDecisionRequest{
+		Outcome: apigen.Approve, ReasonCodes: []apigen.DecisionReasonCode{apigen.Verified},
+		ClaimVersion: s.claim(t, reviewer, claimID).Version,
+	})
+	waitForDecided(t, s, claimID, 1, paid)
 }
