@@ -28,6 +28,15 @@ const (
 	webModules = "claims-agent-web-node-modules"
 )
 
+// The subjects web-test and the demo mint their tokens for. None may start with the test
+// principals' prefix: `dev app` runs with SKIP_TEST_CLAIMS on, which would leave their claims'
+// workflows unstarted (ADR 0026; TestTheDevSubjectsAreNotTestPrincipals).
+const (
+	webTestSubject     = "web-test"
+	webReviewerSubject = "web-test-reviewer"
+	demoSubject        = "demo"
+)
+
 // The scripts the Node tasks run in web/, in nodeImage. Each starts from `npm ci`, which
 // installs exactly web/package-lock.json into an emptied node_modules.
 const (
@@ -137,10 +146,10 @@ func webTest(ctx context.Context, _ []string) error {
 	}
 	// The submitter and the reviewer are different people: nobody reviews a claim they created.
 	var tok, reviewer strings.Builder
-	if err := mintToken(".env", []string{"submitter", "web-test"}, &tok, time.Now); err != nil {
+	if err := mintToken(".env", []string{"submitter", webTestSubject}, &tok, time.Now); err != nil {
 		return err
 	}
-	if err := mintToken(".env", []string{"reviewer", "web-test-reviewer"}, &reviewer, time.Now); err != nil {
+	if err := mintToken(".env", []string{"reviewer", webReviewerSubject}, &reviewer, time.Now); err != nil {
 		return err
 	}
 	for name, v := range map[string]string{
@@ -297,7 +306,7 @@ func demo(ctx context.Context, args []string) error {
 		}
 	}
 	var tok strings.Builder
-	if err := mintToken(".env", []string{"submitter", "demo"}, &tok, time.Now); err != nil {
+	if err := mintToken(".env", []string{"submitter", demoSubject}, &tok, time.Now); err != nil {
 		return err
 	}
 	vars := map[string]string{"TEST_WEB_DEMO": "1", "TEST_WEB_TOKEN": strings.TrimSpace(tok.String()), "TEST_PLAYWRIGHT_IMAGE": playwrightImage}

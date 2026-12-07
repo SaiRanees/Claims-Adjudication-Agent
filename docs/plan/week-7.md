@@ -451,11 +451,11 @@ Done when:
 - The stack: `compose.yaml` (the `relay` and `api` services only) and `.env.example`.
 - The dev task: `cmd/dev/main.go` (`stop-test-workflows`) and its test.
 
-- [ ] **ADR 0026** (item 12), with the choice Sai makes.
-- [ ] **The relay:** with the setting on, a test claim's rows are never picked, and other claims' rows are delivered in order as before. Tests cover both settings, and `SKIP LOCKED` order is unchanged.
-- [ ] **The queue:** with the setting on, test claims are left out unless filtered by `claimId`. Tests cover the default (off), the setting, and the filter.
-- [ ] **`dev stop-test-workflows`:** it prints the count without `-yes` and terminates with it. A `cmd/dev` test holds the arguments.
-- [ ] **The check on a long-lived stack.** `dev test` runs with the stack up, then `dev app` starts. The relay starts no workflow for a test claim, and a reviewer's queue shows only non-test claims. `web-test` and the demo still find their claims: the session checks which subjects they use, and the demo's claim must stay visible.
+- [x] **ADR 0026** (item 12), with the choice Sai makes.
+- [x] **The relay:** with the setting on, a test claim's rows are never picked, and other claims' rows are delivered in order as before. Tests cover both settings, and `SKIP LOCKED` order is unchanged.
+- [x] **The queue:** with the setting on, test claims are left out unless filtered by `claimId`. Tests cover the default (off), the setting, and the filter.
+- [x] **`dev stop-test-workflows`:** it prints the count without `-yes` and terminates with it. A `cmd/dev` test holds the arguments.
+- [x] **The check on a long-lived stack.** `dev test` runs with the stack up, then `dev app` starts. The relay starts no workflow for a test claim, and a reviewer's queue shows only non-test claims. `web-test` and the demo still find their claims: the session checks which subjects they use, and the demo's claim must stay visible.
 
 Done when:
 
@@ -463,6 +463,14 @@ Done when:
 - `dev web-test` and `dev demo -replay` pass with the setting on;
 - with the setting off, nothing changes (tested);
 - and `go run ./cmd/dev check` passes.
+
+### Session 4's result (7 December 2026, at 0 calls)
+
+**The setting** is as item 12's option (b), recorded in ADR 0026. `SKIP_TEST_CLAIMS` is off by default in the services; `compose.yaml`'s `api` and `relay` set it to `true` unless `.env` says `false`. A claim is a test claim when its `created_by` starts with `test-`. `dev stop-test-workflows` counts the running workflows of test claims and terminates them only with `-yes`; it deletes no row.
+
+**The long-lived stack check.** `go run ./cmd/dev check` ran on the stack (all 25 packages), then `dev app` with no model key. Before and after 90 seconds: 1,404 unpublished test outbox rows (none attempted), 5,702 published, 910 running test claim workflows, so the relay started none. A reviewer's unfiltered queue held 8 tasks, none of a test claim, out of 825 undecided test tasks in the database; filtering by a test claim's ID returned its task. `web-test` and `demo -replay` passed with the setting on, every model request answered from a committed cassette.
+
+**Left for Sai:** whether to run `stop-test-workflows -yes` against this machine's 910 leftover workflows. It wasn't run; its terminate path is tested on a workflow the test starts itself.
 
 ## Not this week
 
@@ -486,7 +494,7 @@ Done when:
 - [ ] The ICU truth follows Definition 24, v2 is recorded once in both modes on the dev half, v1's orphans are deleted on Sai's written approval, the floors have only risen, and the verdict has been re-applied.
 - [ ] A claim missing a document is asked for it, waits, and either goes on with the new file or reaches a person after its deadline; checklist v2 is scored beside v1.
 - [ ] The adversarial set's 15 dev packets are recorded and scored, and cross-bill deduplication moved no dev-half draft.
-- [ ] On a long-lived stack, test claims start no workflow and don't fill the reviewer's queue.
+- [x] On a long-lived stack, test claims start no workflow and don't fill the reviewer's queue.
 
 ## Review notes, 6 December
 

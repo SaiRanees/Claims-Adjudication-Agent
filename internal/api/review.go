@@ -62,7 +62,7 @@ func (s *Server) ListReviewTasks(ctx context.Context, req apigen.ListReviewTasks
 				forbiddenRole(ctx, "Only reviewers and admins can list the review queue.")),
 		}, nil
 	}
-	f := claims.TaskFilter{Limit: defaultPage}
+	f := claims.TaskFilter{Limit: defaultPage, HideTestClaims: s.hideTestClaims}
 	if p := req.Params.Limit; p != nil {
 		f.Limit = int(*p)
 	}
