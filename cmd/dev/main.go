@@ -126,7 +126,7 @@ func tasks() []task {
 		{name: "workflow-dev-half", args: "[single|loop|both]", group: groupGo, run: workflowDevHalf,
 			help: "Run every seeded dev claim through the API, outbox and workflow on a replay client and compare each with the end-to-end eval (stack up, app and otel-lgtm stopped)"},
 		{name: "workflow-review", args: "[-export]", group: groupGo, run: workflowReview,
-			help: "Take seeded-surgery-implant-03 through the workflow, an override, version 2 and its approval to decided, and two claims on one year through balance_changed, on a replay client and policy years of their own; -export writes the histories not yet exported, from a clean tree (stack up, app stopped)"},
+			help: "Take seeded-surgery-implant-03 through the workflow, an override, version 2 and its approval to decided, two claims on one year through balance_changed, and a claim asked for a missing file (resubmitted, and left to its deadline), on a replay client and policy years of their own; -export writes the histories not yet exported, from a clean tree (stack up, app stopped)"},
 		{name: "eval-extraction", args: "[flags]", group: groupGo, run: evalExtraction,
 			help: "Run the extraction eval and write its report (replay by default; --check compares with the latest report, --mode record or live passes GEMINI_API_KEY from .env)"},
 

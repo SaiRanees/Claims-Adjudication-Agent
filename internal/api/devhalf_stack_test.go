@@ -89,7 +89,7 @@ func TestTheDevHalfThroughTheWorkflow(t *testing.T) {
 			s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 				evalPDFium = pdfium
 				store := claims.NewStore(a.pool)
-				steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: mode}
+				steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: mode, DocumentsWait: stackDocumentsWait}
 				x := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: replay}
 				return steps, &workflow.ModelActivities{
 					Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: replay},

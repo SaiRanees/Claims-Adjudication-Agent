@@ -1,0 +1,200 @@
+# The wording's claim-document list, transcribed (week 7, session 2; ADR 0025
+# cites it, and ADR 0018's rules for a transcription apply).
+#
+# The reviewer checked every printed item, the heading, the lead-in and the
+# three notes against page 18 of the wording on 6 December 2026 and approved
+# the mapping with the changes below. The SHA-256 is pinned in
+# rulepacks_test.go, so a correction is a new version in a new file.
+#
+# Source: the 25-page Arogya Sanjeevani wording, Go Digit (UIN
+# GODHLIP24179V022324), the copy the rule pack cites in its header, with the
+# SHA-256 below. Every page is a page of that copy ("Page N of 25").
+#
+# How it was read: from PDFium's plain page text of pages 17 and 18, with the
+# SHA-256 below, and then checked by the reviewer against the rendered page.
+#
+# Where it is: clause 28 "Claim Procedure" starts on page 17; 28.2 "Procedure
+# for reimbursement of claims" is on page 17; its sub-heading "b. Documents to
+# be submitted:" and the fourteen items i to xiv are all on page 18, followed
+# by the three notes. The lead-in sentence printed under the sub-heading is
+# the `lead_in` below. Cashless claims (28.1) print no document list.
+#
+# What an entry holds
+#
+#   number     the item's place in the list, from 1 without a gap. IDs are
+#              <list>/<number>, such as claim-documents/12, and never change.
+#   numeral    the item's lower-case roman numeral as printed.
+#   name       the item as printed after its numeral, wrapped lines joined by
+#              one space and nothing else changed (capitals, punctuation and
+#              the full stop that ends some items are the wording's own, as
+#              PDFium's page text gives them).
+#   condition  the words in `name` that make the item conditional, copied as
+#              printed: one string, or a list of strings when the item has
+#              two. Absent when the item has none.
+#   page       the page of the wording the item is printed on.
+#
+# The next three fields are NOT in the wording. They are the transcriber's
+# mapping to the closed page-type list (internal/extraction/classify.go and
+# prompts/page_classification), which the reviewer approved:
+#
+#   page_types   the page types whose presence shows the item. Present when
+#                a part of ANY listed type is in the packet. Empty when no
+#                page type can show the item.
+#   checkable    false when page_types is empty: the item is "not checkable
+#                by page type" and stays out of checklist v2's score.
+#   mapping      why, in one sentence, and where the mapping is a judgment.
+#
+# Whether an item's condition holds (a surgical case, an implant billed, an
+# investigation billed, a claim over ₹1 lakh) is not decided here. The
+# checklist takes it from the claim's own context
+# (internal/extraction/checklist.go); this file records what the wording
+# prints and which page types show the item.
+#
+# Every string is single-quoted, so a backslash is a backslash and an
+# apostrophe is doubled ('').
+
+version: 1
+
+wording:
+  uin: GODHLIP24179V022324
+  sha256: 70ec4e51cf03a49c06cd7b06fd2dae16ac4ab3a204591fb1e8568a50858ea75b
+  pages: 25
+
+lists:
+  - id: claim-documents
+    clause: '28.2(b)'
+    heading: 'b. Documents to be submitted:'
+    heading_page: 18
+    lead_in: 'The reimbursement claim is to be supported with the following documents and submitted within the prescribed time limit.'
+    items:
+      - number: 1
+        numeral: 'i'
+        name: 'Duly Completed claim form'
+        page: 18
+        page_types: [claim_form]
+        checkable: true
+        mapping: 'The page type claim_form is the insurer''s claim form.'
+
+      - number: 2
+        numeral: 'ii'
+        name: 'Photo Identity proof of the patient'
+        page: 18
+        page_types: [photo_id]
+        checkable: true
+        mapping: 'photo_id is an identity card with a photo and an ID number. It says nothing about whose card it is: that is the patient-name check, not a page type.'
+
+      - number: 3
+        numeral: 'iii'
+        name: 'Medical practitioner''s prescription advising admission'
+        page: 18
+        page_types: [admission_advice, prescription]
+        checkable: true
+        mapping: 'JUDGMENT, approved. admission_advice is "a doctor''s note advising admission" and prescription is "a doctor''s prescription"; the item says both words, so a part of either type satisfies it.'
+
+      - number: 4
+        numeral: 'iv'
+        name: 'Original bills with itemized break-up'
+        page: 18
+        page_types: [hospital_bill, pharmacy_bill]
+        checkable: true
+        mapping: 'JUDGMENT, approved as written. Both bill types are bills with an itemised break-up. Today''s checklist requires a hospital_bill only; a packet with a pharmacy bill and no hospital bill would satisfy this item as listed. "Original" cannot be seen from a page.'
+
+      - number: 5
+        numeral: 'v'
+        name: 'Payment receipts'
+        page: 18
+        page_types: [payment_receipt]
+        checkable: true
+        mapping: 'payment_receipt is a receipt acknowledging money paid.'
+
+      - number: 6
+        numeral: 'vi'
+        name: 'Discharge summary including complete medical history of the patient along with other details.'
+        page: 18
+        page_types: [discharge_summary]
+        checkable: true
+        mapping: 'discharge_summary is the hospital''s discharge summary. Whether its history is "complete" cannot be seen from a page type.'
+
+      - number: 7
+        numeral: 'vii'
+        name: 'Investigation/Diagnostic test reports etc. supported by the prescription from attending medical practitioner'
+        page: 18
+        page_types: [investigation_report]
+        checkable: true
+        mapping: 'JUDGMENT, approved. investigation_report is a laboratory or imaging report. The wording prints no condition, but the item is required only when the claim''s bills charge for an investigation or diagnostic test, since a claim may have none; that condition is the checklist''s, not the wording''s. The attending practitioner''s prescription that supports the reports is not required here.'
+
+      - number: 8
+        numeral: 'viii'
+        name: 'OT notes or Surgeon''s certificate giving details of the operation performed (for surgical cases).'
+        condition: '(for surgical cases)'
+        page: 18
+        page_types: [ot_notes]
+        checkable: true
+        mapping: 'JUDGMENT, approved as written. ot_notes is "operation theatre notes for a procedure". A surgeon''s certificate has no page type of its own and may be classified as other; only the notes are shown here.'
+
+      - number: 9
+        numeral: 'ix'
+        name: 'Sticker/Invoice of the Implants, wherever applicable.'
+        condition: 'wherever applicable'
+        page: 18
+        page_types: [implant_invoice]
+        checkable: true
+        mapping: 'implant_invoice is an invoice or sticker sheet for an implant, with its serial or batch.'
+
+      - number: 10
+        numeral: 'x'
+        name: 'MLR (Medico Legal Report copy if carried out and FIR (First information report) if registered, wherever applicable.'
+        condition: ['if carried out', 'if registered, wherever applicable']
+        page: 18
+        page_types: []
+        checkable: false
+        mapping: 'NOT CHECKABLE BY PAGE TYPE. No page type shows a medico-legal report or an FIR; they would be classified as other, which can never be required. The parenthesis opens twice and closes once in the wording as printed.'
+
+      - number: 11
+        numeral: 'xi'
+        name: 'NEFT Details (to enable direct credit of claim amount in bank account) and cancelled cheque'
+        page: 18
+        page_types: [bank_details]
+        checkable: true
+        mapping: 'bank_details is a cancelled cheque or bank account details. The item names two things (NEFT details and a cancelled cheque) and the page type shows either; one of the two is enough as listed.'
+
+      - number: 12
+        numeral: 'xii'
+        name: 'KYC (Identity proof with Address) of the proposer, where claim liability is above Rs 1 Lakh as per AML Guidelines'
+        condition: 'where claim liability is above Rs 1 Lakh as per AML Guidelines'
+        page: 18
+        page_types: [kyc]
+        checkable: true
+        mapping: 'JUDGMENT, approved. kyc is a KYC form or address proof. The wording says the "proposer" (the policyholder), not the patient, and a "claim liability" above ₹1 lakh. Before extraction the ask uses the claimed amount above ₹1 lakh as a conservative proxy for the liability: it can over-ask and never miss (seeded-long-pharmacy-07 is claimed at ₹1,00,024). checklist_v2''s scoring uses the computed payable above ₹1 lakh. ADR 0025 records both.'
+
+      - number: 13
+        numeral: 'xiii'
+        name: 'Legal heir/succession certificate, wherever applicable'
+        condition: 'wherever applicable'
+        page: 18
+        page_types: []
+        checkable: false
+        mapping: 'NOT CHECKABLE BY PAGE TYPE. No page type shows a legal heir or succession certificate (it would be classified as other).'
+
+      - number: 14
+        numeral: 'xiv'
+        name: 'Any other relevant document required by Company/TPA for assessment of the claim.'
+        condition: 'Any other relevant document required by Company/TPA'
+        page: 18
+        page_types: []
+        checkable: false
+        mapping: 'NOT CHECKABLE BY PAGE TYPE. It is open-ended: the company decides what else it needs.'
+
+    # The three notes printed under the list, on page 18. They are not
+    # documents and are not scored. Note 1 is what the patient-name check
+    # (week 7, session 3) rests on.
+    notes:
+      - number: 1
+        name: 'The company shall only accept bills/invoices/medical treatment related documents only in the Insured Person''s name for whom the claim is submitted'
+        page: 18
+      - number: 2
+        name: 'In the event of a claim lodged under the Policy and the original documents having been submitted to any other insurer, the Company shall accept the copy of the documents and claim settlement advice, duly certified by the other insurer subject to satisfaction of the Company'
+        page: 18
+      - number: 3
+        name: 'Any delay in notification or submission may be condoned on merit where delay is proved to be for reasons beyond the control of the Insured Person.'
+        page: 18

@@ -98,6 +98,12 @@ func webTest(ctx context.Context, _ []string) error {
 	if err := os.Setenv("AGENT_MODE", "single"); err != nil {
 		return err
 	}
+	// The packet claims over ₹1 lakh with no KYC form, so the claim is asked for one and waits
+	// (ADR 0025): the test adds the file through the page, and the wait is long enough that the
+	// deadline never comes first.
+	if err := os.Setenv("DOCUMENTS_WAIT", "30m"); err != nil {
+		return err
+	}
 	started := time.Now()
 	// The app's services and what they depend on, which starts otel-lgtm too. On an 8 GB machine
 	// the stack, Vite and Chromium together don't fit beside it, so the test stops it again: that

@@ -4,7 +4,8 @@ import type { components, paths } from "./schema";
 export type Claim = components["schemas"]["Claim"];
 export type ClaimStatus = components["schemas"]["ClaimStatus"];
 export type Adjudication = components["schemas"]["Adjudication"];
-export type DocumentContentType = components["schemas"]["DocumentContentType"];
+export type DocumentRequest = components["schemas"]["DocumentRequest"];
+export type DocumentContentType =components["schemas"]["DocumentContentType"];
 type Problem = components["schemas"]["Problem"];
 
 // The bearer token lives here, in memory only: never in storage, a cookie or the URL (ADR 0021).

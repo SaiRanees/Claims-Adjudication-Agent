@@ -51,6 +51,89 @@ func TestListsAreNotPacks(t *testing.T) {
 	}
 }
 
+// TestDocumentsAreNeitherPackNorLists: the claim-document transcription sits
+// beside its pack but is neither one nor a list transcription, so neither Paths
+// nor ListsPaths offers it. DocumentsPaths does.
+func TestDocumentsAreNeitherPackNorLists(t *testing.T) {
+	const documents = "arogya-sanjeevani/godigit-2024-documents.yaml"
+	if _, err := rulepacks.Source(documents); err != nil {
+		t.Fatalf("Source(%s): %v", documents, err)
+	}
+	packs, err := rulepacks.Paths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lists, err := rulepacks.ListsPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(packs, documents) || slices.Contains(lists, documents) {
+		t.Errorf("%s is offered as a pack (%v) or a transcription (%v)", documents, packs, lists)
+	}
+	found, err := rulepacks.DocumentsPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(found, []string{documents}) {
+		t.Errorf("DocumentsPaths() = %v, want just %s", found, documents)
+	}
+}
+
+// publishedDocuments pins the SHA-256 of every published claim-document
+// transcription (ADR 0025), as publishedLists does for the wording's lists. A
+// published transcription never changes: a change to one, even to a comment,
+// means a new version in a new file, pinned here when it is published. Never
+// edit a pin to make this test pass. .gitattributes keeps the files LF on
+// every platform, so a hash is the same on every machine and CI job.
+var publishedDocuments = []struct {
+	path    string
+	uin     string
+	version int
+	sha256  string
+}{
+	// Checked against page 18 of the 25-page wording by the reviewer on
+	// 6 December 2026 (every printed item, the heading, the lead-in and the
+	// three notes), approved with the mapping changes now in the file, then
+	// pinned (week 7, session 2).
+	{"arogya-sanjeevani/godigit-2024-documents.yaml", "GODHLIP24179V022324", 1,
+		"c0fe229094c4904bf016a7fc35f858433919c674fe71e52f963ebbfb722d50c9"},
+}
+
+func TestPublishedDocuments(t *testing.T) {
+	paths, err := rulepacks.DocumentsPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := map[string]bool{}
+	for _, pub := range publishedDocuments {
+		pinned[pub.path] = true
+		src, err := rulepacks.Source(pub.path)
+		if err != nil {
+			t.Errorf("published document list %s: %v", pub.path, err)
+			continue
+		}
+		sum := sha256.Sum256(src)
+		if got := hex.EncodeToString(sum[:]); got != pub.sha256 {
+			t.Errorf("%s has changed since version %d was published: its SHA-256 is %s, pinned %s. "+
+				"A published transcription never changes; put the change in a new file as a new version.",
+				pub.path, pub.version, got, pub.sha256)
+		}
+		d, err := rulepacks.ParseDocuments(src)
+		if err != nil {
+			t.Errorf("published document list %s: %v", pub.path, err)
+			continue
+		}
+		if d.Wording.UIN != pub.uin || d.Version != pub.version {
+			t.Errorf("%s is %s version %d, want %s version %d", pub.path, d.Wording.UIN, d.Version, pub.uin, pub.version)
+		}
+	}
+	for _, path := range paths {
+		if !pinned[path] {
+			t.Errorf("%s isn't published: pin its SHA-256 in publishedDocuments once it is checked", path)
+		}
+	}
+}
+
 // published pins the SHA-256 of every published pack version. A published
 // pack never changes: a change to one, even to a comment, means a new
 // version in a new file, pinned here when it is published. Never edit a pin

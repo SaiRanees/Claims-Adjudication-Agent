@@ -4,7 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
@@ -71,6 +74,9 @@ type WorkerConfig struct {
 	// AgentMode is AGENT_MODE: how a claim's lines are classified, "single" (the default) or
 	// "loop" (ADR 0020).
 	AgentMode string
+	// DocumentsWait is DOCUMENTS_WAIT: how long a claim asked for missing documents waits for them,
+	// a whole number of seconds or a Go duration; 15 days by default (ADR 0025).
+	DocumentsWait time.Duration
 	// GeminiAPIKey is GEMINI_API_KEY. Without one the worker still serves the claims queue,
 	// but doesn't poll the model queue, so a claim waits at classification until a worker
 	// with a key runs.
@@ -173,6 +179,9 @@ func LoadWorkerConfig(getenv func(string) string) (WorkerConfig, error) {
 	if cfg.AgentMode, err = workerAgentMode(getenv); err != nil {
 		return WorkerConfig{}, err
 	}
+	if cfg.DocumentsWait, err = documentsWait(getenv); err != nil {
+		return WorkerConfig{}, err
+	}
 	cfg.GeminiAPIKey = getenv("GEMINI_API_KEY")
 	cfg.LLMUsageFile = getenv("LLM_USAGE_FILE")
 	return cfg, nil
@@ -199,6 +208,31 @@ const (
 	AgentModeSingle = "single"
 	AgentModeLoop   = "loop"
 )
+
+// DefaultDocumentsWait is DOCUMENTS_WAIT's default: 15 days, which matches the wording's
+// fifteen-day limit for submitting a claim (clause 28.2, page 17). A product choice, not a rule
+// of the wording (ADR 0025).
+const DefaultDocumentsWait = 15 * 24 * time.Hour
+
+// documentsWait reads DOCUMENTS_WAIT: whole seconds or a Go duration, at least a second.
+func documentsWait(getenv func(string) string) (time.Duration, error) {
+	v := strings.TrimSpace(getenv("DOCUMENTS_WAIT"))
+	if v == "" {
+		return DefaultDocumentsWait, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		secs, serr := strconv.ParseInt(v, 10, 64)
+		if serr != nil || secs > int64(math.MaxInt32) {
+			return 0, fmt.Errorf("DOCUMENTS_WAIT: %q is neither whole seconds nor a duration", v)
+		}
+		d = time.Duration(secs) * time.Second
+	}
+	if d < time.Second || d%time.Second != 0 || d > time.Duration(math.MaxInt32)*time.Second {
+		return 0, fmt.Errorf("DOCUMENTS_WAIT: %q must be a whole number of seconds, from 1 second up", v)
+	}
+	return d, nil
+}
 
 // workerAgentMode reads AGENT_MODE, single by default or loop, and refuses any other mode.
 func workerAgentMode(getenv func(string) string) (string, error) {

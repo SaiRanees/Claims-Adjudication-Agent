@@ -138,7 +138,24 @@ func TestThePageTakesAPacketToReview(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	vb, err := json.Marshal(values)
+	// The packet claims over ₹1 lakh and prints no KYC form, so the claim is asked for one (ADR
+	// 0025): the file the page adds is another scenario's claim form, whose pages have cassettes.
+	other, err := datagen.Render(specs[slices.IndexFunc(specs, func(s datagen.Spec) bool { return s.ID == documentsScenario })])
+	if err != nil {
+		t.Fatal(err)
+	}
+	added := other.FilesOfTypes(claimFormFile...)
+	if len(added) != 1 {
+		t.Fatalf("%s has %d files made of only %v, want 1", documentsScenario, len(added), claimFormFile)
+	}
+	addedName := "added-" + added[0].Name
+	if err := os.WriteFile(filepath.Join(dir, addedName), added[0].Data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	vb, err := json.Marshal(struct {
+		datagen.ClaimValues
+		AddedFile string `json:"addedFile"`
+	}{values, addedName})
 	if err != nil {
 		t.Fatal(err)
 	}

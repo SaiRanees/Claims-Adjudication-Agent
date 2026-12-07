@@ -32,9 +32,12 @@ const (
 
 // moves lists, for each status the workflow moves a claim to, the statuses it may leave.
 var moves = map[Status][]Status{
-	StatusValidating:   {StatusSubmitted},
-	StatusExtracting:   {StatusValidating},
-	StatusAdjudicating: {StatusExtracting},
+	// A claim leaves awaiting_documents for validating at the deadline (ADR 0025); a
+	// resubmission moves it to submitted first, in the API.
+	StatusValidating:        {StatusSubmitted, StatusAwaitingDocuments},
+	StatusAwaitingDocuments: {StatusValidating},
+	StatusExtracting:        {StatusValidating},
+	StatusAdjudicating:      {StatusExtracting},
 	StatusFailed: {StatusSubmitted, StatusValidating, StatusAwaitingDocuments, StatusExtracting,
 		StatusAdjudicating, StatusInReview},
 }

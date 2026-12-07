@@ -170,6 +170,9 @@ services:
       # loop (evals/reports/endtoend, week 7 session 1, report B: no more silent errors on any
       # count, and a higher payable exact match). The worker refuses any other value.
       AGENT_MODE: ${AGENT_MODE:-loop}
+      # How long a claim asked for missing documents waits for them, in seconds or a Go duration
+      # (ADR 0025). The default is 15 days, the wording's limit for submitting a claim.
+      DOCUMENTS_WAIT: ${DOCUMENTS_WAIT:-}
     volumes:
       # The host's out/ directory, so the worker and the dev tool's record runs count one day's
       # requests in one file (ADR 0016). The directory, not the file: the limiter writes a

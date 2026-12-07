@@ -33,8 +33,10 @@ var (
 // Submit moves the submitter's draft claim to submitted: the status, the submitted signal
 // for the workflow and the claim.submitted audit event commit together, under the claim's
 // lock. It needs at least one accepted file and none still uploaded, so no check is
-// pending; files still pending_upload stay out of the packet. A claim already past draft
-// is returned as it is, so submitting again gets the current state.
+// pending; files still pending_upload stay out of the packet. A claim waiting for missing
+// documents (awaiting_documents) is submitted again the same way, a resubmission that keeps
+// its first submitted_at (ADR 0025). A claim in any other status is returned as it is, so
+// submitting again gets the current state.
 //
 // Because complete takes the same lock and refuses a claim past draft, an upload and a
 // submission can't both commit: whichever locks second sees the other's result.
@@ -49,7 +51,8 @@ func (s *Store) Submit(ctx context.Context, principal string, claimID uuid.UUID)
 	if err != nil {
 		return Claim{}, err
 	}
-	if c.Status != StatusDraft {
+	resubmission := c.Status == StatusAwaitingDocuments
+	if c.Status != StatusDraft && !resubmission {
 		return c, nil
 	}
 
@@ -71,7 +74,7 @@ func (s *Store) Submit(ctx context.Context, principal string, claimID uuid.UUID)
 
 	at := s.now().UTC().Truncate(time.Microsecond)
 	c, err = scanClaim(tx.QueryRow(ctx, `
-		UPDATE claims SET status = 'submitted', submitted_at = $2
+		UPDATE claims SET status = 'submitted', submitted_at = coalesce(submitted_at, $2)
 		WHERE id = $1 AND version = $3
 		RETURNING `+claimColumns, c.ID, at, c.Version))
 	if err != nil {
@@ -85,7 +88,7 @@ func (s *Store) Submit(ctx context.Context, principal string, claimID uuid.UUID)
 		At:      at,
 		Actor:   audit.Actor{Type: audit.ActorUser, ID: principal},
 		Action:  audit.ActionClaimSubmitted,
-		Details: audit.Details{"acceptedDocuments": accepted},
+		Details: submittedDetails(accepted, resubmission),
 	}); err != nil {
 		return Claim{}, err
 	}
@@ -93,4 +96,15 @@ func (s *Store) Submit(ctx context.Context, principal string, claimID uuid.UUID)
 		return Claim{}, fmt.Errorf("committing the submission: %w", err)
 	}
 	return c, nil
+}
+
+// submittedDetails is the claim.submitted event's details: the count of accepted files, and
+// "resubmission" only for a claim waiting for documents, so a first submission's event is
+// what it always was.
+func submittedDetails(accepted int32, resubmission bool) audit.Details {
+	d := audit.Details{"acceptedDocuments": accepted}
+	if resubmission {
+		d["resubmission"] = "true"
+	}
+	return d
 }

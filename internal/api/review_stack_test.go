@@ -177,6 +177,18 @@ func TestABalanceChangedClaimGoesBackToAPerson(t *testing.T) {
 // before any worker starts.
 func reviewStack(t *testing.T) (*stack, datagen.Spec, datagen.Packet, evalext.ClaimAdjudication) {
 	t.Helper()
+	return reviewStackWait(t, stackDocumentsWait)
+}
+
+// reviewStackWait is reviewStack with the pipeline's wait for requested documents set (ADR 0025).
+func reviewStackWait(t *testing.T, wait time.Duration) (*stack, datagen.Spec, datagen.Packet, evalext.ClaimAdjudication) {
+	t.Helper()
+	return reviewStackFor(t, wait, uploadScenario)
+}
+
+// reviewStackFor is reviewStackWait for the named scenario.
+func reviewStackFor(t *testing.T, wait time.Duration, scenario string) (*stack, datagen.Spec, datagen.Packet, evalext.ClaimAdjudication) {
+	t.Helper()
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		t.Fatal(err)
@@ -192,14 +204,14 @@ func reviewStack(t *testing.T) (*stack, datagen.Spec, datagen.Packet, evalext.Cl
 	s := newStackWith(t, func(a *uploadAPI, pdfium *documents.PDFium) (workflow.Steps, *workflow.ModelActivities) {
 		evalPDFium = pdfium
 		store := claims.NewStore(a.pool)
-		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: pipeline.AgentModeSingle}
+		steps := &pipeline.Pipeline{Store: store, Objects: a.objects, PDFium: pdfium, Config: cfg, AgentMode: pipeline.AgentModeSingle, DocumentsWait: wait}
 		x := &pipeline.Extractor{Store: store, Objects: a.objects, Config: cfg, Model: replay}
 		return steps, &workflow.ModelActivities{
 			Classifier: &pipeline.Classifier{Store: store, Objects: a.objects, Config: cfg, Model: replay},
 			Extractor:  x, Lines: x, Loop: x,
 		}
 	})
-	spec, packet := seededPacket(t, s) // the hospital register comes from the scenario seed
+	spec, packet := seededPacketFor(t, s, scenario) // the hospital register comes from the scenario seed
 	want := evalClaim(t, evalPDFium, replay, cfg, pipeline.AgentModeSingle, spec)
 	if want.Outcome.Result == nil {
 		t.Fatalf("the eval couldn't run the engine on %s", spec.ID)

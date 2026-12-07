@@ -14,19 +14,22 @@
 # deterministic, so a score either reproduces or the recording changed.
 format: 1
 half: dev
-report: 2026-12-06-5ce02d23bd4e.json
+report: 2026-12-06-404d67b809bc.json
 pinned:
   /metrics/classification/all/checklist/of: 277
+  /metrics/classification/all/checklist_v2/of: 487
   /metrics/classification/all/packets: 57
   /metrics/classification/all/page_types/of: 437
   /metrics/classification/all/pages: 437
   /metrics/classification/all/parts_exact/of: 326
   /metrics/classification/golden/checklist/of: 96
+  /metrics/classification/golden/checklist_v2/of: 166
   /metrics/classification/golden/packets: 22
   /metrics/classification/golden/page_types/of: 53
   /metrics/classification/golden/pages: 53
   /metrics/classification/golden/parts_exact/of: 49
   /metrics/classification/seeded/checklist/of: 181
+  /metrics/classification/seeded/checklist_v2/of: 321
   /metrics/classification/seeded/packets: 35
   /metrics/classification/seeded/page_types/of: 384
   /metrics/classification/seeded/pages: 384
@@ -236,12 +239,15 @@ pinned:
   /metrics/packets/seeded: 35
 floors:
   /metrics/classification/all/checklist/n: 271
+  /metrics/classification/all/checklist_v2/n: 440
   /metrics/classification/all/page_types/n: 437
   /metrics/classification/all/parts_exact/n: 326
   /metrics/classification/golden/checklist/n: 90
+  /metrics/classification/golden/checklist_v2/n: 155
   /metrics/classification/golden/page_types/n: 53
   /metrics/classification/golden/parts_exact/n: 49
   /metrics/classification/seeded/checklist/n: 181
+  /metrics/classification/seeded/checklist_v2/n: 285
   /metrics/classification/seeded/page_types/n: 384
   /metrics/classification/seeded/parts_exact/n: 277
   /metrics/facts/all/fields/accident/n: 35

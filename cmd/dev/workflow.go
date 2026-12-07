@@ -73,7 +73,8 @@ func devHalfArgs(args []string) (map[string]string, []string, error) {
 // and its approval, to decided with its ledger entries) and the balance_changed branch (two
 // claims on one policy year; the second's finalize finds the cover spent and routes version 2,
 // which its approval pays). Each runs on a policy year of its own.
-var reviewTests = []string{"TestAReviewerDecidesAClaimThroughTheWorkflow", "TestABalanceChangedClaimGoesBackToAPerson"}
+var reviewTests = []string{"TestAReviewerDecidesAClaimThroughTheWorkflow", "TestABalanceChangedClaimGoesBackToAPerson",
+	"TestAClaimMissingAFileIsAskedForItAndResubmitted", "TestAClaimNeverAnsweredGoesOnAtTheDeadline"}
 
 // workflowReview runs the review tests on the stack, and with -export writes the history of each
 // decided workflow not already exported, which the replay test reads (ADR 0023). The dev half's

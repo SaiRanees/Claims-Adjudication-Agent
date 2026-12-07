@@ -541,6 +541,14 @@ func (noSteps) PrepareFile(context.Context, uuid.UUID, uuid.UUID) error { return
 
 func (noSteps) GroupClaim(context.Context, uuid.UUID) error { return nil }
 
+// RequestDocuments asks for nothing: a test that groups nothing must not ask for everything
+// (ADR 0025).
+func (noSteps) RequestDocuments(context.Context, uuid.UUID) (pipeline.DocumentsAsk, error) {
+	return pipeline.DocumentsAsk{}, nil
+}
+
+func (noSteps) DocumentsSatisfied(context.Context, uuid.UUID, bool) (bool, error) { return true, nil }
+
 func (noSteps) FailClaim(context.Context, uuid.UUID, string) error { return nil }
 
 func (noSteps) BeginExtraction(context.Context, uuid.UUID) error { return nil }

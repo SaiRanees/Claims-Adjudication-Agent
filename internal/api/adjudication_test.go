@@ -3,6 +3,7 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,5 +152,42 @@ func TestGetClaimShowsReasonsAndTotals(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestGetClaimShowsItsRequestForDocuments(t *testing.T) {
+	c := storedClaim("alice")
+	c.Status = claims.StatusAwaitingDocuments
+	asked := time.Date(2026, 12, 6, 9, 0, 0, 0, time.UTC)
+	store := &fakeClaims{claim: c, request: claims.DocumentRequest{
+		ID: uuid.MustParse("01931111-2222-7333-8444-0000000000f1"), ClaimID: c.ID, Types: []string{"claim_form", "kyc"},
+		WaitSeconds: 86400, CreatedAt: asked, DueAt: asked.Add(24 * time.Hour),
+	}}
+	h, _ := newAPI(t, store)
+	rec := do(h, call{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String(), auth: "Bearer " + token(t, platform.RoleSubmitter, "alice")})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body)
+	}
+	var body struct {
+		Status          string `json:"status"`
+		DocumentRequest *struct {
+			Types       []string  `json:"types"`
+			RequestedAt time.Time `json:"requestedAt"`
+			DueAt       time.Time `json:"dueAt"`
+		} `json:"documentRequest"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	r := body.DocumentRequest
+	if body.Status != "awaiting_documents" || r == nil || len(r.Types) != 2 || r.Types[1] != "kyc" || !r.DueAt.Equal(asked.Add(24*time.Hour)) || !r.RequestedAt.Equal(asked) {
+		t.Errorf("claim = %+v", body)
+	}
+
+	// A claim never asked has no documentRequest at all.
+	h, _ = newAPI(t, &fakeClaims{claim: storedClaim("alice")})
+	rec = do(h, call{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String(), auth: "Bearer " + token(t, platform.RoleSubmitter, "alice")})
+	if strings.Contains(rec.Body.String(), "documentRequest") {
+		t.Errorf("a claim never asked shows a request: %s", rec.Body)
 	}
 }

@@ -34,6 +34,9 @@ type Classification struct {
 	// Parts are the truth's parts that grouping made exactly.
 	Parts     Ratio `json:"parts_exact"`
 	Checklist Ratio `json:"checklist"`
+	// ChecklistV2 is the wording's claim-document list scored beside v1 (ADR 0025): the eleven
+	// checkable items, each over the packets whose truth or derived context requires it.
+	ChecklistV2 Ratio `json:"checklist_v2"`
 	// FailedAnswers are pages whose answer failed and were grouped as other.
 	FailedAnswers        int `json:"failed_answers"`
 	RepeatedPages        int `json:"repeated_pages"`
@@ -53,6 +56,7 @@ func (c *Classification) plus(o Classification) {
 	}
 	c.Parts.plus(o.Parts)
 	c.Checklist.plus(o.Checklist)
+	c.ChecklistV2.plus(o.ChecklistV2)
 	c.FailedAnswers += o.FailedAnswers
 	c.RepeatedPages += o.RepeatedPages
 	c.NoTextLayer += o.NoTextLayer

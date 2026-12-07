@@ -90,6 +90,10 @@ type Uploader struct {
 	// (MemberID). The review acceptance test uses it to keep a finalized claim's ledger entries off
 	// the seeded policy years (ADR 0024).
 	Member uuid.UUID
+	// Withhold names document types whose files are not sent: a file whose pages are all of these
+	// types stays back, as a submitter who forgot it would leave it, so the claim is asked for it
+	// (ADR 0025). The result lists what was held back.
+	Withhold []DocumentType
 }
 
 // UploadedFile is one file of the packet after the upload.
@@ -108,6 +112,8 @@ type UploadResult struct {
 	// AlreadySubmitted is set when the claim was past draft before the upload started: nothing
 	// was sent.
 	AlreadySubmitted bool
+	// Withheld lists the files Uploader.Withhold kept back.
+	Withheld []string
 }
 
 // APIError is a problem the API answered with.
@@ -157,6 +163,19 @@ func (u *Uploader) Upload(ctx context.Context, s Spec, p Packet) (UploadResult, 
 		return res, nil
 	}
 
+	send, held := p.Files, p.FilesOfTypes(u.Withhold...)
+	if len(held) > 0 {
+		send = nil
+		for _, f := range p.Files {
+			if !slices.ContainsFunc(held, func(h RenderedFile) bool { return h.Name == f.Name }) {
+				send = append(send, f)
+			}
+		}
+		for _, h := range held {
+			res.Withheld = append(res.Withheld, h.Name)
+		}
+	}
+	p.Files = send
 	for _, f := range p.Files {
 		if err := u.send(ctx, claim, f); err != nil {
 			return res, fmt.Errorf("sending %s: %w", f.Name, err)
@@ -418,4 +437,64 @@ func (u *Uploader) say(e UploadEvent) {
 	if u.Progress != nil {
 		u.Progress(e)
 	}
+}
+
+// FilesOfTypes returns the packet's files whose pages are all of the given types, in the packet's
+// order: a whole file that shows only those documents. No types gives none.
+func (p Packet) FilesOfTypes(types ...DocumentType) []RenderedFile {
+	if len(types) == 0 {
+		return nil
+	}
+	var out []RenderedFile
+	for _, f := range p.Files {
+		i := slices.IndexFunc(p.Truth.Files, func(t TruthFile) bool { return t.Name == f.Name })
+		if i < 0 || len(p.Truth.Files[i].Pages) == 0 {
+			continue
+		}
+		all := true
+		for _, pg := range p.Truth.Files[i].Pages {
+			if !slices.Contains(types, pg.Type) {
+				all = false
+				break
+			}
+		}
+		if all {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// Resubmit answers a request for documents (ADR 0025): it sends the files to the claim, waits for
+// their checks and submits the claim again. The claim must be awaiting_documents; an API that
+// answers otherwise stops it with the problem. A file the worker rejects stops it before the
+// submission.
+func (u *Uploader) Resubmit(ctx context.Context, claimID uuid.UUID, files []RenderedFile) (UploadResult, error) {
+	claim, err := u.claim(ctx, claimID)
+	if err != nil {
+		return UploadResult{}, err
+	}
+	res := UploadResult{ClaimID: claimID, Status: claim.Status}
+	for _, f := range files {
+		if err := u.send(ctx, claim, f); err != nil {
+			return res, fmt.Errorf("sending %s: %w", f.Name, err)
+		}
+	}
+	if claim, err = u.waitForChecks(ctx, claimID, files); err != nil {
+		return res, err
+	}
+	res.Files = filesOf(claim.Documents, files)
+	for _, f := range res.Files {
+		if f.Status != apigen.DocumentStatusAccepted {
+			return res, fmt.Errorf("not submitting: %s (%s %s)", f.Name, f.Status, f.Reason)
+		}
+		u.say(UploadEvent{Step: "checked", ClaimID: claimID, File: f.Name, Detail: string(f.Status)})
+	}
+	var submitted apigen.Claim
+	if err := u.call(ctx, http.MethodPost, "/v1/claims/"+claimID.String()+"/submit", nil, nil, &submitted, http.StatusAccepted); err != nil {
+		return res, fmt.Errorf("submitting the claim again: %w", err)
+	}
+	res.Status = submitted.Status
+	u.say(UploadEvent{Step: "submitted", ClaimID: claimID, Detail: string(submitted.Status)})
+	return res, nil
 }

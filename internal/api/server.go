@@ -30,6 +30,8 @@ type Claims interface {
 	ReviewOf(ctx context.Context, claimID uuid.UUID) (claims.Review, error)
 	// StatusEvents is every status the claim has had, oldest first, from its audit chain.
 	StatusEvents(ctx context.Context, claimID uuid.UUID) ([]claims.StatusEvent, error)
+	// DocumentRequest is the claim's one request for missing documents, and whether it has one (ADR 0025).
+	DocumentRequest(ctx context.Context, claimID uuid.UUID) (claims.DocumentRequest, bool, error)
 	// AuditEvents is one page of the claim's audit chain: at most limit events after seq after.
 	AuditEvents(ctx context.Context, claimID uuid.UUID, after int32, limit int) ([]audit.Record, error)
 	// ListReviewTasks, LeaseTask and Decide are the review queue (ADR 0024).
@@ -195,6 +197,11 @@ func (s *Server) GetClaim(ctx context.Context, req apigen.GetClaimRequestObject)
 	}
 	view := claimView(c, docs, events)
 	reviewView(&view, rv)
+	if req, ok, err := s.claims.DocumentRequest(ctx, c.ID); err != nil {
+		return nil, fmt.Errorf("reading claim %s's request for documents: %w", c.ID, err)
+	} else if ok {
+		view.DocumentRequest = requestView(req)
+	}
 	return apigen.GetClaim200JSONResponse(view), nil
 }
 
@@ -388,7 +395,13 @@ func (s *Server) SubmitClaim(ctx context.Context, req apigen.SubmitClaimRequestO
 	if err != nil {
 		return nil, fmt.Errorf("reading claim %s's status events: %w", c.ID, err)
 	}
-	return apigen.SubmitClaim202JSONResponse(claimView(c, docs, events)), nil
+	view := claimView(c, docs, events)
+	if req, ok, err := s.claims.DocumentRequest(ctx, c.ID); err != nil {
+		return nil, fmt.Errorf("reading claim %s's request for documents: %w", c.ID, err)
+	} else if ok {
+		view.DocumentRequest = requestView(req)
+	}
+	return apigen.SubmitClaim202JSONResponse(view), nil
 }
 
 // rateLimited takes one of the caller's tokens, or returns the 429 to send.

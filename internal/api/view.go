@@ -188,3 +188,12 @@ func utc(t *time.Time) *time.Time {
 	u := t.UTC()
 	return &u
 }
+
+// requestView is the claim's one request for documents as the contract shows it (ADR 0025).
+func requestView(r claims.DocumentRequest) *apigen.DocumentRequest {
+	types := make([]apigen.DocumentRequestTypes, len(r.Types))
+	for i, t := range r.Types {
+		types[i] = apigen.DocumentRequestTypes(t)
+	}
+	return &apigen.DocumentRequest{Types: types, RequestedAt: r.CreatedAt.UTC(), DueAt: r.DueAt.UTC()}
+}

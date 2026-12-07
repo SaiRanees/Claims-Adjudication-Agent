@@ -38,7 +38,7 @@ func TestDevHalfArgs(t *testing.T) {
 }
 
 func TestReviewArgs(t *testing.T) {
-	const run = "[-timeout 30m -v -run ^(TestAReviewerDecidesAClaimThroughTheWorkflow|TestABalanceChangedClaimGoesBackToAPerson)$ ./internal/api]"
+	const run = "[-timeout 30m -v -run ^(TestAReviewerDecidesAClaimThroughTheWorkflow|TestABalanceChangedClaimGoesBackToAPerson|TestAClaimMissingAFileIsAskedForItAndResubmitted|TestAClaimNeverAnsweredGoesOnAtTheDeadline)$ ./internal/api]"
 	tests := []struct {
 		name    string
 		args    []string
