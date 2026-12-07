@@ -132,6 +132,9 @@ services:
       <<: *app-env
       OTEL_SERVICE_NAME: api
       HTTP_ADDR: ":8080"
+      # Leave test claims (created_by starting "test-") out of the review queue, unless it is
+      # filtered by their claim (ADR 0026). The services' own default is off.
+      SKIP_TEST_CLAIMS: ${SKIP_TEST_CLAIMS:-true}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on: *app-depends-on
@@ -150,6 +153,9 @@ services:
     environment:
       <<: *app-env
       OTEL_SERVICE_NAME: relay
+      # Never deliver a test claim's messages, so leftovers of the database tests start no
+      # workflow (ADR 0026). The services' own default is off.
+      SKIP_TEST_CLAIMS: ${SKIP_TEST_CLAIMS:-true}
     depends_on: *app-depends-on
     restart: on-failure
 

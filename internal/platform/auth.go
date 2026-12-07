@@ -27,6 +27,11 @@ func (r Role) valid() bool {
 	return false
 }
 
+// TestPrincipalPrefix starts the subject of every principal a test uses, so a claim whose
+// created_by starts with it is a test claim. With SKIP_TEST_CLAIMS set, the relay leaves such
+// claims' messages alone and the review queue leaves them out (ADR 0026).
+const TestPrincipalPrefix = "test-"
+
 // Principal is an authenticated caller: the token's subject and role. The subject is
 // what idempotency keys and claims.created_by record, so it must fit the database's
 // limit of 1 to 200 characters.

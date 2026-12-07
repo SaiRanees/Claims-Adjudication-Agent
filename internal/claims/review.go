@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/audit"
+	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/platform"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules"
 )
 
@@ -90,13 +91,15 @@ func (t ReviewTask) Shown(now time.Time) ReviewTask {
 
 // TaskFilter selects tasks for the queue. Status is empty for every undecided task; Reason
 // keeps tasks routed with it; ClaimID, when not nil, keeps one claim's tasks; After is the
-// previous page's cursor.
+// previous page's cursor. HideTestClaims leaves out the tasks of claims created by a test
+// principal, unless ClaimID asks for one (ADR 0026).
 type TaskFilter struct {
-	Status  string
-	Reason  string
-	ClaimID *uuid.UUID
-	After   string
-	Limit   int
+	Status         string
+	Reason         string
+	ClaimID        *uuid.UUID
+	After          string
+	Limit          int
+	HideTestClaims bool
 }
 
 // taskCursor is where a page of the queue ends, in its order.
@@ -144,8 +147,10 @@ func (s *Store) ListReviewTasks(ctx context.Context, f TaskFilter) ([]ReviewTask
 		  AND ($2 = '' OR $2 = ANY (t.reason_codes))
 		  AND (NOT $3 OR (c.submitted_at, t.created_at, t.id) > ($4, $5, $6))
 		  AND ($8::uuid IS NULL OR t.claim_id = $8)
+		  AND (NOT $9 OR $8::uuid IS NOT NULL OR NOT starts_with(c.created_by, $10))
 		ORDER BY c.submitted_at, t.created_at, t.id
-		LIMIT $7`, now, f.Reason, hasAfter, after.SubmittedAt, after.CreatedAt, after.ID, f.Limit+1, f.ClaimID)
+		LIMIT $7`, now, f.Reason, hasAfter, after.SubmittedAt, after.CreatedAt, after.ID, f.Limit+1, f.ClaimID,
+		f.HideTestClaims, platform.TestPrincipalPrefix)
 	if err != nil {
 		return nil, "", fmt.Errorf("listing review tasks: %w", err)
 	}
