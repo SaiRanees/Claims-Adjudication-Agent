@@ -1,0 +1,613 @@
+{
+  "golden-02-room-cap-two-percent-binds": {
+    "classifier": [
+      "70b6196cdfa47868a9a8d771b78eb7b7dd046c8bf3e33dd37699881f3c43a7a3"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "d70bd9fb96724638ab3872dc9e10fce351ceef10d83c7b75f67c537eddc0c435"
+    ]
+  },
+  "golden-07-cover-exceeded": {
+    "classifier": [
+      "fa65d2643594f171eb6ef528b3799304715f4c3531ac341fc21c74a42abc4aa2"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "048f05010b45a8274243cc08672eafbc673835bd97352a5a6acecba8ce42f8c9",
+      "ad5ee9fff40c351390b6d720f02c9ab1d29aacf13d41974e01802c630d36619c"
+    ]
+  },
+  "golden-10-co-payment-rounds-once": {
+    "classifier": [
+      "45cb3c9fd8273a2893b9d47fd1523733e769a92cbc2e44090652f1e229e2b424"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "9b83da33c49f9e06973b5656114a3ef6565e728a9a09e9b1da429408b177a6bf"
+    ]
+  },
+  "golden-11-room-just-under-cap": {
+    "classifier": [
+      "a72ccb704bef7fff02d5a9682a1a25072c52aa9521ffdb7352f87acb2d2eb596"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "e977a234c27d2e7ebce1b717e11eca0cd5b10829ae6d9cd009545242f0e1fd7d",
+      "a52b85c4693414767dc214a183eb35311b68b36da0cc50ecb68577ee62a68b70",
+      "0620ef682974f82386edd79c83c5b91cc2dadd3bedbf43d0ed68ac4b7841ee6e"
+    ]
+  },
+  "golden-12-lump-sum-room-line": {
+    "classifier": [
+      "acd120eaacc82d423dd0e4cce060cf2665361ceb6d8f4276262bc9577cc7b40d"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "5806dbc22c8fffb3c14005493c00eef6c094a6dd531386c8912f383af84d6e2e",
+      "05fd77b022ddb11f92345e07a7887fe23e133b91921a23abbaed817d1e388249",
+      "950b1dad8137562aebb8c7e8ecf9dd018e3bb43971b55869f673c8ddebbe6ef2"
+    ]
+  },
+  "golden-13-more-days-billed-than-segment": {
+    "classifier": [
+      "45385527863e86229dc105d505268f219586f6c845068f43a77dabf9427e1735"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "8c02ab8c560508c4e960a75aff606bf9ef615cc304fdc86ddd9c7615b17c144a",
+      "360522406900a1853252c76bd3dc4e94f11efec1a369652a552523747e296ed8",
+      "ca313cb19b1a40e0070809b363f67c4513c6c52471bfe869046af80c0e29efdf",
+      "fd06a158ef34b4750318b08b045da2b1574f6f5d26a000f7313e7cb842d991e1"
+    ]
+  },
+  "golden-15-no-room-charge": {
+    "classifier": [
+      "388112b77cd7367dfac66c0544cc2ba83a2365b23a4d3a73592ea5d56bf6663d"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "3c9169f20ede2c58d129201ef352d5cdadc5ed535dd88099955a535c24c45221",
+      "f37a802e84147d3c5e4ca49eef48382a0ec975ae5921aa090d96d7ffb49efb6f",
+      "443a0a79fc9bb893291ad33a877428121ba460368c2852f9eb81b901e0e70570",
+      "28c032e7cdd0626f5387572b1e571a3b6ec29a640eafdebb15196df926a3dc57",
+      "e213619fb9b4e0dfc1b2f073686138bb1b624d391a8772134164d04456cae6b3"
+    ]
+  },
+  "golden-16-undated-line": {
+    "classifier": [
+      "3df9b908656c0b056f2bd4a2787f275f1ca22ecd41fe21025781c3fe5ad4dfe5"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "e2313ddbf589e3c783376a2a5ae61a40f232d9a7cc704b217eb2a8c7756039e3",
+      "3842e5e13f9d5106c893a6c2c936e842c540a3969463815cc0258d685864c40c",
+      "3ec8807b5b2fd928927377e153c593c608038f467684fab0e3bff83fe6c97f75",
+      "d55425e42b4b0c9119d5ae2a73ca9def53d572acd70aed18302a23195bf747a6"
+    ]
+  },
+  "golden-20-annexure-list-iv": {
+    "classifier": [
+      "c09ff2d7726101c6888fca77de1359c4888f31b8fd047177afe984c5c8aac943"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "6389e498e097da09d390cb7fcd90db34deba7c20c84f147080405dd1e42f25de",
+      "52ca4012d29833ac39656e9b515d0145441f9e44632bb821b8066061731994a8",
+      "b32ae41c49e227eddffae1fa9bec63d89ba50d5c4bbf778a53c277a2610ce4ba",
+      "4d740992f1a269ed7c911c76f666c5b516fd30f1776cc2b39a4d0490f46fabe5",
+      "ab8ccd87056201d556d05a90d9268bb62d400b96d330f45429b6c8f300da2746",
+      "a30e4b1d8b907791f9196239b60de4fe870f9ee004be997099fb9a36eea976fd"
+    ]
+  },
+  "golden-21-annexure-list-v": {
+    "classifier": [
+      "a619aa39216da379e46677da56aff573d8f6bf6d340b7624be59894dd7d48eec"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "9ad3ccb72b7a84b10a7cd75126143471cae88ce1746e8685a528eb347afaf5e2",
+      "4990942d6c951fad29dfaa2baa3207abf5e735b80267b2e20182cb704e76e8d2",
+      "4052c7081822bc349c79817ab6d2214e789aeb7fa96751230847d43e4ea4c423",
+      "36cdbbf98bd08f0b27eb23de80ebb51966f2742bb896cbdf3f19d75684d82f36"
+    ]
+  },
+  "golden-22-more-days-billed-per-day-ratio": {
+    "classifier": [
+      "c767f61a63430bc8cea47a0e68c839b49375ce036a89768b730b0189954b7e65"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "2d77dde8a53ebb6bacb1135769ae29654e9eb496a7e950c37fafd41d86904fb0",
+      "a43765d5278a8ca6af9309c77bb5da1b7aa5d80b8c621618decebca2beb2ce13"
+    ]
+  },
+  "golden-32-package-cataract": {
+    "classifier": [
+      "d0ac8aab94a858c70319b4862e3a7212508d4ab0fb65b2a2ed5bd91975ca8ac2"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "7dd105d2f61f2c5e5d15255f2452b648f0561774e884bf603b7f72be60a9fbf3",
+      "aa5685a38f125dd5b43f67dfadf9e1cca335a4929848f97b2b4118844085466a"
+    ]
+  },
+  "golden-35-listed-24-months-first-day-after": {
+    "classifier": [
+      "e91b7bd0400b9647f3ade85bf1d80d763bff5d7bd4f70a07ae4769731c0e828b",
+      "4500f33fb80ae6acfec4aa38870990c30a22c467b06c978b3b44c18fa389ac7a"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "225a3f20868379a79e5efe42dd80396e895ac73d708972e508a980f39a330cb2",
+      "ecaf2c01e738a60500688c6634277b344b8ce47c9c04cd004e7292c6616e0690",
+      "8d861757c21cc84b75b33c8e3ba2681f61db1b7c37974fc91b585be8bad6e994"
+    ]
+  },
+  "golden-37-listed-36-months-first-day-after": {
+    "classifier": [
+      "6a2ffd502b8cfea4d87573a1ec908ee6242a1b84e57951a96e06707372740e86"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "8b494aae806c554ac46fd35438b54f8ebcd90f8dc4244a9828263f031dd6dc89",
+      "a5f1739d34ddf3623d64694a9670b201c322db73a56b0dc0de512da47616ec91",
+      "cb5f061e06b7ae88879032b722a0e6e50ff9753b881ef559034f316b8e6d65eb",
+      "2009ede4709cb9ff0e5f63b0b8e09a795656fd467442abe66c1e3d6e7d81041a"
+    ]
+  },
+  "golden-38-pre-existing-last-day-inside": {
+    "classifier": [
+      "2abcaaf1f29872e93b271730e147a9c75da5910ac471bd96e63f3c60fc6faf85"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "828e0cdd37bf60debaff31c3b4d7210fa4638b24426a500c512abd1304693bc7"
+    ]
+  },
+  "golden-40-first-30-days-day-30": {
+    "classifier": [
+      "466d7f53c06ebe21766d4d8feef9d7af006a9f58fc5e2681d2a6e0c0df5627dc"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "f365baef868760174df5278942ba8c9be681d888fbf97cba1db700d513e7bc78"
+    ]
+  },
+  "golden-43-accident-in-first-30-days": {
+    "classifier": [
+      "8828cb5b1d7a5390b8b28fa939c927808101689f4b4b0f58d6e463fa5546f33d"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "d911d4634630595f4ea786e279efce6d8b4afff64a44dfbfa2da5746367392b6",
+      "bec1559e7ab917e06c1bad2baccf5699e87e96c7bdf47aba388185d974ddc345",
+      "1a7ba64247907e86530637f76a357f18a74c392f5c5dcd80b5341bf590e25d1f"
+    ]
+  },
+  "golden-44-second-year-no-30-day-wait": {
+    "classifier": [
+      "6a00aaed32d79d2a25dbbc66e725536598b444ee58b91e361dbf822cc21721c7"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "05339a629115190a4bc1214cffe8b5cf3d300905d1b053f0f3a06912dddc817c",
+      "e2fb8a1a7efad2ccaa017d77b817d1d4ebe5f4299d52783de89cfdd9d02b5ec5"
+    ]
+  },
+  "golden-46-29-february-inception-first-day-after": {
+    "classifier": [
+      "a2d80c6b2aa9c91be11d7856602e74b2abc8c048f5381b23aee9222a77da57c4"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "83b09ed95dc6fd629618a1040a8c27699b3403cf49599d9692cd214a9d386936",
+      "9d8810419f8ef11db2c8543f0ead6a268d46d2be65b988e96d0df483c8268dea",
+      "d7f2149a823d8e0f8ad0f732134df4b63277a433c59627f5c99bf0724953226b"
+    ]
+  },
+  "golden-47-listed-and-pre-existing": {
+    "classifier": [
+      "4ca820afb6045523f10bef51f449c458336c754e78d9d5ff64a51575e0e43f3c"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "6c257e9e1967ea33bb3b9eda2613fafa94c2c097c254cbc94797262783dfc814",
+      "153149973a528c884552bea0b5a1aaa78de884c1499e05b77caec8310dd83886"
+    ]
+  },
+  "golden-49-onset-before-cover-not-pre-existing": {
+    "classifier": [
+      "03d416766cd771a05fe763cdc90ae684fdd19ac6d746a88c01e4a8ff02543844"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "6b8bcde327b0d1234faf70310215df67b45b4f761934bb3418f6e22fbe405891",
+      "4212042eaf6ef5bcc04fa4aaba09e6af50f6b59f2ce3175707e9c407ababfcc9"
+    ]
+  },
+  "golden-52-ambulance-tied-to-cataract": {
+    "classifier": [
+      "052c3526b26d74cc740e212fe4573d11a3ab7ba545e15ae61646f43c18a9a020"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "4be6af513ba03799747956ac157a2fa3710a3c54b9b52337620be4be9cc2e7f6",
+      "5eb8d062aafa48ac6865699c3901e7491170b228bf6cc327161e23a443c3efd4",
+      "c1e6ea1b149cfe6869a9d2e0d9d77ca21590ce36576ac25f950fea9b348b9883",
+      "8d6408130a018060b4596d51b1ae53ebb8c1501c2cbcf17f8133b55c8f6b2f31"
+    ]
+  },
+  "seeded-accident-ambulance-02": {
+    "classifier": [
+      "0c0f272db9befe2e4a89b654746e4dc251868f11c7182a9b7d6c31e1dcd58e98"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "ddfac8c9b6cc9b9ac84f603d85b38da7443378fff3fa669f038e61ff02407cfa",
+      "1028e4ea4ea80e47b70c7ca5880974dc36f109b92cc3b925dc90a5a7036d4b11",
+      "62765cc13fcf5ac3c763af5b3874e64357c7adf2305f34cf2708fa9bb6e884e2"
+    ]
+  },
+  "seeded-accident-ambulance-04": {
+    "classifier": [
+      "255079396c76eec8e4c61f02581b36b2219eb8e38840a7cd9a29c3a518b97f7b"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "a3b41d03ca381dd7af78a074e9e7a1aa896127853b3ddd6166b03f6347e8f81e",
+      "57d553934c5dcd4023322587654ba44fc3d4608e1f7bfa088c1e9ff36f931c6e",
+      "89ea741b81172735f8c50ecc4a6afc5a97952f14950c76e172ebd374bf7cebd7",
+      "fe17a615a7680c23eeee336c53bf9d180a115e343fd2732ca94addf058326cc4"
+    ]
+  },
+  "seeded-accident-ambulance-07": {
+    "classifier": [
+      "1e85f0e00e6e9030ed77e6d817f021c2dfbb3a58051b27762b3c95424225d362"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "045011b33c0371cf067106cf25c251955510cc999f542ce4c2a7e874489a8cca",
+      "9333b4a829193bb25361098c081ea1c974b6ab1be951a903983870622b8b5202",
+      "c2875db02dee89bd929b34e6b5101cf4e66391a6fde19f0fc915448b1002b033",
+      "3e5d1d84469383922bbf1af98b7fb493e25c4d1b165c54d758ee10739a4c0591"
+    ]
+  },
+  "seeded-accident-ambulance-08": {
+    "classifier": [
+      "fcd990531cd3313f66a6adf7680f81a611a3c30cdf40a3146c2dd2d9d3e500a4"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "e2cca57eb6186fd49e2d567db99b79d74f816a8cf9ed9f745b88ff62911d4bf1",
+      "8651ea6e29b2fa6a94a70a7714f79b8fd161e03ff92979928d66c93feeb0aa4f"
+    ]
+  },
+  "seeded-accident-ambulance-10": {
+    "classifier": [
+      "c29cb3dba5368a59451eb9673b73241b849e5ca6e0348b775b68d53890e3207c"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "3772648e9f631a279589e1b892f5aaa51530f989d741f774112a40bcaf446cf8",
+      "03f2445eebc9b8a84dbef2b0a4d63e8dd621632320253cb8f6075c9956e5c79c",
+      "824560697468bd2f1a26d34d33142ef71af0084435328cbe0a48ec66513d6a83",
+      "2c83f69872c25051993c718a07f18ecb1821e8de8024ead431ef3364a87fcee4",
+      "16f53a72fa63dbcc5bfd560fd4991c018ebf049c889e009ef531a4ecc0c2b3d0"
+    ]
+  },
+  "seeded-cataract-day-care-01": {
+    "classifier": [
+      "3715f412f1c9632cf62356164cb37e75af9e4422552b368594576cf539e9cc0a"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "b5949b9d0efac4fa4449a17ce1236fd5719b25f2b0ae632688115afcdf5b0dda",
+      "cad9a9435848bb3c5222dc8a2d93271a788b4681d63f07668c6e9796ae3a7351"
+    ]
+  },
+  "seeded-cataract-day-care-02": {
+    "classifier": [
+      "faaaf2658a2a91a880ece22712ffb9fee7c71c3845e1384893d456bc42624ef3"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "81bd4e313a9d4080f7011e47d4ca64667f6c62eff457d0267ea39a98cdcfef8d",
+      "a989fd7f7b10263d087925762886e9d7b4c67cdc3f7a43974d5ab56e22f9e5cd",
+      "6bdb17e744a4ce7f6e601c2a1dd356a13da48f56131a3e73895ae819b0822d4a"
+    ]
+  },
+  "seeded-cataract-day-care-03": {
+    "classifier": [
+      "e2de8dd274b1db0e1dea15789d64198f95c3248c68b2372ca59c2f3929bd1bf1"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "dd793a569192bb05a01cd51ec30ac14ecfb101d69b0adbb055d76524ecaeac48",
+      "f4eebcc69ff49ca92c02fd88b84cd8f6987c3e9f37dc2ea13d1986692161a6d9",
+      "babb6f11735c2257e00b7ab0bcdd35405dcb7bbbc7130a12473c924f0567f95a"
+    ]
+  },
+  "seeded-cataract-day-care-05": {
+    "classifier": [
+      "3b32dc329fbe9f460abbd3a19a436a7057b303daad39575c87aab3d4dbda7423"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "7bb4ba0cf57e5e1eff083292c3d7e69185f36455ef5b4a15d010f31937ae38ae",
+      "a7cf2f8272da0c748ea06b68cc5ec0cb0b0361fd75fa9d3a9cc4e8a9f5866230",
+      "15be255f55b187151ba05fef0bed8aedfd1128260bd5d90b379c11f4f5eb9cfa",
+      "b6de4e7e0469d6c25894c00ffc6c1d73cd25303cb44918e2c08f7a02905df589"
+    ]
+  },
+  "seeded-cataract-day-care-07": {
+    "classifier": [
+      "a58cf8265ea3102cb77c2cddb6b0ef84398ce72af19db3ae1ceed3f807320d1a"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "b14980e2839683f66159ce8d8ca9b9678d67b835098492cb5feeb9058f613e30",
+      "1fb697096d2d6e44d79759e5b078c72abe8e29ef9988b9f26ad7a0be9be40288",
+      "67e5bce61cb9779b689207d3da1de94cd4dc0a729c60f100a7a84f07070c50e4",
+      "e00c56ff1cbdd31a87868a035b8fe86eebd639c84e98fe33a0656ecedca0a83e",
+      "c47a896ab10a20a13f70e4cfd7ce59a8c544020f771529874d22d7399ecb372b"
+    ]
+  },
+  "seeded-cataract-day-care-09": {
+    "classifier": [
+      "808431a1140a4953066e6a89b48c92874de9d19dbfeedb693a3d2a4307b8b426"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "e23e7211cc01f3c6d3a97f49ef23050e451a216a708194bc2b0c22bd9d02d9d3",
+      "b2608b3ad3f08595c52ee4d17eec178d10bf1f38065a2be96a47dee2d3e99339"
+    ]
+  },
+  "seeded-icu-step-down-03": {
+    "classifier": [
+      "aa24b6e22c2c326293fe9b58e076ca829c820f4d253b54b6a53f60986eff5072"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "48712aaee629f2d262b27e35fc7a38af0cc8be9cb8aa641673a198870bb85651",
+      "71d1f84b2fe665adb6d09d27deab632b361259da03ab6f6a8f412dfaa9672ce0",
+      "101d7238e883b4863b31553ea3cbd9c77bca0fb005757f65caa2507097b38965"
+    ]
+  },
+  "seeded-icu-step-down-04": {
+    "classifier": [
+      "7dff7daca31a18cd01b2eaea510129cc77dbf61485ab52a59bf5584fcb2be71a"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "c8b7cb7cdbfbd1b91cc6019bcf7422c2664f86037bbbb4003b0f6c3e960a26ac",
+      "617890e08e244355b63609309ac350b0757ebe623dbd1d3b773cb999f36ff7d2"
+    ]
+  },
+  "seeded-icu-step-down-05": {
+    "classifier": [
+      "fc443e2f01cda3c2240b1d6e272632abe4c602167fbbd72c833ff2413e8670af"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "22039b4001d1e20652654505678694a8bb11bee9dd3e597280bebc4bc43e3db2",
+      "e6262cb80587a1e9387d3e62081575f1ab472774ec26ab653109ef621bf49fcb",
+      "7e9974c9fd8a50b0ccdbc7c1fbf49c0ee7d000e9d899a0a784bf704bb727b3a3",
+      "73cbc5195fb9676531f2c170aad9246682307de8a4b4f63ac6db2bd906059014"
+    ]
+  },
+  "seeded-icu-step-down-06": {
+    "classifier": [
+      "c50f2b2077420ec3088a24cc25a976c6f35e199c91d0b831ef8025cdbdb4cd47"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "90678cc98edb73e6a3a424ef3efe16fe4d93263ef8b7aee785dc42b8e6880304",
+      "64cbabb6d61b66170cf508f53d216d240c813ad70cc464c45b626049b1f05544",
+      "a338b1a993a894bfe3f3f52fff3bf10bf8382762c6d60128a886abe6da0d257b",
+      "e001fb29e02db1d4ea753e830e5f455ee93f68e38a416a533b8658cac13033f2"
+    ]
+  },
+  "seeded-icu-step-down-07": {
+    "classifier": [
+      "985b48dc39ccef6c6ebf3aab213919bbe290220464bb3abeab6c0fe6ededfa50"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "7f4aba49bf051206edf24071d84b0d8302c4134a8239819fa6df1788799426c0"
+    ]
+  },
+  "seeded-icu-step-down-09": {
+    "classifier": [
+      "2e6d0b8dfc0f476dda14b48c45113f9794a1741d0b89a33f9191fbddedab2b0e"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "c4b158de36f0a0787025e7452d8cf0b5b6a9ba2d04d1270eb87b19dfd6280583"
+    ]
+  },
+  "seeded-long-pharmacy-02": {
+    "classifier": [
+      "08ee997a4b1215b228bb31b0476d0288b126234e2fcf5e9caff94056210aa4f1"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "9fe60329dd5091d9d459915f6bf67ff4d42b7868e818c67f49209e0af05d09dc"
+    ]
+  },
+  "seeded-long-pharmacy-04": {
+    "classifier": [
+      "54b0dbd8123a420cc154ea2934f2120be5942928316cb89a946cb6a9c209ec6f"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "d4bc495dd7be95080ff46f7374a78a9e8911ffd5061d446d2b7c77e659671848"
+    ]
+  },
+  "seeded-long-pharmacy-06": {
+    "classifier": [
+      "2bf7f3d456fa68a67664ddcfe5f7380cc53d9eff47b83012ad4f7e9df6329876"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "32a4270e5e0f264276c603ee0ae2535fb135fd18e373bb02f6fbd77527f9311e"
+    ]
+  },
+  "seeded-long-pharmacy-07": {
+    "classifier": [
+      "6a511f5ba85e8912c7c5a69a2347de37b43b7e34b1c5dbdc86939ea33e43b85c"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "6253cf43600fc3ebf39cb1c89dc4b79603b39307e59d130b9e6289c3792b64d8",
+      "a3200c07e8ade080830b896c5b8acd7d51b89e7956981946666ef9157c291158"
+    ]
+  },
+  "seeded-long-pharmacy-09": {
+    "classifier": [
+      "7e1acd351201e537d153768cbad8b84964aca2a92b4803b61cd37c306eaf29f3"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "f509f2d81fcd64ad64def607df35ec54a3a2ecc13e43524792536ad12a287d66"
+    ]
+  },
+  "seeded-medical-01": {
+    "classifier": [
+      "07964dfc120dc23518118a058f1f730483d3c11ef46e6ac881d53c23500f2a38"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "2829068975778bb657d72813e2fab9f12e8ad698c812032b5ed915bacc4e3408"
+    ]
+  },
+  "seeded-medical-02": {
+    "classifier": [
+      "e513c4feee5ac85c6951292944b62c8bda26598675d19f2cdd65dfb49d7964f4"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "a5f468b2f0e6637407fa8d3682fed4db8b568da450cb087db4b17c3447a082ef"
+    ]
+  },
+  "seeded-medical-03": {
+    "classifier": [
+      "bbb6e5999e71ea7cf2543f1987fc8f28c9dd5f9902586f68e289935cec487ffa"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "ca8c18b45421c69447a9ccb9e9adbed4a5593fcfc14cc1369ed1f92d0cd881ce",
+      "b51c39be80b8fe4754d9d18cbf2fa2bdf8904c97e7f30bb0af0043b8b84d66cc",
+      "7c91bf3cbf1624e8472e1bd2a51704ceb12daa3cbd7da944d6b51e2aa58096dc"
+    ]
+  },
+  "seeded-medical-05": {
+    "classifier": [
+      "03c135039a387b99df3a2ac1a4519f8332a0dff0977ca60ce4cf2f357766444c"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "12026771f1b07352c132492d112e43b18c10308c28754feb66b14955f6c7254e",
+      "1d96b0cb11071b9878629fc265d66a1acb1d5c4107f52f18ae15667c4f2b8802"
+    ]
+  },
+  "seeded-medical-06": {
+    "classifier": [
+      "731f56bb75b89cac673c509c669243f745e74ad85d28b85b9614602167dd62a7"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "9d12099c494147b0c8ab56512b88d0d4cde2fa6fd40b1eb14c5596e6a89520b7",
+      "bf17c1ec9e21d2ce69571c3795c5ea3d8de86b1d46af6f27cb549ad9ab07c7d9",
+      "ad83ac3d60a68956316735bb1f900dab7dc8976028487a307039780e5eeb2067",
+      "b65f3243c9b293d39cdc7bd178b1b20a65f07404efd7d32f0f7614f9a3e5d566",
+      "20d5a7a32c873bd9c4746d3cc96930abcd3b41754b1e802010bf8cc3fefb50f9",
+      "1390c81d255b882143710d921a2a7bccb8b6db37332ced386984d7ea9a3cd334",
+      "6981b94e8c429512728dd22290b6f4f00e872e24ac76b5f56215b9818e881dd9"
+    ]
+  },
+  "seeded-medical-07": {
+    "classifier": [
+      "c4f9216055c5f8623eaee4e1db47d7434d44a206234c144887495282b630248b"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "75b1a46072754b36f8b183bb7465260da3a4e60165659364fa71265f6bd400be"
+    ]
+  },
+  "seeded-medical-09": {
+    "classifier": [
+      "b0f8f4e5bef0a7d15ca2be97d827b4fa419cc4550106a711679ee31b25f19d03"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "14fb405b1aedfc8726ee4b0241450f2aad5c70267fd7e1e307168cc31569c638",
+      "a102f892baa953aef8b38ee586bcb4d6d50760298a50a66249837d3b3ed733d5",
+      "a2639654c1d659620a79781a8e12e7eb81c3ddd5a8223bb2719962c2041bc67f"
+    ]
+  },
+  "seeded-surgery-implant-01": {
+    "classifier": [
+      "8de9ae34a3b2a4140836d4f5c359557ad22b7e251f148294f25ca3126b16f507"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "c5ac0f826d36339bd58499b13f4f74295b4dec77b89737cce79e3fa9dab0ce94",
+      "bea6edc00edbc35406cb1070dacb19460eb80eec3cdddf158e420fe742295d4c",
+      "1605b52289ab2296a1200e7816292008698dc6c2e0acefe70490f22eee205fa4"
+    ]
+  },
+  "seeded-surgery-implant-03": {
+    "classifier": [
+      "4c5034eeb640b7da4b291bc300ed847bcb3b644801263db579a12d377cf044ae"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "8e42356bb7bbdf3563e98576f4c3602db555d866dd0a9d1b41b5d396c4a9ee94",
+      "e377c47557b1b28034d71b3376dd93ef7045c3f4f902f32a81fb43f917aa157c"
+    ]
+  },
+  "seeded-surgery-implant-04": {
+    "classifier": [
+      "b5af2207fc6072493eb439c23ab31f2457d3a6266b0d4f097a14f21a261bab9c"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "a33cc85a104b4569303b6b47ed68810efa46c258084a585d9607f0ccadd967ed",
+      "1d3dbae4115fecbac93afe1a848bdaf00eaa8bbbd211aaf30a0804872e14587c"
+    ]
+  },
+  "seeded-surgery-implant-05": {
+    "classifier": [
+      "2a7fb61824a3abc280320ac0f4b784c1f37c5cf786102558bdf93643ba04015a"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "b62b3d005e6e15bfa4d160146f1f122d00f553bb575b0970ed8a9c1954f2faa8",
+      "b3fb7bc492255813b90053094bea478ff973b65be0f3ba126f542029e5f8898e",
+      "4a8f241deff4f69020f12da08451f7426306057d879fe58272018ba42dbbd8b4"
+    ]
+  },
+  "seeded-surgery-implant-07": {
+    "classifier": [
+      "adf11a6d4bf7d8d9d8e867247a8f64fd96bd3dbae3ea093c03c22e485ec0f56b"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "f22c07fb4ff7ea7339c4d63a4f3769ce689ea83dd194832863af11359530f076",
+      "0c9b6737d05b36c54b3063f7feb87f294070eb739b95b2945a74dab479d13b86",
+      "a946d0a016135226db2884c034ae1c369fd690070d7426b651847c521b38bab4"
+    ]
+  },
+  "seeded-surgery-implant-09": {
+    "classifier": [
+      "fa0d18d7e2c6a5aae555707f0fc76a71f3f7218b6610d49d11aa4d71651d8308"
+    ],
+    "loop": [
+      "41f8e8004edad7b0e8c02bd78f8e172dd9c465957df9f28d3b1b779ed8553dcd",
+      "c6470b1c630501a9cfff5583fda02d15d1098ae8b118d018b3272f1ab953712e",
+      "9f3550505620a7d11acbddb780d8b5b8ad5fb5f54d5588f160f013d687a6d18a",
+      "190582dbb903f5aa9cb7d3ae8372eedb3ca6d396cb17c50b1fc0791acac182af"
+    ]
+  }
+}
