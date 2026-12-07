@@ -168,8 +168,12 @@ func (p *Pipeline) Draft(ctx context.Context, claimID uuid.UUID) (PacketDraft, e
 	if err != nil {
 		return PacketDraft{}, fmt.Errorf("claim %s's wording %s: %w", claimID, uin, err)
 	}
+	member, err := p.Store.MemberName(ctx, claimID)
+	if err != nil {
+		return PacketDraft{}, err
+	}
 	pd.Input = jobs.NormalizeInput{
-		Claim: jobs.ClaimInput{Admission: adm, Discharge: dis, ClaimedPaise: claim.ClaimedAmountPaise},
+		Claim: jobs.ClaimInput{Admission: adm, Discharge: dis, ClaimedPaise: claim.ClaimedAmountPaise, MemberName: member},
 		Files: files, Parts: pd.Parts, Pages: pages, Bills: bills, Facts: facts, Register: register, Index: idx,
 	}
 	pd.Draft = jobs.Normalize(pd.Input)

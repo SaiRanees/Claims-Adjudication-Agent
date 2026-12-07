@@ -62,6 +62,23 @@ func (s *Store) Hospitals(ctx context.Context) ([]Hospital, error) {
 	return out, nil
 }
 
+// MemberName returns the name of the member the claim is for, which normalisation compares
+// with the discharge summary's patient.
+func (s *Store) MemberName(ctx context.Context, claimID uuid.UUID) (string, error) {
+	var name string
+	err := s.db.QueryRow(ctx, `
+		SELECT m.full_name FROM claims c
+		JOIN members m ON m.id = c.member_id
+		WHERE c.id = $1`, claimID).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("reading claim %s's member: %w", claimID, err)
+	}
+	return name, nil
+}
+
 // WordingUIN returns the UIN of the policy wording the claim's member is covered by, which
 // picks the lists and the rule pack that apply.
 func (s *Store) WordingUIN(ctx context.Context, claimID uuid.UUID) (string, error) {

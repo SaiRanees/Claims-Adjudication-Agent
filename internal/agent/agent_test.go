@@ -87,6 +87,22 @@ func TestFacts(t *testing.T) {
 	}
 }
 
+// TestFactsLeavesOutARepeatedLine: a line marked as a repeat of an earlier
+// bill's isn't an engine fact, whatever the classifier said of it.
+func TestFactsLeavesOutARepeatedLine(t *testing.T) {
+	d := draft()
+	repeat := d.Lines[0]
+	repeat.Label, repeat.DuplicateOf, repeat.Flags = "B2-L001", "B1-L001", []string{extraction.FlagDuplicateLine}
+	d.Lines = append(d.Lines, repeat)
+	f, err := Facts(d, classification(), lists(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Lines) != 2 || f.Lines[0].ID != "B1-L001" || f.Lines[1].ID != "B1-L002" {
+		t.Errorf("lines %+v: the repeat must be left out", f.Lines)
+	}
+}
+
 func TestFactsCondition(t *testing.T) {
 	for _, tc := range []struct {
 		name                  string

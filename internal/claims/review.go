@@ -71,7 +71,8 @@ var (
 	ErrNotApproved = errors.New("the decision isn't an approval")
 )
 
-// LineError is a change naming a line the claim's draft doesn't have. Change is its index.
+// LineError is a change naming a line the claim's draft doesn't have, or one it leaves out of
+// the engine's facts as a repeat of another (ADR 0022). Change is its index.
 type LineError struct{ Change int }
 
 func (e *LineError) Error() string {
@@ -359,7 +360,8 @@ func (s *Store) Decide(ctx context.Context, d DecisionInput) (ReviewTask, error)
 // modelValue reads what the pipeline gave the line's input before any person changed it, in
 // the change's format: a misread value as the extraction read it, and a judgment as version
 // 1's line recorded it (the classifier's answer with the code-side rules), or nil when there
-// is none. found is false when the claim has no such line.
+// is none. found is false when the claim has no such line, and for a repeat of another line,
+// which the engine doesn't run and so has no input to change.
 func modelValue(ctx context.Context, tx pgx.Tx, claimID, lineID uuid.UUID, field string) (*string, bool, error) {
 	var amount, quantity, unit, date, category, list, treatment, eye *string
 	err := tx.QueryRow(ctx, `
@@ -368,7 +370,7 @@ func modelValue(ctx context.Context, tx pgx.Tx, claimID, lineID uuid.UUID, field
 		FROM line_items l
 		LEFT JOIN adjudications a ON a.claim_id = l.claim_id AND a.version = 1
 		LEFT JOIN adjudication_lines al ON al.adjudication_id = a.id AND al.line_item_id = l.id
-		WHERE l.id = $1 AND l.claim_id = $2`, lineID, claimID).Scan(&amount, &quantity, &unit, &date, &category, &list, &treatment, &eye)
+		WHERE l.id = $1 AND l.claim_id = $2 AND NOT l.candidates ? 'duplicate_of'`, lineID, claimID).Scan(&amount, &quantity, &unit, &date, &category, &list, &treatment, &eye)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
 	}

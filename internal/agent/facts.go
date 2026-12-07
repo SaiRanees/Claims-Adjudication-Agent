@@ -103,6 +103,10 @@ func Facts(d extraction.Draft, c extraction.Classification, lists *rulepacks.Lis
 		}
 	}
 	for _, l := range d.Lines {
+		// A repeat of an earlier bill's line is never paid again (ADR 0022).
+		if l.DuplicateOf != "" {
+			continue
+		}
 		if l.Quantity == nil || l.UnitPrice == nil || l.Amount == nil {
 			add(review.ReasonExtractionCheckFailed)
 			continue

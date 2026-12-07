@@ -36,6 +36,9 @@ type Packet struct {
 	ID    string
 	Group string // GroupGolden or GroupSeeded
 	Truth datagen.Truth
+	// Member is the insured person's name, which the claim's own record holds:
+	// the spec's, whatever a page prints.
+	Member string
 	// Pages in claim order: the packet's files in order, pages ascending.
 	Pages []jobs.PageInput
 }
@@ -131,7 +134,7 @@ func PrepareSpec(ctx context.Context, pdfium *documents.PDFium, s datagen.Spec, 
 	if err != nil {
 		return Packet{}, fmt.Errorf("%s: %w", s.ID, err)
 	}
-	pk := Packet{ID: s.ID, Group: group, Truth: p.Truth}
+	pk := Packet{ID: s.ID, Group: group, Truth: p.Truth, Member: s.Insured.Name}
 	for _, f := range p.Files {
 		sum := sha256.Sum256(f.Data)
 		fileSHA := hex.EncodeToString(sum[:])

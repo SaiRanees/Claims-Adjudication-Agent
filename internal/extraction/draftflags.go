@@ -21,7 +21,7 @@ func DraftFlags() []string {
 		FlagStayInferred, FlagNoStay, FlagStayUnreadable, FlagNoDates, FlagDatesDisagree, FlagFactsDateMissing,
 		FlagNoDischargeSummary, FlagMultipleSummaries, FlagNoRegistration, FlagNotInRegister, FlagPartNotExtracted,
 		FlagNoTextLayer, FlagUndatedInMultiSegmentStay, FlagLineValueMissing, FlagFractionalQuantity,
-		FlagAmountOverflow, FlagTreatmentEyeUnknown,
+		FlagAmountOverflow, FlagTreatmentEyeUnknown, FlagDuplicateLine, FlagPossibleDuplicate, FlagPatientMismatch,
 		FlagTotalsMismatch,
 		FlagUnknownStayLabel, FlagAccidentUnrecognised, FlagStayNotTiled, FlagUngrounded,
 	}

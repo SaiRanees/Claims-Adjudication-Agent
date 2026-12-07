@@ -72,7 +72,7 @@ func (c *countingModel) calls() []string {
 // evalPacket prepares a rendered packet as the eval's PreparePackets does.
 func evalPacket(t *testing.T, spec datagen.Spec, p datagen.Packet, pdfium *documents.PDFium) evalext.Packet {
 	t.Helper()
-	pk := evalext.Packet{ID: spec.ID, Group: evalext.GroupSeeded, Truth: p.Truth}
+	pk := evalext.Packet{ID: spec.ID, Group: evalext.GroupSeeded, Truth: p.Truth, Member: spec.Insured.Name}
 	for _, f := range p.Files {
 		sum := sha256.Sum256(f.Data)
 		pages, err := documents.Prepare(context.Background(), pdfium, f.Data)
