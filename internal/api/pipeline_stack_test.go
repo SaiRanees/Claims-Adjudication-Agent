@@ -265,7 +265,9 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	waitForReview(t, s.temporal, claimID, 3*time.Minute)
 	ctx := context.Background()
 
-	// The claim is in review, with one audit event for each status it passed through.
+	// The claim is in review, with one audit event for each status it passed through. The packet
+	// claims over ₹1 lakh and prints no KYC form, so it was asked for one and, with the stack's
+	// short wait, went on without it (ADR 0025).
 	var status string
 	if err := s.pool.QueryRow(ctx, `SELECT status FROM claims WHERE id = $1`, claimID).Scan(&status); err != nil {
 		t.Fatal(err)
@@ -275,8 +277,8 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 	}
 	if got := queryStrings(t, s, `
 		SELECT (details->>'from') || '>' || (details->>'to') FROM audit_events
-		WHERE claim_id = $1 AND action = 'claim.status_changed' ORDER BY seq`, claimID); fmt.Sprint(got) != "[submitted>validating validating>extracting extracting>adjudicating adjudicating>in_review]" {
-		t.Errorf("status events %v, want [submitted>validating validating>extracting extracting>adjudicating adjudicating>in_review]", got)
+		WHERE claim_id = $1 AND action = 'claim.status_changed' ORDER BY seq`, claimID); fmt.Sprint(got) != "[submitted>validating validating>awaiting_documents awaiting_documents>validating validating>extracting extracting>adjudicating adjudicating>in_review]" {
+		t.Errorf("status events %v, want [submitted>validating validating>awaiting_documents awaiting_documents>validating validating>extracting extracting>adjudicating adjudicating>in_review]", got)
 	}
 
 	// Every page was stored, with the eval's fingerprint, text layer and repeat.
@@ -673,7 +675,7 @@ func TestThePipelineReadsAPacketAsTheEvalDoes(t *testing.T) {
 			t.Errorf("timeline event %d (%s) has version %v; only the last carries the claim's %d", i, e.Status, e.Version, claimBody.Version)
 		}
 	}
-	if want := "[draft submitted validating extracting adjudicating in_review]"; fmt.Sprint(timeline) != want {
+	if want := "[draft submitted validating awaiting_documents validating extracting adjudicating in_review]"; fmt.Sprint(timeline) != want {
 		t.Errorf("the timeline is %v, want %s", timeline, want)
 	}
 
