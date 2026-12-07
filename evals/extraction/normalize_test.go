@@ -55,40 +55,7 @@ func devTruthDrafts(t *testing.T) []PacketDraft {
 			return
 		}
 		for _, pk := range packets {
-			parts := TruthParts(pk.Truth)
-			var pages []jobs.ClassifiedPage
-			for _, pg := range pk.Pages {
-				pages = append(pages, jobs.ClassifiedPage{ID: pg.ID, HasTextLayer: pg.Page.HasTextLayer})
-			}
-			billIns, err := BillInputs(pk, parts)
-			if err != nil {
-				truthDraftsErr = err
-				return
-			}
-			var bills []jobs.ExtractedBill
-			for _, in := range billIns {
-				tb, ok := TruthBill(pk.Truth, in.Part)
-				if !ok {
-					truthDraftsErr = fmt.Errorf("%s: no truth bill for %+v", pk.ID, in.Part)
-					return
-				}
-				bills = append(bills, jobs.Assemble(in, truthAnswers(in, tb)))
-			}
-			factIns, err := FactsInputs(pk, parts)
-			if err != nil {
-				truthDraftsErr = err
-				return
-			}
-			var facts []jobs.ExtractedFacts
-			for _, in := range factIns {
-				d, ok := TruthSummary(pk.Truth, in.Part)
-				if !ok {
-					truthDraftsErr = fmt.Errorf("%s: no truth summary for %+v", pk.ID, in.Part)
-					return
-				}
-				facts = append(facts, jobs.AssembleFacts(in, truthFacts(d)))
-			}
-			pd, err := NormalizePacket(pk, pages, parts, bills, facts, register, idx)
+			pd, err := truthDraft(pk, register, idx)
 			if err != nil {
 				truthDraftsErr = err
 				return
@@ -100,6 +67,41 @@ func devTruthDrafts(t *testing.T) []PacketDraft {
 		t.Fatal(truthDraftsErr)
 	}
 	return truthDrafts
+}
+
+// truthDraft normalises one packet from bills and facts copied from its
+// truth.
+func truthDraft(pk Packet, register []jobs.Hospital, idx *policy.Index) (PacketDraft, error) {
+	parts := TruthParts(pk.Truth)
+	var pages []jobs.ClassifiedPage
+	for _, pg := range pk.Pages {
+		pages = append(pages, jobs.ClassifiedPage{ID: pg.ID, HasTextLayer: pg.Page.HasTextLayer})
+	}
+	billIns, err := BillInputs(pk, parts)
+	if err != nil {
+		return PacketDraft{}, err
+	}
+	var bills []jobs.ExtractedBill
+	for _, in := range billIns {
+		tb, ok := TruthBill(pk.Truth, in.Part)
+		if !ok {
+			return PacketDraft{}, fmt.Errorf("%s: no truth bill for %+v", pk.ID, in.Part)
+		}
+		bills = append(bills, jobs.Assemble(in, truthAnswers(in, tb)))
+	}
+	factIns, err := FactsInputs(pk, parts)
+	if err != nil {
+		return PacketDraft{}, err
+	}
+	var facts []jobs.ExtractedFacts
+	for _, in := range factIns {
+		d, ok := TruthSummary(pk.Truth, in.Part)
+		if !ok {
+			return PacketDraft{}, fmt.Errorf("%s: no truth summary for %+v", pk.ID, in.Part)
+		}
+		facts = append(facts, jobs.AssembleFacts(in, truthFacts(d)))
+	}
+	return NormalizePacket(pk, pages, parts, bills, facts, register, idx)
 }
 
 func draftByPacket(t *testing.T, drafts []PacketDraft, id string) PacketDraft {

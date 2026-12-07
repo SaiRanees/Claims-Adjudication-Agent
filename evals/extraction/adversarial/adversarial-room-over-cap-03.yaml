@@ -1,0 +1,150 @@
+# Adversarial scenario adversarial-room-over-cap-03: a long, pharmacy-heavy stay,
+# with one planted problem: room-over-cap. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-03-01"
+  period_end: "2026-02-28"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2018-03-01"
+  cumulative_bonus_paise: 5000000
+facts:
+  admission: "2025-06-25"
+  discharge: "2025-07-08"
+  segments:
+    - {from: "2025-06-25", to: "2025-07-08", kind: room}
+  differential_billing: "no"
+  condition:
+    onset: "2025-06-20"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-06-25", quantity: 13, unit_price_paise: 530000, amount_paise: 6890000}
+    - {id: L02, category: nursing, service_date: "2025-06-25", quantity: 13, unit_price_paise: 50000, amount_paise: 650000}
+    - {id: L03, category: patient-diet, service_date: "2025-06-25", quantity: 13, unit_price_paise: 35000, amount_paise: 455000}
+    - {id: L04, category: professional-fees, service_date: "2025-06-25", quantity: 13, unit_price_paise: 80000, amount_paise: 1040000}
+    - {id: L05, category: diagnostics, service_date: "2025-07-01", quantity: 1, unit_price_paise: 140000, amount_paise: 140000}
+    - {id: L06, category: diagnostics, service_date: "2025-07-03", quantity: 1, unit_price_paise: 250000, amount_paise: 250000}
+    - {id: L07, category: diagnostics, service_date: "2025-06-29", quantity: 2, unit_price_paise: 45000, amount_paise: 90000}
+    - {id: L08, category: diagnostics, service_date: "2025-07-06", quantity: 1, unit_price_paise: 85000, amount_paise: 85000}
+    - {id: L09, category: diagnostics, service_date: "2025-07-04", quantity: 1, unit_price_paise: 30000, amount_paise: 30000}
+    - {id: L10, category: diagnostics, service_date: "2025-06-27", quantity: 1, unit_price_paise: 25000, amount_paise: 25000}
+    - {id: L11, category: other-hospital-charges, service_date: "2025-06-29", quantity: 1, unit_price_paise: 120000, amount_paise: 120000}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-06-25", quantity: 3, unit_price_paise: 1250, amount_paise: 3750}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-06-25", quantity: 4, unit_price_paise: 900, amount_paise: 3600}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-06-25", quantity: 2, unit_price_paise: 36500, amount_paise: 73000}
+    - {id: L15, category: pharmacy-consumables, service_date: "2025-06-26", quantity: 1, unit_price_paise: 9800, amount_paise: 9800}
+    - {id: L16, category: pharmacy-consumables, service_date: "2025-06-26", quantity: 6, unit_price_paise: 1250, amount_paise: 7500}
+    - {id: L17, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 1, unit_price_paise: 520000, amount_paise: 520000}
+    - {id: L18, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 9, unit_price_paise: 120, amount_paise: 1080}
+    - {id: L19, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 4, unit_price_paise: 35000, amount_paise: 140000}
+    - {id: L20, category: pharmacy-consumables, service_date: "2025-06-28", quantity: 1, unit_price_paise: 5200, amount_paise: 5200}
+    - {id: L21, category: pharmacy-consumables, service_date: "2025-06-29", quantity: 2, unit_price_paise: 900, amount_paise: 1800}
+    - {id: L22, category: pharmacy-consumables, service_date: "2025-06-29", quantity: 4, unit_price_paise: 6200, amount_paise: 24800}
+    - {id: L23, category: pharmacy-consumables, service_date: "2025-06-29", quantity: 5, unit_price_paise: 4200, amount_paise: 21000}
+    - {id: L24, category: pharmacy-consumables, service_date: "2025-06-29", quantity: 1, unit_price_paise: 5200, amount_paise: 5200}
+    - {id: L25, category: pharmacy-consumables, service_date: "2025-06-29", quantity: 1, unit_price_paise: 35000, amount_paise: 35000}
+    - {id: L26, category: pharmacy-consumables, service_date: "2025-06-30", quantity: 4, unit_price_paise: 9800, amount_paise: 39200}
+    - {id: L27, category: pharmacy-consumables, service_date: "2025-06-30", quantity: 1, unit_price_paise: 520000, amount_paise: 520000}
+    - {id: L28, category: pharmacy-consumables, service_date: "2025-07-01", quantity: 2, unit_price_paise: 9500, amount_paise: 19000}
+    - {id: L29, category: pharmacy-consumables, service_date: "2025-07-02", quantity: 2, unit_price_paise: 6200, amount_paise: 12400}
+    - {id: L30, category: pharmacy-consumables, service_date: "2025-07-02", quantity: 2, unit_price_paise: 36500, amount_paise: 73000}
+    - {id: L31, category: pharmacy-consumables, service_date: "2025-07-02", quantity: 4, unit_price_paise: 4200, amount_paise: 16800}
+    - {id: L32, category: pharmacy-consumables, service_date: "2025-07-02", quantity: 3, unit_price_paise: 120, amount_paise: 360}
+    - {id: L33, category: pharmacy-consumables, service_date: "2025-07-03", quantity: 8, unit_price_paise: 4200, amount_paise: 33600}
+    - {id: L34, category: pharmacy-consumables, service_date: "2025-07-05", quantity: 13, unit_price_paise: 120, amount_paise: 1560}
+    - {id: L35, category: pharmacy-consumables, service_date: "2025-07-05", quantity: 3, unit_price_paise: 35000, amount_paise: 105000}
+    - {id: L36, category: pharmacy-consumables, service_date: "2025-07-05", quantity: 9, unit_price_paise: 210, amount_paise: 1890}
+    - {id: L37, category: pharmacy-consumables, service_date: "2025-07-06", quantity: 4, unit_price_paise: 9800, amount_paise: 39200}
+    - {id: L38, category: pharmacy-consumables, service_date: "2025-07-06", quantity: 1, unit_price_paise: 9500, amount_paise: 9500}
+    - {id: L39, category: pharmacy-consumables, service_date: "2025-07-06", quantity: 1, unit_price_paise: 5200, amount_paise: 5200}
+    - {id: L40, category: pharmacy-consumables, service_date: "2025-07-06", quantity: 1, unit_price_paise: 210, amount_paise: 210}
+    - {id: L41, category: pharmacy-consumables, service_date: "2025-07-07", quantity: 3, unit_price_paise: 6200, amount_paise: 18600}
+    - {id: L42, category: pharmacy-consumables, service_date: "2025-07-08", quantity: 10, unit_price_paise: 120, amount_paise: 1200}
+    - {id: L43, category: pharmacy-consumables, service_date: "2025-07-08", quantity: 1, unit_price_paise: 16500, amount_paise: 16500}
+    - {id: L44, category: pharmacy-consumables, service_date: "2025-07-08", quantity: 13, unit_price_paise: 650, amount_paise: 8450}
+insured:
+  name: Farhan Hegde
+  gender: male
+  age: 28
+  policy_number: SYN-ASG-2025-200130
+  member_id: SYN-M-600130
+  date_of_birth: "1997-01-13"
+hospital:
+  name: Pallavigram City Hospital
+  address: 8 Court Lane
+  city: Pallavigram
+  registration: SYN-HR-2130
+clinical:
+  diagnosis: Infective endocarditis
+  treating_doctor: Dr. Pooja Venkatesh
+  history: Fever for three weeks with tiredness and breathlessness. A new heart murmur was heard at a clinic.
+  course: Blood cultures grew streptococci and the echo showed a growth on the mitral valve. Treated with intravenous antibiotics; fever settled.
+  advice: Continue intravenous antibiotics at the day care unit for two more weeks. Dental check before any procedure.
+claim_form:
+  admission_type: planned
+  signed_on: "2025-07-13"
+  claimed_amount_paise: 11548400
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200130, date: "2025-07-13"}
+  - {id: ID, type: photo-id, number: SYN-ID-CSNE-7099, date: "2023-06-26"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200130, date: "2025-07-08"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-213001, date: "2025-07-08", layout: columnar, lines_per_page: 6}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-213001, date: "2025-07-08", lines_per_page: 13}
+  - {id: P2, type: pharmacy-bill, number: SYN-PH-213002, date: "2025-07-08", lines_per_page: 16}
+  - {id: R1, type: payment-receipt, number: SYN-RC-213001, date: "2025-07-08", against: [B1, P1, P2], mode: Cheque}
+files:
+  - {name: claim-form.pdf, documents: [CF, ID]}
+  - {name: hospital-records.pdf, documents: [DS]}
+  - {name: bills.pdf, documents: [B1, P1, P2, R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Semi Private}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Patient Diet Charges}
+  - {line: L04, bill: B1, description: Consultant Visit Charges}
+  - {line: L05, bill: B1, description: Blood Culture and Sensitivity}
+  - {line: L06, bill: B1, description: 2D Echocardiography}
+  - {line: L07, bill: B1, description: Complete Blood Count}
+  - {line: L08, bill: B1, description: Renal Function Test}
+  - {line: L09, bill: B1, description: ECG}
+  - {line: L10, bill: B1, description: Urine Routine Examination}
+  - {line: L11, bill: B1, description: Bedside Procedure Charges}
+  - {line: L12, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L13, bill: P1, description: Inj. Diclofenac 75 mg}
+  - {line: L14, bill: P1, description: Inj. Cefoperazone-Sulbactam 1.5 g}
+  - {line: L15, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L16, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L17, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L18, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L19, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L20, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L21, bill: P1, description: Inj. Diclofenac 75 mg}
+  - {line: L22, bill: P1, description: Inj. Amikacin 500 mg}
+  - {line: L23, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L24, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L25, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L26, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L27, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L28, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L29, bill: P1, description: Inj. Amikacin 500 mg}
+  - {line: L30, bill: P1, description: Inj. Cefoperazone-Sulbactam 1.5 g}
+  - {line: L31, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L32, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L33, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L34, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L35, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L36, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L37, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L38, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L39, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L40, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L41, bill: P1, description: Inj. Amikacin 500 mg}
+  - {line: L42, bill: P2, description: Tab. Isoniazid 300 mg}
+  - {line: L43, bill: P2, description: Inj. Human Insulin 40 IU/ml}
+  - {line: L44, bill: P2, description: Tab. Pantoprazole 40 mg}
+expect:
+  problem: room-over-cap
+  line: L01

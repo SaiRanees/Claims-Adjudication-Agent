@@ -4,6 +4,7 @@
 - Amended 2026-12-02, after session 3, at Sai's request: `outside_policy_period` joins the closed set. A claim admitted outside every policy year of its member is routed to a person with it, beside `not_computable`, and no adjudication, where it used to fail its step. "Failed" stays for infrastructure errors only.
 - Amended 2026-12-03, week 6, session 2, by Sai's acceptance of week 6's "Decide first" item 4: a condition reading that no page supports routes. When the packet prints no discharge summary, a valid classification's condition routes with `condition_judgment` whatever it answered (rule 6 under "The condition").
 - Amended 2026-12-04, week 6, session 6, by Sai's acceptance of week 6's "Decide first" item 10 (ADR 0024): `balance_changed` joins the closed set. When finalize reruns the engine against the policy year's current balance and the payable or the ledger effects differ from the approved version's, because another claim spent the cover in between, the new version is routed with `balance_changed` beside its other reasons and a person approves it. A different amount is never paid without a person.
+- Amended 2026-12-07, week 7, session 3, by Sai's acceptance of week 7's "Decide first" item 11: `duplicate_line`, `possible_duplicate` and `patient_mismatch` join the closed set, from two checks normalisation makes ("Cross-bill duplicates and the patient's name", below).
 - Date: 2026-12-02
 
 ## Context
@@ -64,14 +65,14 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | Source | Reasons |
 | --- | --- |
 | The engine | Every `rules.FlagCodes()` value, verbatim: `room_days_mismatch`, `bucket_segment_mismatch`, `undated_line`, `outside_stay`, `package_rate`, `bill_discount`, `differential_billing_unknown`, `no_room_charge`, `icu_ratio_scaling`, `cover_exceeded`, `tranche_excluded`, `onset_before_cover`, `proposed_denial` |
-| The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment` |
+| The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment`, `duplicate_line`, `possible_duplicate`, `patient_mismatch` (amended 7 December) |
 | The classifier | `lookup_disagreement`, `low_confidence`, `line_flagged` (the model's own review flag), `condition_judgment`, `instruction_text` (the code's scan or a model-reported snippet), `classification_invalid` |
 | The packet | `incomplete_packet` (the checklist's missing items), `claimed_amount_mismatch` (the amount claimed isn't the bills' net total) |
 | The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6), `outside_policy_period` (no policy year of the member covers the admission; amended 2 December), `balance_changed` (finalize found the policy year's balance moved since the approved version, so the engine's payable changed; amended 4 December, ADR 0024) |
 
 ### Every draft flag has an entry
 
-`internal/review/routing.go` holds the table from draft flag to reason. `extraction.DraftFlags()` lists every flag a draft can carry, `check_*` names included, built from every check name. A test fails when a flag has no entry, so a new flag can't be ignored.
+`internal/review/route.go` holds the table from draft flag to reason. `extraction.DraftFlags()` lists every flag a draft can carry, `check_*` names included, built from every check name. A test fails when a flag has no entry, so a new flag can't be ignored.
 
 | Draft flag | Reason | The engine can run? |
 | --- | --- | --- |
@@ -88,6 +89,28 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | `treatment_eye_unknown` | `treatment_eye_unknown` | Yes |
 | `no_discharge_summary` | `incomplete_packet` | Yes |
 | `accident_unrecognised` | `condition_judgment` | Yes |
+| `duplicate_line` | `duplicate_line` | Yes, without the repeated line |
+| `possible_duplicate` | `possible_duplicate` | Yes |
+| `patient_mismatch` | `patient_mismatch` | Yes |
+
+### Cross-bill duplicates and the patient's name (amended 7 December)
+
+Both checks are code, in `Normalize` (`internal/extraction/duplicates.go`). Neither asks a model.
+
+**Duplicates** are only ever between lines of **different bills** of one claim, and only between **dated** lines: an undated line matches nothing.
+
+- **An exact match** is the same service date, description (case and runs of white space folded), quantity and amount. A quantity or amount that wasn't read matches nothing. The later bill's line, in claim order, stays in the draft with `duplicate_of` naming the earlier line, carries `duplicate_line`, and is **left out of the engine's facts**. An earlier line is repeated at most once by each later bill.
+- **A near match** is the same service date with the same description or the same amount, without being exact: another amount, another description, or only another quantity. Both lines carry `possible_duplicate` and run as they are, so a near match moves no money.
+
+**The patient's name** is the discharge summary's copied patient against the member's name, with case, spaces, dots and leading honorifics folded. A different name flags the draft `patient_mismatch`. A summary that names nobody, and a packet with no summary, say nothing either way. Bills' patient names aren't copied, because adding them to the line-items schema would re-record every bill.
+
+What follows from leaving a line out:
+
+- The amount claimed is still compared with every line, so a claim that asks for the repeat too isn't also a `claimed_amount_mismatch`.
+- A reviewer can't change a left-out line: a decision that names it is refused (`422 unknown_line`), since the engine has no such input. A repeat that was in truth a second purchase is paid by overriding the earlier line's quantity and amount.
+- The adjudication stores only the lines the engine ran, so the review desk shows the reason and not the left-out line. The stored draft holds it.
+
+Neither check finds anything on the dev half's 57 drafts, truth-copied or replayed, so no draft, request hash, report figure or golden moved with them.
 
 **A claim the engine can't run is routed, not failed.** It gets `not_computable` and the reasons that say why, and no adjudication. That covers the rows above marked "No", segments that don't tile, a classification invalid after its re-ask, and any input the engine itself refuses.
 

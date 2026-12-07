@@ -29,12 +29,14 @@ import (
 var ErrStoredDraftDiffers = errors.New("the stored draft's lines don't rebuild to their hash")
 
 // lineCandidates is what a line_items row keeps in candidates: the code-side rules' candidates,
-// and how much of the description was cut, the one other field the row has no column for.
+// and the fields the row has no column for, which are how much of the description was cut and
+// the earlier line this one repeats.
 type lineCandidates struct {
 	Category       *jobs.CategoryCandidate  `json:"category"`
 	Items          []jobs.ItemCandidate     `json:"items"`
 	Treatment      *jobs.TreatmentCandidate `json:"treatment"`
 	DescriptionCut int                      `json:"description_cut,omitempty"`
+	DuplicateOf    string                   `json:"duplicate_of,omitempty"`
 }
 
 const dateLayout = "2006-01-02"
@@ -116,7 +118,7 @@ func encodeDraft(d jobs.Draft) (claims.DraftRow, error) {
 			r.ServiceDate = &t
 		}
 		if r.Candidates, err = json.Marshal(lineCandidates{Category: l.Category, Items: l.Items, Treatment: l.Treatment,
-			DescriptionCut: l.Description.Cut}); err != nil {
+			DescriptionCut: l.Description.Cut, DuplicateOf: l.DuplicateOf}); err != nil {
 			return claims.DraftRow{}, fmt.Errorf("encoding line %s's candidates: %w", l.Label, err)
 		}
 		row.Lines[i] = r
@@ -151,6 +153,7 @@ func decodeDraft(row claims.DraftRow) (jobs.Draft, error) {
 			Description: jobs.Description{Text: r.Description, Cut: c.DescriptionCut},
 			Quantity:    r.Quantity, UnitPrice: r.UnitPricePaise, Amount: r.AmountPaise,
 			Category: c.Category, Items: c.Items, Treatment: c.Treatment, Flags: r.Flags,
+			DuplicateOf: c.DuplicateOf,
 		}
 		if r.ServiceDate != nil {
 			s := r.ServiceDate.Format(dateLayout)

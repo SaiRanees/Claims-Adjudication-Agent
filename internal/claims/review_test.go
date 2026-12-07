@@ -172,6 +172,42 @@ func TestLeaseTask(t *testing.T) {
 	}
 }
 
+// TestDecideRefusesARepeatedLine: the engine doesn't run a line marked as a repeat of another
+// (ADR 0022), so a change to it is refused before it can stop the claim's recompute.
+func TestDecideRefusesARepeatedLine(t *testing.T) {
+	pool := connect(t)
+	ctx := context.Background()
+	s, id, doc := ledgerClaim(t, pool)
+	row := draftRow(doc, "lines")
+	repeat := row.Lines[0]
+	repeat.Label, repeat.Candidates, repeat.Flags = "B2-L001", json.RawMessage(`{"duplicate_of":"B1-L001"}`), []string{"duplicate_line"}
+	row.Lines = append(row.Lines, repeat)
+	if _, _, err := s.SaveDraft(ctx, id, row); err != nil {
+		t.Fatal(err)
+	}
+	task, _, err := s.SaveAdjudication(ctx, id, claims.Routed{Reasons: []string{"duplicate_line"}, AwaitsDecision: true,
+		Adjudication: result(classify(t, s, id), 1000)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := s.Get(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reviewer := newPrincipal()
+	if _, err := s.LeaseTask(ctx, task.ID, reviewer); err != nil {
+		t.Fatal(err)
+	}
+	d := approve(c.Version, task.ID, reviewer)
+	line := lineID(t, pool, id, "B2-L001")
+	d.Outcome, d.Reasons = "override", []string{"misread_amount"}
+	d.Changes = []claims.ChangeInput{{LineItemID: &line, Field: "amountPaise", Value: "1"}}
+	var lineErr *claims.LineError
+	if _, err := s.Decide(ctx, d); !errors.As(err, &lineErr) || lineErr.Change != 0 {
+		t.Errorf("err %v, want a LineError for change 0", err)
+	}
+}
+
 func TestDecideRefuses(t *testing.T) {
 	pool := connect(t)
 	ctx := context.Background()

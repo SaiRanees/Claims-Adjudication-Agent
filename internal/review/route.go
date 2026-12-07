@@ -37,6 +37,11 @@ const (
 	ReasonDatesDisagree         = "dates_disagree"
 	ReasonHospitalUnverified    = "hospital_unverified"
 	ReasonTreatmentEyeUnknown   = "treatment_eye_unknown"
+	// Cross-bill duplicates and the patient's name (ADR 0022, amended 7
+	// December).
+	ReasonDuplicateLine     = "duplicate_line"
+	ReasonPossibleDuplicate = "possible_duplicate"
+	ReasonPatientMismatch   = "patient_mismatch"
 
 	// From the line classifier.
 	ReasonLookupDisagreement    = "lookup_disagreement"
@@ -69,6 +74,7 @@ func Reasons() []string {
 		ReasonExtractionCheckFailed, ReasonTotalsMismatch, ReasonPartNotExtracted, ReasonPageWithoutTextLayer,
 		ReasonNoStay, ReasonStayUnclear, ReasonStayInferred, ReasonUngrounded, ReasonDatesDisagree,
 		ReasonHospitalUnverified, ReasonTreatmentEyeUnknown,
+		ReasonDuplicateLine, ReasonPossibleDuplicate, ReasonPatientMismatch,
 		ReasonLookupDisagreement, ReasonLowConfidence, ReasonLineFlagged, ReasonConditionJudgment,
 		ReasonInstructionText, ReasonClassificationInvalid,
 		ReasonIncompletePacket, ReasonClaimedAmountMismatch,
@@ -105,6 +111,9 @@ var draftReasons = func() map[string]string {
 		extraction.FlagNoRegistration:            ReasonHospitalUnverified,
 		extraction.FlagNotInRegister:             ReasonHospitalUnverified,
 		extraction.FlagTreatmentEyeUnknown:       ReasonTreatmentEyeUnknown,
+		extraction.FlagDuplicateLine:             ReasonDuplicateLine,
+		extraction.FlagPossibleDuplicate:         ReasonPossibleDuplicate,
+		extraction.FlagPatientMismatch:           ReasonPatientMismatch,
 		extraction.FlagNoDischargeSummary:        ReasonIncompletePacket,
 		extraction.FlagAccidentUnrecognised:      ReasonConditionJudgment,
 	}

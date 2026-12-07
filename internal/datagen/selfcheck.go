@@ -76,6 +76,9 @@ func SelfCheck(ctx context.Context, rd PageReader, p Packet) error {
 			find(b.File, t.Page, b.Document+" discount", t.Discount.Printed)
 		}
 		find(b.File, t.Page, b.Document+" net", t.Net.Printed)
+		if note := p.Planted.Notes[b.Document]; note != "" {
+			find(b.File, t.Page, b.Document+" planted note", note)
+		}
 	}
 	for _, r := range p.Truth.Receipts {
 		find(r.File, r.Page, r.Document+" number", r.Number)
@@ -234,11 +237,24 @@ func CheckTruth(p Packet) error {
 		return errors.Join(append(errs, err)...)
 	}
 	printed := map[string]int{}
+	// The declared second printings, by the bill and the truth line's ID.
+	repeats := map[[2]string]string{}
+	for _, rp := range p.Planted.Repeats {
+		repeats[[2]string{rp.Bill, rp.Line + RepeatSuffix}] = rp.Line
+	}
+	repeated := map[[2]string]TruthLine{}
 	var discounts int64
 	for _, b := range tr.Bills {
 		var gross int64
 		for _, l := range b.Lines {
-			printed[l.Line]++
+			if key := [2]string{b.Document, l.Line}; repeats[key] != "" {
+				if _, twice := repeated[key]; twice {
+					errs = append(errs, fmt.Errorf("bill %s: the repeat of %s is printed twice", b.Document, repeats[key]))
+				}
+				repeated[key] = l
+			} else {
+				printed[l.Line]++
+			}
 			gross += l.Amount.Paise
 			if rows := l.DescriptionRows; rows != nil && (len(rows) != 2 || rows[0] == "" || rows[1] == "" || rows[0]+" "+rows[1] != l.Description) {
 				errs = append(errs, fmt.Errorf("bill %s line %s: description rows %q don't join to %q", b.Document, l.Line, rows, l.Description))
@@ -252,6 +268,7 @@ func CheckTruth(p Packet) error {
 			discount = b.Totals.Discount.Paise
 		}
 		discounts += discount
+		gross += p.Planted.TotalOffsets[b.Document]
 		if b.Totals.Gross.Paise != gross || b.Totals.Net.Paise != gross-discount || b.Totals.Page != b.LastPage {
 			errs = append(errs, fmt.Errorf("bill %s: totals %+v don't add up to its lines' %d", b.Document, b.Totals, gross))
 		}
@@ -262,25 +279,29 @@ func CheckTruth(p Packet) error {
 	byID := map[string]TruthLine{}
 	for _, b := range tr.Bills {
 		for _, l := range b.Lines {
-			byID[l.Line] = l
+			if repeats[[2]string{b.Document, l.Line}] == "" {
+				byID[l.Line] = l
+			}
 		}
 	}
+	factsByID := map[string]rules.Line{}
 	for _, f := range facts.Lines {
+		factsByID[f.ID] = f
 		l, n := byID[f.ID], printed[f.ID]
 		if n != 1 {
 			errs = append(errs, fmt.Errorf("facts line %s is printed %d times", f.ID, n))
 			continue
 		}
-		date := ""
-		if l.ServiceDate != nil {
-			date = l.ServiceDate.Date
-		}
-		wantDate := ""
-		if !f.ServiceDate.IsZero() {
-			wantDate = f.ServiceDate.String()
-		}
-		if l.Quantity.Value != f.Quantity || l.UnitPrice.Paise != int64(f.UnitPrice) || l.Amount.Paise != int64(f.Amount) || date != wantDate {
+		if !printsFacts(l, f) {
 			errs = append(errs, fmt.Errorf("line %s is printed as %+v, but its facts are %+v", f.ID, l, f))
+		}
+	}
+	for key, line := range repeats {
+		switch l, ok := repeated[key]; {
+		case !ok:
+			errs = append(errs, fmt.Errorf("bill %s: the repeat of %s isn't printed", key[0], line))
+		case !printsFacts(l, factsByID[line]):
+			errs = append(errs, fmt.Errorf("bill %s: the repeat of %s is printed as %+v", key[0], line, l))
 		}
 	}
 	if len(byID) != len(facts.Lines) {
@@ -288,6 +309,20 @@ func CheckTruth(p Packet) error {
 	}
 	errs = append(errs, checkOther(tr, facts)...)
 	return errors.Join(errs...)
+}
+
+// printsFacts reports whether a printed line holds its facts line's date,
+// quantity, unit price and amount.
+func printsFacts(l TruthLine, f rules.Line) bool {
+	date := ""
+	if l.ServiceDate != nil {
+		date = l.ServiceDate.Date
+	}
+	want := ""
+	if !f.ServiceDate.IsZero() {
+		want = f.ServiceDate.String()
+	}
+	return l.Quantity.Value == f.Quantity && l.UnitPrice.Paise == int64(f.UnitPrice) && l.Amount.Paise == int64(f.Amount) && date == want
 }
 
 // checkOther checks the other documents' truth: each lies within its file,

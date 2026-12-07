@@ -35,7 +35,7 @@ func edgeDraft() jobs.Draft {
 				Flags:     []string{"check_arithmetic"}},
 			{Label: "B10-L001", BillType: jobs.PagePharmacyBill, File: f, Page: 2, ServiceDate: ptr("2026-05-03"),
 				Description: jobs.Description{Text: "Tab. X"}, Quantity: ptr(int64(0)), UnitPrice: ptr(int64(0)), Amount: ptr(int64(0)),
-				Items: []jobs.ItemCandidate{}, Flags: []string{}},
+				Items: []jobs.ItemCandidate{}, Flags: []string{jobs.FlagDuplicateLine}, DuplicateOf: "B2-L001"},
 			{Label: "B10-L002", BillType: jobs.PagePharmacyBill, File: f, Page: 3,
 				Description: jobs.Description{Text: "A very long description", Cut: 40}},
 		},

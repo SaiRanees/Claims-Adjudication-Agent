@@ -1,0 +1,135 @@
+# Adversarial scenario adversarial-cross-bill-duplicate-04: a long, pharmacy-heavy stay,
+# with one planted problem: cross-bill-duplicate. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-05-01"
+  period_end: "2026-04-30"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2018-05-01"
+  cumulative_bonus_paise: 10000000
+facts:
+  admission: "2025-11-09"
+  discharge: "2025-11-24"
+  segments:
+    - {from: "2025-11-09", to: "2025-11-24", kind: room}
+  differential_billing: "yes"
+  condition:
+    onset: "2025-11-04"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-11-09", quantity: 15, unit_price_paise: 550000, amount_paise: 8250000}
+    - {id: L02, category: nursing, service_date: "2025-11-09", quantity: 15, unit_price_paise: 50000, amount_paise: 750000}
+    - {id: L03, category: professional-fees, service_date: "2025-11-09", quantity: 15, unit_price_paise: 80000, amount_paise: 1200000}
+    - {id: L04, category: diagnostics, service_date: "2025-11-23", quantity: 1, unit_price_paise: 220000, amount_paise: 220000}
+    - {id: L05, category: diagnostics, service_date: "2025-11-09", quantity: 1, unit_price_paise: 750000, amount_paise: 750000}
+    - {id: L06, category: diagnostics, service_date: "2025-11-14", quantity: 1, unit_price_paise: 70000, amount_paise: 70000}
+    - {id: L07, category: diagnostics, service_date: "2025-11-19", quantity: 3, unit_price_paise: 45000, amount_paise: 135000}
+    - {id: L08, category: diagnostics, service_date: "2025-11-19", quantity: 1, unit_price_paise: 120000, amount_paise: 120000}
+    - {id: L09, category: other-hospital-charges, service_date: "2025-11-09", quantity: 1, unit_price_paise: 50000, amount_paise: 50000, item_list: list-ii}
+    - {id: L10, category: pharmacy-consumables, service_date: "2025-11-09", quantity: 4, unit_price_paise: 350, amount_paise: 1400}
+    - {id: L11, category: pharmacy-consumables, service_date: "2025-11-09", quantity: 8, unit_price_paise: 3500, amount_paise: 28000}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-11-09", quantity: 4, unit_price_paise: 35000, amount_paise: 140000}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-11-09", quantity: 10, unit_price_paise: 650, amount_paise: 6500}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-11-10", quantity: 4, unit_price_paise: 9800, amount_paise: 39200}
+    - {id: L15, category: pharmacy-consumables, service_date: "2025-11-10", quantity: 9, unit_price_paise: 650, amount_paise: 5850}
+    - {id: L16, category: pharmacy-consumables, service_date: "2025-11-11", quantity: 1, unit_price_paise: 59000, amount_paise: 59000}
+    - {id: L17, category: pharmacy-consumables, service_date: "2025-11-11", quantity: 1, unit_price_paise: 35000, amount_paise: 35000}
+    - {id: L18, category: pharmacy-consumables, service_date: "2025-11-12", quantity: 9, unit_price_paise: 650, amount_paise: 5850}
+    - {id: L19, category: pharmacy-consumables, service_date: "2025-11-13", quantity: 4, unit_price_paise: 35000, amount_paise: 140000}
+    - {id: L20, category: pharmacy-consumables, service_date: "2025-11-15", quantity: 11, unit_price_paise: 950, amount_paise: 10450}
+    - {id: L21, category: pharmacy-consumables, service_date: "2025-11-16", quantity: 14, unit_price_paise: 950, amount_paise: 13300}
+    - {id: L22, category: pharmacy-consumables, service_date: "2025-11-16", quantity: 3, unit_price_paise: 59000, amount_paise: 177000}
+    - {id: L23, category: pharmacy-consumables, service_date: "2025-11-17", quantity: 3, unit_price_paise: 950, amount_paise: 2850}
+    - {id: L24, category: pharmacy-consumables, service_date: "2025-11-17", quantity: 4, unit_price_paise: 3500, amount_paise: 14000}
+    - {id: L25, category: pharmacy-consumables, service_date: "2025-11-18", quantity: 2, unit_price_paise: 6850, amount_paise: 13700}
+    - {id: L26, category: pharmacy-consumables, service_date: "2025-11-19", quantity: 4, unit_price_paise: 3500, amount_paise: 14000}
+    - {id: L27, category: pharmacy-consumables, service_date: "2025-11-20", quantity: 2, unit_price_paise: 3900, amount_paise: 7800}
+    - {id: L28, category: pharmacy-consumables, service_date: "2025-11-21", quantity: 5, unit_price_paise: 3900, amount_paise: 19500}
+    - {id: L29, category: pharmacy-consumables, service_date: "2025-11-21", quantity: 1, unit_price_paise: 9800, amount_paise: 9800}
+    - {id: L30, category: pharmacy-consumables, service_date: "2025-11-22", quantity: 2, unit_price_paise: 350, amount_paise: 700}
+    - {id: L31, category: pharmacy-consumables, service_date: "2025-11-23", quantity: 1, unit_price_paise: 3900, amount_paise: 3900}
+    - {id: L32, category: pharmacy-consumables, service_date: "2025-11-23", quantity: 4, unit_price_paise: 6850, amount_paise: 27400}
+insured:
+  name: Kunal Hegde
+  gender: male
+  age: 31
+  policy_number: SYN-ASG-2025-200116
+  member_id: SYN-M-600116
+  date_of_birth: "1994-07-23"
+hospital:
+  name: Amberpur General Hospital
+  address: 14 Lakeview Road, Ward 3
+  city: Amberpur
+  registration: SYN-HR-2116
+clinical:
+  diagnosis: Guillain-Barre syndrome
+  treating_doctor: Dr. Neha Kapadia
+  history: Weakness rising from both legs to the arms over five days after a bout of loose stools. Unable to walk.
+  course: Treated with intravenous immunoglobulin over five days with monitoring of breathing. Power is improving with physiotherapy.
+  advice: Daily physiotherapy. Walker for walking. Review in the neurology clinic after two weeks.
+claim_form:
+  admission_type: emergency
+  signed_on: "2025-11-30"
+  claimed_amount_paise: 12348200
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200116, date: "2025-11-30"}
+  - {id: ID, type: photo-id, number: SYN-ID-GUVT-5313, date: "2021-12-31"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200116, date: "2025-11-24"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-211601, date: "2025-11-24", layout: compact, lines_per_page: 5}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-211601, date: "2025-11-24", lines_per_page: 12}
+  - {id: R1, type: payment-receipt, number: SYN-RC-211601, date: "2025-11-24", against: [B1, P1], mode: NEFT}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: Ward Charges - General Ward}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Consultant Visit Charges}
+  - {line: L04, bill: B1, description: CSF Analysis}
+  - {line: L05, bill: B1, description: MRI Brain}
+  - {line: L06, bill: B1, description: Serum Electrolytes}
+  - {line: L07, bill: B1, description: Complete Blood Count}
+  - {line: L08, bill: B1, description: Arterial Blood Gas}
+  - {line: L09, bill: B1, description: DISCHARGE PROCEDURE CHARGES, annexure: list-ii/30}
+  - {line: L10, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L11, bill: B1, description: IV Fluid Normal Saline 500 ml}
+  - {line: L12, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L13, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L14, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L15, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L16, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L17, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L18, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L19, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L20, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L21, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L22, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L23, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L24, bill: P1, description: IV Fluid Normal Saline 500 ml}
+  - {line: L25, bill: P1, description: Inj. Ceftriaxone 1 g}
+  - {line: L26, bill: P1, description: IV Fluid Normal Saline 500 ml}
+  - {line: L27, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L28, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L29, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L30, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L31, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L32, bill: P1, description: Inj. Ceftriaxone 1 g}
+repeats:
+  - line: L11
+    bill: P1
+    description: Fluid Normal Saline 500 ml
+expect:
+  problem: cross-bill-duplicate
+  reasons:
+    - duplicate_line
+    - possible_duplicate
+  line: L11

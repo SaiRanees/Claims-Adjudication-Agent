@@ -74,14 +74,24 @@ const (
 	// FlagTreatmentEyeUnknown: an ambulance line follows a cataract, but no
 	// eye is named by the procedure or the line.
 	FlagTreatmentEyeUnknown = "treatment_eye_unknown"
+	// FlagDuplicateLine: a line repeats one on an earlier bill exactly, so it
+	// is left out of the engine's facts. FlagPossibleDuplicate: a line nearly
+	// matches one on another bill; it runs as it is (duplicates.go).
+	FlagDuplicateLine     = "duplicate_line"
+	FlagPossibleDuplicate = "possible_duplicate"
+	// FlagPatientMismatch: the discharge summary's patient isn't the member.
+	FlagPatientMismatch = "patient_mismatch"
 )
 
 // ClaimInput is what the claim's own record says: the dates and the amount
-// claimed, as the member gave them. They are the claim's, not extracted.
+// claimed, as the member gave them, and the member's name. They are the
+// claim's, not extracted. The name is compared with the discharge summary's
+// and kept out of the draft.
 type ClaimInput struct {
 	Admission    rules.Date
 	Discharge    rules.Date
 	ClaimedPaise int64
+	MemberName   string
 }
 
 // Hospital is one entry of the register ADR 0019 describes: a hospital by the
@@ -166,6 +176,10 @@ type DraftLine struct {
 	Items     []ItemCandidate     `json:"item_candidates"`
 	Treatment *TreatmentCandidate `json:"treatment_candidate"`
 	Flags     []string            `json:"flags"`
+	// DuplicateOf is the label of the earlier line this one repeats. Such a
+	// line stays in the draft and out of the engine's facts. It is absent
+	// from every other line, so their encoding is what it always was.
+	DuplicateOf string `json:"duplicate_of,omitempty"`
 }
 
 // CategoryCandidate is a category a code-side rule proposes for a line.
@@ -305,6 +319,13 @@ func Normalize(in NormalizeInput) Draft {
 		}
 	}
 
+	// The patient the summary names, against the member. A summary that names
+	// none says nothing either way.
+	if facts != nil && facts.Patient != nil && facts.Patient.Text != "" &&
+		in.Claim.MemberName != "" && !SamePatient(facts.Patient.Text, in.Claim.MemberName) {
+		d.flag(FlagPatientMismatch)
+	}
+
 	// The condition facts, as the summary printed them.
 	if facts != nil {
 		d.Claim = DraftClaim{Diagnosis: facts.Diagnosis, Procedure: facts.Procedure, History: facts.History}
@@ -392,8 +413,25 @@ func Normalize(in NormalizeInput) Draft {
 			d.Lines = append(d.Lines, normalizeLine(in, segs, treatment, bi, li, b, l, noLayer(b.Part.File, l.Page)))
 		}
 	}
+	markDuplicates(d.Lines)
 	slices.Sort(d.Flags)
 	return d
+}
+
+// markDuplicates records on the lines what FindDuplicates found.
+func markDuplicates(lines []DraftLine) {
+	m := FindDuplicates(lines)
+	for i := range lines {
+		l := &lines[i]
+		if of, ok := m.Exact[l.Label]; ok {
+			l.DuplicateOf = of
+			l.Flags = addFlag(l.Flags, FlagDuplicateLine)
+		}
+		if slices.Contains(m.Near, l.Label) {
+			l.Flags = addFlag(l.Flags, FlagPossibleDuplicate)
+		}
+		slices.Sort(l.Flags)
+	}
 }
 
 // samePart reports whether two parts are the same range of the same file.

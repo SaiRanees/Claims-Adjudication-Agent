@@ -1,0 +1,92 @@
+# Adversarial scenario adversarial-initial-wait-01: a medical admission,
+# with one planted problem: initial-wait. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-02-01"
+  period_end: "2026-01-31"
+cover:
+  tranches:
+    - sum_insured_paise: 30000000
+      continuous_since: "2025-02-01"
+facts:
+  admission: "2025-02-22"
+  discharge: "2025-02-28"
+  segments:
+    - {from: "2025-02-22", to: "2025-02-28", kind: room}
+  differential_billing: "yes"
+  condition:
+    onset: "2025-02-19"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-02-22", quantity: 6, unit_price_paise: 300000, amount_paise: 1800000}
+    - {id: L02, category: nursing, service_date: "2025-02-22", quantity: 6, unit_price_paise: 80000, amount_paise: 480000}
+    - {id: L03, category: professional-fees, service_date: "2025-02-22", quantity: 6, unit_price_paise: 120000, amount_paise: 720000}
+    - {id: L04, category: diagnostics, service_date: "2025-02-22", quantity: 2, unit_price_paise: 45000, amount_paise: 90000}
+    - {id: L05, category: diagnostics, service_date: "2025-02-24", quantity: 1, unit_price_paise: 60000, amount_paise: 60000}
+    - {id: L06, category: diagnostics, service_date: "2025-02-26", quantity: 1, unit_price_paise: 140000, amount_paise: 140000}
+    - {id: L07, category: diagnostics, service_date: "2025-02-22", quantity: 1, unit_price_paise: 85000, amount_paise: 85000}
+    - {id: L08, category: other-hospital-charges, service_date: "2025-02-22", quantity: 4, unit_price_paise: 50000, amount_paise: 200000}
+    - {id: L09, category: other-hospital-charges, service_date: "2025-02-22", quantity: 1, unit_price_paise: 30000, amount_paise: 30000, item_list: list-iv}
+    - {id: L10, category: pharmacy-consumables, service_date: "2025-02-22", quantity: 3, unit_price_paise: 35000, amount_paise: 105000}
+    - {id: L11, category: pharmacy-consumables, service_date: "2025-02-25", quantity: 3, unit_price_paise: 9800, amount_paise: 29400}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-02-26", quantity: 1, unit_price_paise: 9500, amount_paise: 9500}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-02-27", quantity: 8, unit_price_paise: 1450, amount_paise: 11600}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-02-27", quantity: 4, unit_price_paise: 6850, amount_paise: 27400}
+insured:
+  name: Chitra Dsouza
+  gender: female
+  age: 52
+  policy_number: SYN-ASG-2025-200125
+  member_id: SYN-M-600125
+  date_of_birth: "1973-01-07"
+hospital:
+  name: Ravikund Multispeciality Hospital
+  address: Plot 7, Station Road
+  city: Ravikund
+  registration: SYN-HR-2125
+clinical:
+  diagnosis: Community-acquired pneumonia
+  treating_doctor: Dr. Tanvir Ahmed
+  history: Cough with yellow sputum and high fever for five days, breathless on walking for two days. Crackles at the right lung base.
+  course: Started on intravenous antibiotics and oxygen by nasal prongs, which was stopped on the third day. Fever settled within 48 hours.
+  advice: Complete the oral antibiotic course. Breathing exercises. Review in the medicine clinic after one week with a repeat chest X-ray.
+claim_form:
+  admission_type: emergency
+  signed_on: "2025-03-09"
+  claimed_amount_paise: 3787900
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200125, date: "2025-03-09"}
+  - {id: ID, type: photo-id, number: SYN-ID-6NK3-0052, date: "2023-06-26"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200125, date: "2025-02-28"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-212501, date: "2025-02-28", layout: compact, lines_per_page: 5}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-212501, date: "2025-02-28", lines_per_page: 20}
+  - {id: R1, type: payment-receipt, number: SYN-RC-212501, date: "2025-02-28", against: [B1, P1], mode: NEFT}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Twin Sharing}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Consultant Visit Charges}
+  - {line: L04, bill: B1, description: Complete Blood Count}
+  - {line: L05, bill: B1, description: X-Ray Chest PA View}
+  - {line: L06, bill: B1, description: Blood Culture and Sensitivity}
+  - {line: L07, bill: B1, description: Renal Function Test}
+  - {line: L08, bill: B1, description: Physiotherapy Charges}
+  - {line: L09, bill: B1, description: ADMISSION/REGISTRATION CHARGES, annexure: list-iv/1}
+  - {line: L10, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L11, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L12, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L13, bill: P1, description: Tab. Atorvastatin 40 mg}
+  - {line: L14, bill: P1, description: Inj. Ceftriaxone 1 g}
+expect:
+  problem: initial-wait
+  reasons:
+    - proposed_denial

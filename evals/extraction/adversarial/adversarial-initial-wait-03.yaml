@@ -1,0 +1,147 @@
+# Adversarial scenario adversarial-initial-wait-03: a long, pharmacy-heavy stay,
+# with one planted problem: initial-wait. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-12-01"
+  period_end: "2026-11-30"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2025-12-01"
+facts:
+  admission: "2025-12-16"
+  discharge: "2025-12-30"
+  segments:
+    - {from: "2025-12-16", to: "2025-12-30", kind: room}
+  differential_billing: "no"
+  bill_discount_paise: 436200
+  condition:
+    onset: "2025-12-12"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-12-16", quantity: 14, unit_price_paise: 300000, amount_paise: 4200000}
+    - {id: L02, category: nursing, service_date: "2025-12-16", quantity: 14, unit_price_paise: 50000, amount_paise: 700000}
+    - {id: L03, category: patient-diet, service_date: "2025-12-16", quantity: 14, unit_price_paise: 30000, amount_paise: 420000}
+    - {id: L04, category: professional-fees, service_date: "2025-12-16", quantity: 14, unit_price_paise: 120000, amount_paise: 1680000}
+    - {id: L05, category: diagnostics, service_date: "2025-12-17", quantity: 1, unit_price_paise: 220000, amount_paise: 220000}
+    - {id: L06, category: diagnostics, service_date: "2025-12-17", quantity: 1, unit_price_paise: 750000, amount_paise: 750000}
+    - {id: L07, category: diagnostics, service_date: "2025-12-27", quantity: 3, unit_price_paise: 45000, amount_paise: 135000}
+    - {id: L08, category: diagnostics, service_date: "2025-12-19", quantity: 1, unit_price_paise: 90000, amount_paise: 90000}
+    - {id: L09, category: diagnostics, service_date: "2025-12-22", quantity: 1, unit_price_paise: 70000, amount_paise: 70000}
+    - {id: L10, category: diagnostics, service_date: "2025-12-27", quantity: 1, unit_price_paise: 60000, amount_paise: 60000}
+    - {id: L11, category: other-hospital-charges, service_date: "2025-12-29", quantity: 1, unit_price_paise: 150000, amount_paise: 150000}
+    - {id: L12, category: other-hospital-charges, service_date: "2025-12-16", quantity: 5, unit_price_paise: 50000, amount_paise: 250000}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-12-16", quantity: 3, unit_price_paise: 6850, amount_paise: 20550}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-12-17", quantity: 3, unit_price_paise: 36500, amount_paise: 109500}
+    - {id: L15, category: pharmacy-consumables, service_date: "2025-12-17", quantity: 3, unit_price_paise: 38500, amount_paise: 115500}
+    - {id: L16, category: pharmacy-consumables, service_date: "2025-12-18", quantity: 2, unit_price_paise: 950, amount_paise: 1900}
+    - {id: L17, category: pharmacy-consumables, service_date: "2025-12-18", quantity: 6, unit_price_paise: 900, amount_paise: 5400}
+    - {id: L18, category: pharmacy-consumables, service_date: "2025-12-18", quantity: 4, unit_price_paise: 24500, amount_paise: 98000}
+    - {id: L19, category: pharmacy-consumables, service_date: "2025-12-18", quantity: 3, unit_price_paise: 5200, amount_paise: 15600}
+    - {id: L20, category: pharmacy-consumables, service_date: "2025-12-19", quantity: 15, unit_price_paise: 210, amount_paise: 3150}
+    - {id: L21, category: pharmacy-consumables, service_date: "2025-12-20", quantity: 1, unit_price_paise: 120, amount_paise: 120}
+    - {id: L22, category: pharmacy-consumables, service_date: "2025-12-20", quantity: 3, unit_price_paise: 950, amount_paise: 2850}
+    - {id: L23, category: pharmacy-consumables, service_date: "2025-12-20", quantity: 6, unit_price_paise: 900, amount_paise: 5400}
+    - {id: L24, category: pharmacy-consumables, service_date: "2025-12-20", quantity: 1, unit_price_paise: 5200, amount_paise: 5200}
+    - {id: L25, category: pharmacy-consumables, service_date: "2025-12-21", quantity: 3, unit_price_paise: 120, amount_paise: 360}
+    - {id: L26, category: pharmacy-consumables, service_date: "2025-12-21", quantity: 3, unit_price_paise: 38500, amount_paise: 115500}
+    - {id: L27, category: pharmacy-consumables, service_date: "2025-12-22", quantity: 3, unit_price_paise: 900, amount_paise: 2700}
+    - {id: L28, category: pharmacy-consumables, service_date: "2025-12-22", quantity: 2, unit_price_paise: 1250, amount_paise: 2500}
+    - {id: L29, category: pharmacy-consumables, service_date: "2025-12-22", quantity: 4, unit_price_paise: 5200, amount_paise: 20800}
+    - {id: L30, category: pharmacy-consumables, service_date: "2025-12-23", quantity: 3, unit_price_paise: 36500, amount_paise: 109500}
+    - {id: L31, category: pharmacy-consumables, service_date: "2025-12-23", quantity: 2, unit_price_paise: 6850, amount_paise: 13700}
+    - {id: L32, category: pharmacy-consumables, service_date: "2025-12-25", quantity: 4, unit_price_paise: 1250, amount_paise: 5000}
+    - {id: L33, category: pharmacy-consumables, service_date: "2025-12-25", quantity: 15, unit_price_paise: 210, amount_paise: 3150}
+    - {id: L34, category: pharmacy-consumables, service_date: "2025-12-27", quantity: 4, unit_price_paise: 24500, amount_paise: 98000}
+    - {id: L35, category: pharmacy-consumables, service_date: "2025-12-27", quantity: 1, unit_price_paise: 6850, amount_paise: 6850}
+    - {id: L36, category: pharmacy-consumables, service_date: "2025-12-28", quantity: 1, unit_price_paise: 4200, amount_paise: 4200}
+    - {id: L37, category: pharmacy-consumables, service_date: "2025-12-28", quantity: 3, unit_price_paise: 1250, amount_paise: 3750}
+    - {id: L38, category: pharmacy-consumables, service_date: "2025-12-29", quantity: 5, unit_price_paise: 4200, amount_paise: 21000}
+    - {id: L39, category: pharmacy-consumables, service_date: "2025-12-29", quantity: 16, unit_price_paise: 210, amount_paise: 3360}
+    - {id: L40, category: pharmacy-consumables, service_date: "2025-12-30", quantity: 15, unit_price_paise: 650, amount_paise: 9750}
+    - {id: L41, category: pharmacy-consumables, service_date: "2025-12-30", quantity: 1, unit_price_paise: 6850, amount_paise: 6850}
+    - {id: L42, category: pharmacy-consumables, service_date: "2025-12-30", quantity: 13, unit_price_paise: 1100, amount_paise: 14300}
+insured:
+  name: Deepika Gill
+  gender: female
+  age: 29
+  policy_number: SYN-ASG-2025-200127
+  member_id: SYN-M-600127
+  date_of_birth: "1996-02-25"
+hospital:
+  name: Kesarvan Heart and General Hospital
+  address: 3 Fort Road
+  city: Kesarvan
+  registration: SYN-HR-2127
+clinical:
+  diagnosis: Tuberculous meningitis
+  treating_doctor: Dr. Kavin Raman
+  history: Headache and fever for three weeks, with vomiting and confusion for four days. Neck stiffness on examination.
+  course: CSF showed changes of tuberculosis. Started on anti-tubercular treatment and steroids. Consciousness improved steadily over two weeks.
+  advice: Anti-tubercular medicines daily without a break for twelve months. Liver tests every month. Review in the medicine clinic after two weeks.
+claim_form:
+  admission_type: planned
+  signed_on: "2026-01-02"
+  claimed_amount_paise: 9113240
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200127, date: "2026-01-02"}
+  - {id: ID, type: photo-id, number: SYN-ID-HLA7-0745, date: "2019-08-05"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200127, date: "2025-12-30"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-212701, date: "2025-12-30", layout: columnar, lines_per_page: 6, discount_paise: 436200}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-212701, date: "2025-12-30", lines_per_page: 13}
+  - {id: P2, type: pharmacy-bill, number: SYN-PH-212702, date: "2025-12-30", lines_per_page: 11}
+  - {id: R1, type: payment-receipt, number: SYN-RC-212701, date: "2025-12-30", against: [B1, P1, P2], mode: Cheque}
+files:
+  - {name: claim-form.pdf, documents: [CF, ID]}
+  - {name: hospital-records.pdf, documents: [DS]}
+  - {name: bills.pdf, documents: [B1, P1, P2, R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Deluxe Single}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Patient Diet Charges}
+  - {line: L04, bill: B1, description: Consultant Visit Charges}
+  - {line: L05, bill: B1, description: CSF Analysis}
+  - {line: L06, bill: B1, description: MRI Brain}
+  - {line: L07, bill: B1, description: Complete Blood Count}
+  - {line: L08, bill: B1, description: Liver Function Test}
+  - {line: L09, bill: B1, description: Serum Electrolytes}
+  - {line: L10, bill: B1, description: X-Ray Chest PA View}
+  - {line: L11, bill: B1, description: Bedside Procedure Charges}
+  - {line: L12, bill: B1, description: Physiotherapy Charges}
+  - {line: L13, bill: P1, description: Inj. Ceftriaxone 1 g}
+  - {line: L14, bill: P1, description: Inj. Cefoperazone-Sulbactam 1.5 g}
+  - {line: L15, bill: P1, description: Inj. Enoxaparin 40 mg}
+  - {line: L16, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L17, bill: P1, description: Inj. Diclofenac 75 mg}
+  - {line: L18, bill: P1, description: Inj. Levetiracetam 500 mg}
+  - {line: L19, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L20, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L21, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L22, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L23, bill: P1, description: Inj. Diclofenac 75 mg}
+  - {line: L24, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L25, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L26, bill: P1, description: Inj. Enoxaparin 40 mg}
+  - {line: L27, bill: P1, description: Inj. Diclofenac 75 mg}
+  - {line: L28, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L29, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L30, bill: P1, description: Inj. Cefoperazone-Sulbactam 1.5 g}
+  - {line: L31, bill: P1, description: Inj. Ceftriaxone 1 g}
+  - {line: L32, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L33, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L34, bill: P1, description: Inj. Levetiracetam 500 mg}
+  - {line: L35, bill: P1, description: Inj. Ceftriaxone 1 g}
+  - {line: L36, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L37, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L38, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L39, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L40, bill: P2, description: Tab. Rifampicin 450 mg}
+  - {line: L41, bill: P2, description: Inj. Ceftriaxone 1 g}
+  - {line: L42, bill: P2, description: Tab. Cefixime 200 mg}
+expect:
+  problem: initial-wait
+  reasons:
+    - proposed_denial
