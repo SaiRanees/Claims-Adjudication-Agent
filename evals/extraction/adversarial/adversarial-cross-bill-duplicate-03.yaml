@@ -1,0 +1,116 @@
+# Adversarial scenario adversarial-cross-bill-duplicate-03: an ICU stay with a step-down to the ward,
+# with one planted problem: cross-bill-duplicate. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-12-01"
+  period_end: "2026-11-30"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2021-12-01"
+facts:
+  admission: "2026-03-20"
+  discharge: "2026-03-23"
+  segments:
+    - {from: "2026-03-20", to: "2026-03-21", kind: icu}
+    - {from: "2026-03-22", to: "2026-03-23", kind: room}
+  differential_billing: "yes"
+  condition:
+    pre_existing: true
+    onset: "2026-03-18"
+  lines:
+    - {id: L01, category: icu-charges, service_date: "2026-03-20", quantity: 2, unit_price_paise: 1200000, amount_paise: 2400000}
+    - {id: L02, category: icu-charges, service_date: "2026-03-20", quantity: 2, unit_price_paise: 200000, amount_paise: 400000}
+    - {id: L03, category: icu-charges, service_date: "2026-03-20", quantity: 2, unit_price_paise: 150000, amount_paise: 300000}
+    - {id: L04, category: room-rent, service_date: "2026-03-22", quantity: 1, unit_price_paise: 400000, amount_paise: 400000}
+    - {id: L05, category: nursing, service_date: "2026-03-22", quantity: 1, unit_price_paise: 80000, amount_paise: 80000}
+    - {id: L06, category: professional-fees, service_date: "2026-03-20", quantity: 3, unit_price_paise: 120000, amount_paise: 360000}
+    - {id: L07, category: diagnostics, service_date: "2026-03-20", quantity: 1, unit_price_paise: 120000, amount_paise: 120000}
+    - {id: L08, category: diagnostics, service_date: "2026-03-20", quantity: 1, unit_price_paise: 70000, amount_paise: 70000}
+    - {id: L09, category: diagnostics, service_date: "2026-03-21", quantity: 1, unit_price_paise: 85000, amount_paise: 85000}
+    - {id: L10, category: diagnostics, service_date: "2026-03-21", quantity: 1, unit_price_paise: 65000, amount_paise: 65000}
+    - {id: L11, category: diagnostics, service_date: "2026-03-21", quantity: 1, unit_price_paise: 25000, amount_paise: 25000}
+    - {id: L12, category: other-hospital-charges, service_date: "2026-03-23", quantity: 1, unit_price_paise: 150000, amount_paise: 150000}
+    - {id: L13, category: other-hospital-charges, service_date: "2026-03-22", quantity: 1, unit_price_paise: 50000, amount_paise: 50000, item_list: list-ii}
+    - {id: L14, category: pharmacy-consumables, service_date: "2026-03-20", quantity: 2, unit_price_paise: 9500, amount_paise: 19000}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-03-20", quantity: 6, unit_price_paise: 120, amount_paise: 720}
+    - {id: L16, category: pharmacy-consumables, service_date: "2026-03-20", quantity: 3, unit_price_paise: 145000, amount_paise: 435000}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-03-20", quantity: 1, unit_price_paise: 16500, amount_paise: 16500}
+    - {id: L18, category: pharmacy-consumables, service_date: "2026-03-21", quantity: 20, unit_price_paise: 210, amount_paise: 4200}
+    - {id: L19, category: pharmacy-consumables, service_date: "2026-03-21", quantity: 7, unit_price_paise: 350, amount_paise: 2450}
+    - {id: L20, category: pharmacy-consumables, service_date: "2026-03-21", quantity: 4, unit_price_paise: 2900, amount_paise: 11600}
+    - {id: L21, category: pharmacy-consumables, service_date: "2026-03-22", quantity: 5, unit_price_paise: 650, amount_paise: 3250}
+    - {id: L22, category: pharmacy-consumables, service_date: "2026-03-22", quantity: 7, unit_price_paise: 950, amount_paise: 6650}
+    - {id: L23, category: pharmacy-consumables, service_date: "2026-03-22", quantity: 1, unit_price_paise: 21500, amount_paise: 21500}
+    - {id: L24, category: pharmacy-consumables, service_date: "2026-03-22", quantity: 4, unit_price_paise: 35000, amount_paise: 140000}
+insured:
+  name: Kiran Hegde
+  gender: female
+  age: 40
+  policy_number: SYN-ASG-2025-200115
+  member_id: SYN-M-600115
+  date_of_birth: "1986-01-26"
+hospital:
+  name: Sitarkund Care Hospital
+  address: 17 Lake Road, Sector 2
+  city: Sitarkund
+  registration: SYN-HR-2115
+clinical:
+  diagnosis: Diabetic ketoacidosis
+  treating_doctor: Dr. Arvind Saxena
+  history: Known diabetic for twelve years. Vomiting, abdominal pain and fast breathing for a day after missing insulin.
+  course: Treated in the ICU with an insulin infusion, fluids and potassium. Acidosis cleared in 24 hours. Moved to the ward on subcutaneous insulin.
+  advice: Never stop insulin, even when unwell. Home sugar monitoring four times a day. Review in the diabetes clinic after one week.
+claim_form:
+  admission_type: emergency
+  signed_on: "2026-03-30"
+  claimed_amount_paise: 5166590
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200115, date: "2026-03-30"}
+  - {id: ID, type: photo-id, number: SYN-ID-BNAW-1201, date: "2021-04-18"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200115, date: "2026-03-23"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-211501, date: "2026-03-23", layout: columnar, lines_per_page: 5}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-211501, date: "2026-03-23", lines_per_page: 15}
+  - {id: R1, type: payment-receipt, number: SYN-RC-211501, date: "2026-03-23", against: [B1, P1], mode: UPI}
+files:
+  - {name: claim-form.pdf, documents: [CF, ID]}
+  - {name: hospital-records.pdf, documents: [DS]}
+  - {name: bills.pdf, documents: [B1, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: ICU Bed Charges}
+  - {line: L02, bill: B1, description: Intensivist Charges}
+  - {line: L03, bill: B1, description: Equipment Charges}
+  - {line: L04, bill: B1, description: Room Rent - Twin Sharing}
+  - {line: L05, bill: B1, description: Nursing Charges}
+  - {line: L06, bill: B1, description: Consultant Visit Charges}
+  - {line: L07, bill: B1, description: Arterial Blood Gas}
+  - {line: L08, bill: B1, description: Serum Electrolytes}
+  - {line: L09, bill: B1, description: Renal Function Test}
+  - {line: L10, bill: B1, description: HbA1c}
+  - {line: L11, bill: B1, description: Urine Routine Examination}
+  - {line: L12, bill: B1, description: Bedside Procedure Charges}
+  - {line: L13, bill: B1, description: DISCHARGE PROCEDURE CHARGES, annexure: list-ii/30}
+  - {line: L14, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L15, bill: B1, description: Tab. Isoniazid 300 mg}
+  - {line: L16, bill: P1, description: Inj. Meropenem 1 g}
+  - {line: L17, bill: P1, description: Inj. Human Insulin 40 IU/ml}
+  - {line: L18, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L19, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L20, bill: P1, description: Inj. Metronidazole 500 mg}
+  - {line: L21, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L22, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L23, bill: P1, description: Syp. Lactulose 200 ml}
+  - {line: L24, bill: P1, description: Inj. Artesunate 60 mg}
+repeats:
+  - line: L15
+    bill: P1
+expect:
+  problem: cross-bill-duplicate
+  reasons:
+    - duplicate_line
+    - possible_duplicate
+  line: L15

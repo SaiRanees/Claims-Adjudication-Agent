@@ -1,0 +1,88 @@
+# Adversarial scenario adversarial-patient-name-03: cataract surgery as day care,
+# with one planted problem: patient-name. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-04-01"
+  period_end: "2026-03-31"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2020-04-01"
+  cumulative_bonus_paise: 5000000
+facts:
+  admission: "2025-05-23"
+  discharge: "2025-05-23"
+  segments:
+    - {from: "2025-05-23", to: "2025-05-23", kind: room}
+  differential_billing: "yes"
+  condition:
+    listed_group: listed-24-months
+    onset: "2024-10-20"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-05-23", quantity: 1, unit_price_paise: 150000, amount_paise: 150000, treatment: {kind: cataract, eye: left}}
+    - {id: L02, category: diagnostics, service_date: "2025-05-23", quantity: 1, unit_price_paise: 150000, amount_paise: 150000, treatment: {kind: cataract, eye: left}}
+    - {id: L03, category: professional-fees, service_date: "2025-05-23", quantity: 1, unit_price_paise: 1800000, amount_paise: 1800000, treatment: {kind: cataract, eye: left}}
+    - {id: L04, category: operation-theatre, service_date: "2025-05-23", quantity: 1, unit_price_paise: 500000, amount_paise: 500000, treatment: {kind: cataract, eye: left}}
+    - {id: L05, category: implants-devices, service_date: "2025-05-23", quantity: 1, unit_price_paise: 1600000, amount_paise: 1600000, treatment: {kind: cataract, eye: left}}
+    - {id: L06, category: other-hospital-charges, service_date: "2025-05-23", quantity: 1, unit_price_paise: 25000, amount_paise: 25000, item_list: list-iii}
+    - {id: L07, category: pharmacy-consumables, service_date: "2025-05-23", quantity: 2, unit_price_paise: 14500, amount_paise: 29000, treatment: {kind: cataract, eye: left}}
+    - {id: L08, category: pharmacy-consumables, service_date: "2025-05-23", quantity: 1, unit_price_paise: 21500, amount_paise: 21500, treatment: {kind: cataract, eye: left}}
+    - {id: L09, category: pharmacy-consumables, service_date: "2025-05-23", quantity: 1, unit_price_paise: 16500, amount_paise: 16500, treatment: {kind: cataract, eye: left}}
+insured:
+  name: Bhavana Chatterjee
+  gender: female
+  age: 62
+  policy_number: SYN-ASG-2025-200123
+  member_id: SYN-M-600123
+  date_of_birth: "1963-04-15"
+hospital:
+  name: Nayanpur Eye Care Centre
+  address: 12 Temple Street
+  city: Nayanpur
+  registration: SYN-HR-2123
+clinical:
+  diagnosis: Mature senile cataract, left eye
+  procedure: Phacoemulsification with foldable IOL, left eye
+  treating_doctor: Dr. Vivek Rathore
+  history: Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance.
+  course: Underwent phacoemulsification with a foldable lens implant under topical anaesthesia as a day care procedure. The eye was quiet and vision improved on the first check.
+  advice: Eye drops as charted for four weeks. Wear the protective glasses outdoors. Do not rub the eye or wash the head for a week. Review the next day and after one week.
+  surgery:
+    date: "2025-05-23"
+    surgeon: Dr. Vivek Rathore
+    anaesthetist: Dr. Manoj Pillai
+    anaesthesia: Topical
+    findings: A dense cataract of the left eye. The lens was removed by phacoemulsification through a 2.8 mm incision and a foldable lens placed in the bag.
+claim_form:
+  admission_type: planned
+  signed_on: "2025-05-25"
+  claimed_amount_paise: 4292000
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200123, date: "2025-05-25"}
+  - {id: ID, type: photo-id, number: SYN-ID-K2DK-1609, date: "2022-04-13"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200123, date: "2025-05-23", patient: Hema Mistry}
+  - {id: OT, type: ot-notes, number: SYN-OT-200123, date: "2025-05-23"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-212301, date: "2025-05-23", layout: ledger, lines_per_page: 3}
+  - {id: IV, type: implant-invoice, number: SYN-IV-200123, date: "2025-05-23", vendor: {name: Drishti Lens Distributors, address: '2 Market Road, Drishtipur', registration: SYN-VR-2123}, implants: [{line: L05, serial: SYN-SN-GRG2PU}]}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-212301, date: "2025-05-23", lines_per_page: 14}
+  - {id: R1, type: payment-receipt, number: SYN-RC-212301, date: "2025-05-23", against: [B1, P1], mode: UPI}
+files:
+  - {name: claim-packet.pdf, documents: [CF, ID, DS, OT, B1, IV, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Day Care Bed Charges - Left Eye}
+  - {line: L02, bill: B1, description: Biometry and A-Scan - Left Eye}
+  - {line: L03, bill: B1, description: Cataract Surgery - Surgeon Fees - Left Eye}
+  - {line: L04, bill: B1, description: OT Charges - Cataract - Left Eye}
+  - {line: L05, bill: B1, description: Foldable IOL - Left Eye}
+  - {line: L06, bill: B1, description: EYE PAD, annexure: list-iii/3}
+  - {line: L07, bill: P1, description: Moxifloxacin Eye Drops 5 ml}
+  - {line: L08, bill: P1, description: Nepafenac Eye Drops 5 ml}
+  - {line: L09, bill: P1, description: Carboxymethylcellulose Eye Drops 10 ml}
+expect:
+  problem: patient-name
+  reasons:
+    - patient_mismatch

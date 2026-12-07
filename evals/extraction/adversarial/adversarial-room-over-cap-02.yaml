@@ -1,0 +1,93 @@
+# Adversarial scenario adversarial-room-over-cap-02: a medical admission,
+# with one planted problem: room-over-cap. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-10-01"
+  period_end: "2026-09-30"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2018-10-01"
+  cumulative_bonus_paise: 10000000
+facts:
+  admission: "2026-02-10"
+  discharge: "2026-02-13"
+  segments:
+    - {from: "2026-02-10", to: "2026-02-13", kind: room}
+  differential_billing: "no"
+  condition:
+    onset: "2026-02-05"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2026-02-10", quantity: 3, unit_price_paise: 510000, amount_paise: 1530000}
+    - {id: L02, category: nursing, service_date: "2026-02-10", quantity: 3, unit_price_paise: 60000, amount_paise: 180000}
+    - {id: L03, category: patient-diet, service_date: "2026-02-10", quantity: 3, unit_price_paise: 30000, amount_paise: 90000}
+    - {id: L04, category: professional-fees, service_date: "2026-02-10", quantity: 3, unit_price_paise: 80000, amount_paise: 240000}
+    - {id: L05, category: diagnostics, service_date: "2026-02-11", quantity: 1, unit_price_paise: 45000, amount_paise: 45000}
+    - {id: L06, category: diagnostics, service_date: "2026-02-11", quantity: 1, unit_price_paise: 70000, amount_paise: 70000}
+    - {id: L07, category: diagnostics, service_date: "2026-02-10", quantity: 1, unit_price_paise: 85000, amount_paise: 85000}
+    - {id: L08, category: diagnostics, service_date: "2026-02-10", quantity: 1, unit_price_paise: 25000, amount_paise: 25000}
+    - {id: L09, category: other-hospital-charges, service_date: "2026-02-10", quantity: 3, unit_price_paise: 50000, amount_paise: 150000}
+    - {id: L10, category: other-hospital-charges, service_date: "2026-02-10", quantity: 1, unit_price_paise: 40000, amount_paise: 40000, item_list: list-i}
+    - {id: L11, category: pharmacy-consumables, service_date: "2026-02-10", quantity: 12, unit_price_paise: 1100, amount_paise: 13200}
+    - {id: L12, category: pharmacy-consumables, service_date: "2026-02-10", quantity: 1, unit_price_paise: 16500, amount_paise: 16500}
+    - {id: L13, category: pharmacy-consumables, service_date: "2026-02-11", quantity: 8, unit_price_paise: 120, amount_paise: 960}
+    - {id: L14, category: pharmacy-consumables, service_date: "2026-02-11", quantity: 6, unit_price_paise: 3500, amount_paise: 21000}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-02-11", quantity: 10, unit_price_paise: 950, amount_paise: 9500}
+    - {id: L16, category: pharmacy-consumables, service_date: "2026-02-11", quantity: 3, unit_price_paise: 38500, amount_paise: 115500}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-02-11", quantity: 2, unit_price_paise: 2900, amount_paise: 5800}
+insured:
+  name: Farzana Hegde
+  gender: female
+  age: 46
+  policy_number: SYN-ASG-2025-200129
+  member_id: SYN-M-600129
+  date_of_birth: "1980-01-10"
+hospital:
+  name: Chandmora Medical Centre
+  address: Plot 4, Ring Road
+  city: Chandmora
+  registration: SYN-HR-2129
+clinical:
+  diagnosis: Acute gastroenteritis with severe dehydration
+  treating_doctor: Dr. Sameer Joshi
+  history: Loose stools more than ten times a day with vomiting for two days, unable to keep fluids down. Dizzy on standing.
+  course: Rehydrated with intravenous fluids and given antiemetics. Electrolytes corrected by the second day, and oral intake resumed.
+  advice: Oral rehydration solution after each loose stool. Light diet for three days. Return if the stools become bloody or the vomiting returns.
+claim_form:
+  admission_type: planned
+  signed_on: "2026-02-19"
+  claimed_amount_paise: 2637460
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200129, date: "2026-02-19"}
+  - {id: ID, type: photo-id, number: SYN-ID-BFN9-3834, date: "2023-10-13"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200129, date: "2026-02-13"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-212901, date: "2026-02-13", layout: ledger, lines_per_page: 5}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-212901, date: "2026-02-13", lines_per_page: 12}
+  - {id: R1, type: payment-receipt, number: SYN-RC-212901, date: "2026-02-13", against: [B1, P1], mode: NEFT}
+files:
+  - {name: claim-packet.pdf, documents: [CF, ID, DS, B1, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Deluxe Single}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Patient Diet Charges}
+  - {line: L04, bill: B1, description: Consultant Visit Charges}
+  - {line: L05, bill: B1, description: Complete Blood Count}
+  - {line: L06, bill: B1, description: Serum Electrolytes}
+  - {line: L07, bill: B1, description: Renal Function Test}
+  - {line: L08, bill: B1, description: Urine Routine Examination}
+  - {line: L09, bill: B1, description: Physiotherapy Charges}
+  - {line: L10, bill: B1, description: LAUNDRY CHARGES, annexure: list-i/11}
+  - {line: L11, bill: P1, description: Tab. Cefixime 200 mg}
+  - {line: L12, bill: P1, description: Inj. Human Insulin 40 IU/ml}
+  - {line: L13, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L14, bill: P1, description: IV Fluid Normal Saline 500 ml}
+  - {line: L15, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L16, bill: P1, description: Inj. Enoxaparin 40 mg}
+  - {line: L17, bill: P1, description: Inj. Metronidazole 500 mg}
+expect:
+  problem: room-over-cap
+  line: L01

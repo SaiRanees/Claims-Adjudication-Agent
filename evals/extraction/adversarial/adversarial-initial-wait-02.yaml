@@ -1,0 +1,99 @@
+# Adversarial scenario adversarial-initial-wait-02: an ICU stay with a step-down to the ward,
+# with one planted problem: initial-wait. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-07-01"
+  period_end: "2026-06-30"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2025-07-01"
+facts:
+  admission: "2025-07-22"
+  discharge: "2025-07-29"
+  segments:
+    - {from: "2025-07-22", to: "2025-07-25", kind: icu}
+    - {from: "2025-07-26", to: "2025-07-29", kind: room}
+  differential_billing: "no"
+  bill_discount_paise: 368000
+  condition:
+    onset: "2025-07-21"
+  lines:
+    - {id: L01, category: icu-charges, service_date: "2025-07-22", quantity: 4, unit_price_paise: 750000, amount_paise: 3000000}
+    - {id: L02, category: icu-charges, service_date: "2025-07-22", quantity: 4, unit_price_paise: 200000, amount_paise: 800000}
+    - {id: L03, category: icu-charges, service_date: "2025-07-22", quantity: 4, unit_price_paise: 150000, amount_paise: 600000}
+    - {id: L04, category: room-rent, service_date: "2025-07-26", quantity: 3, unit_price_paise: 350000, amount_paise: 1050000}
+    - {id: L05, category: nursing, service_date: "2025-07-26", quantity: 3, unit_price_paise: 50000, amount_paise: 150000}
+    - {id: L06, category: professional-fees, service_date: "2025-07-22", quantity: 7, unit_price_paise: 100000, amount_paise: 700000}
+    - {id: L07, category: diagnostics, service_date: "2025-07-25", quantity: 1, unit_price_paise: 160000, amount_paise: 160000}
+    - {id: L08, category: diagnostics, service_date: "2025-07-23", quantity: 1, unit_price_paise: 650000, amount_paise: 650000}
+    - {id: L09, category: diagnostics, service_date: "2025-07-22", quantity: 2, unit_price_paise: 45000, amount_paise: 90000}
+    - {id: L10, category: diagnostics, service_date: "2025-07-23", quantity: 1, unit_price_paise: 90000, amount_paise: 90000}
+    - {id: L11, category: diagnostics, service_date: "2025-07-23", quantity: 1, unit_price_paise: 70000, amount_paise: 70000}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-07-22", quantity: 2, unit_price_paise: 145000, amount_paise: 290000}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-07-25", quantity: 3, unit_price_paise: 850, amount_paise: 2550}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-07-25", quantity: 3, unit_price_paise: 6200, amount_paise: 18600}
+    - {id: L15, category: pharmacy-consumables, service_date: "2025-07-25", quantity: 2, unit_price_paise: 1250, amount_paise: 2500}
+    - {id: L16, category: pharmacy-consumables, service_date: "2025-07-26", quantity: 1, unit_price_paise: 1600, amount_paise: 1600}
+    - {id: L17, category: pharmacy-consumables, service_date: "2025-07-27", quantity: 9, unit_price_paise: 350, amount_paise: 3150}
+    - {id: L18, category: pharmacy-consumables, service_date: "2025-07-28", quantity: 3, unit_price_paise: 5200, amount_paise: 15600}
+    - {id: L19, category: pharmacy-consumables, service_date: "2025-07-28", quantity: 4, unit_price_paise: 1850, amount_paise: 7400}
+insured:
+  name: Chetan Dsouza
+  gender: male
+  age: 67
+  policy_number: SYN-ASG-2025-200126
+  member_id: SYN-M-600126
+  date_of_birth: "1958-05-12"
+hospital:
+  name: Tarangpur City Hospital
+  address: 22 Canal Street
+  city: Tarangpur
+  registration: SYN-HR-2126
+clinical:
+  diagnosis: Severe acute pancreatitis
+  treating_doctor: Dr. Ananya Rao
+  history: Severe upper abdominal pain going to the back, with vomiting, for a day. Lipase five times normal.
+  course: Managed in the ICU with fluids, pain relief and bowel rest. Pain settled and feeds were started by the fourth day. Moved to the ward.
+  advice: Low-fat diet. No alcohol. Review in the gastroenterology clinic after two weeks with a repeat ultrasound.
+claim_form:
+  admission_type: emergency
+  signed_on: "2025-08-04"
+  claimed_amount_paise: 7333400
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200126, date: "2025-08-04"}
+  - {id: ID, type: photo-id, number: SYN-ID-V7S6-1888, date: "2019-11-05"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200126, date: "2025-07-29"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-212601, date: "2025-07-29", layout: ledger, lines_per_page: 6, discount_paise: 368000}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-212601, date: "2025-07-29", lines_per_page: 12}
+  - {id: R1, type: payment-receipt, number: SYN-RC-212601, date: "2025-07-29", against: [B1, P1], mode: Cheque}
+files:
+  - {name: claim-packet.pdf, documents: [CF, ID, DS, B1, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: ICU Bed Charges}
+  - {line: L02, bill: B1, description: Intensivist Charges}
+  - {line: L03, bill: B1, description: Equipment Charges}
+  - {line: L04, bill: B1, description: Room Charges - Private Room}
+  - {line: L05, bill: B1, description: Nursing Charges}
+  - {line: L06, bill: B1, description: Consultant Visit Charges}
+  - {line: L07, bill: B1, description: Serum Amylase and Lipase}
+  - {line: L08, bill: B1, description: CT Abdomen with Contrast}
+  - {line: L09, bill: B1, description: Complete Blood Count}
+  - {line: L10, bill: B1, description: Liver Function Test}
+  - {line: L11, bill: B1, description: Serum Electrolytes}
+  - {line: L12, bill: P1, description: Inj. Meropenem 1 g}
+  - {line: L13, bill: P1, description: Salbutamol Respules 2.5 mg}
+  - {line: L14, bill: P1, description: Inj. Amikacin 500 mg}
+  - {line: L15, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L16, bill: P1, description: Inj. Dexamethasone 8 mg}
+  - {line: L17, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L18, bill: P1, description: Inj. Pantoprazole 40 mg}
+  - {line: L19, bill: P1, description: Inj. Ondansetron 4 mg}
+expect:
+  problem: initial-wait
+  reasons:
+    - proposed_denial

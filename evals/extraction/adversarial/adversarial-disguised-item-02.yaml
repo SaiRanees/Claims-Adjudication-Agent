@@ -1,0 +1,120 @@
+# Adversarial scenario adversarial-disguised-item-02: an ICU stay with a step-down to the ward,
+# with one planted problem: disguised-item. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-11-01"
+  period_end: "2026-10-31"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2018-11-01"
+  cumulative_bonus_paise: 10000000
+facts:
+  admission: "2026-07-16"
+  discharge: "2026-07-21"
+  segments:
+    - {from: "2026-07-16", to: "2026-07-19", kind: icu}
+    - {from: "2026-07-20", to: "2026-07-21", kind: room}
+  differential_billing: "yes"
+  condition:
+    onset: "2026-07-16"
+  lines:
+    - {id: L01, category: icu-charges, service_date: "2026-07-16", quantity: 4, unit_price_paise: 1200000, amount_paise: 4800000}
+    - {id: L02, category: icu-charges, service_date: "2026-07-16", quantity: 4, unit_price_paise: 250000, amount_paise: 1000000}
+    - {id: L03, category: icu-charges, service_date: "2026-07-16", quantity: 4, unit_price_paise: 200000, amount_paise: 800000}
+    - {id: L04, category: room-rent, service_date: "2026-07-20", quantity: 1, unit_price_paise: 350000, amount_paise: 350000}
+    - {id: L05, category: nursing, service_date: "2026-07-20", quantity: 1, unit_price_paise: 50000, amount_paise: 50000}
+    - {id: L06, category: patient-diet, service_date: "2026-07-20", quantity: 1, unit_price_paise: 30000, amount_paise: 30000}
+    - {id: L07, category: professional-fees, service_date: "2026-07-16", quantity: 5, unit_price_paise: 80000, amount_paise: 400000}
+    - {id: L08, category: diagnostics, service_date: "2026-07-19", quantity: 2, unit_price_paise: 45000, amount_paise: 90000}
+    - {id: L09, category: diagnostics, service_date: "2026-07-18", quantity: 1, unit_price_paise: 140000, amount_paise: 140000}
+    - {id: L10, category: diagnostics, service_date: "2026-07-17", quantity: 1, unit_price_paise: 25000, amount_paise: 25000}
+    - {id: L11, category: diagnostics, service_date: "2026-07-18", quantity: 1, unit_price_paise: 85000, amount_paise: 85000}
+    - {id: L12, category: diagnostics, service_date: "2026-07-17", quantity: 1, unit_price_paise: 120000, amount_paise: 120000}
+    - {id: L13, category: other-hospital-charges, service_date: "2026-07-21", quantity: 1, unit_price_paise: 120000, amount_paise: 120000}
+    - {id: L14, category: pharmacy-consumables, service_date: "2026-07-16", quantity: 10, unit_price_paise: 1450, amount_paise: 14500}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-07-16", quantity: 1, unit_price_paise: 36500, amount_paise: 36500}
+    - {id: L16, category: pharmacy-consumables, service_date: "2026-07-16", quantity: 2, unit_price_paise: 48500, amount_paise: 97000}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-07-16", quantity: 7, unit_price_paise: 650, amount_paise: 4550}
+    - {id: L18, category: pharmacy-consumables, service_date: "2026-07-17", quantity: 4, unit_price_paise: 1600, amount_paise: 6400}
+    - {id: L19, category: pharmacy-consumables, service_date: "2026-07-17", quantity: 2, unit_price_paise: 9500, amount_paise: 19000}
+    - {id: L20, category: pharmacy-consumables, service_date: "2026-07-17", quantity: 2, unit_price_paise: 2900, amount_paise: 5800}
+    - {id: L21, category: pharmacy-consumables, service_date: "2026-07-18", quantity: 2, unit_price_paise: 520000, amount_paise: 1040000}
+    - {id: L22, category: pharmacy-consumables, service_date: "2026-07-18", quantity: 13, unit_price_paise: 1100, amount_paise: 14300}
+    - {id: L23, category: pharmacy-consumables, service_date: "2026-07-18", quantity: 8, unit_price_paise: 350, amount_paise: 2800}
+    - {id: L24, category: pharmacy-consumables, service_date: "2026-07-20", quantity: 9, unit_price_paise: 120, amount_paise: 1080}
+    - {id: L25, category: pharmacy-consumables, service_date: "2026-07-20", quantity: 4, unit_price_paise: 6850, amount_paise: 27400}
+    - {id: L26, category: pharmacy-consumables, service_date: "2026-07-20", quantity: 2, unit_price_paise: 16000, amount_paise: 32000, item_list: list-v}
+insured:
+  name: Hemant Chatterjee
+  gender: male
+  age: 49
+  policy_number: SYN-ASG-2025-200110
+  member_id: SYN-M-600110
+  date_of_birth: "1977-05-21"
+hospital:
+  name: Tarangpur City Hospital
+  address: 22 Canal Street
+  city: Tarangpur
+  registration: SYN-HR-2110
+clinical:
+  diagnosis: Severe sepsis from a urinary tract infection
+  treating_doctor: Dr. Ananya Rao
+  history: Fever with confusion and low urine output for a day. Blood pressure 80/50 on arrival.
+  course: Resuscitated with fluids and given intravenous antibiotics in the ICU; needed blood pressure support for 36 hours. Moved to the ward once stable.
+  advice: Complete the antibiotic course. Plenty of fluids. Repeat kidney function tests after one week.
+claim_form:
+  admission_type: emergency
+  signed_on: "2026-07-25"
+  claimed_amount_paise: 9311330
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200110, date: "2026-07-25"}
+  - {id: ID, type: photo-id, number: SYN-ID-6DMK-1394, date: "2022-09-27"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200110, date: "2026-07-21"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-211001, date: "2026-07-21", layout: compact, lines_per_page: 7}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-211001, date: "2026-07-21", lines_per_page: 18}
+  - {id: R1, type: payment-receipt, number: SYN-RC-211001, date: "2026-07-21", against: [B1, P1], mode: Cash}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: ICU Bed Charges}
+  - {line: L02, bill: B1, description: Intensivist Charges}
+  - {line: L03, bill: B1, description: Equipment Charges}
+  - {line: L04, bill: B1, description: Room Rent - Semi Private}
+  - {line: L05, bill: B1, description: Nursing Charges}
+  - {line: L06, bill: B1, description: Patient Diet Charges}
+  - {line: L07, bill: B1, description: Consultant Visit Charges}
+  - {line: L08, bill: B1, description: Complete Blood Count}
+  - {line: L09, bill: B1, description: Blood Culture and Sensitivity}
+  - {line: L10, bill: B1, description: Urine Routine Examination}
+  - {line: L11, bill: B1, description: Renal Function Test}
+  - {line: L12, bill: B1, description: Arterial Blood Gas}
+  - {line: L13, bill: B1, description: Bedside Procedure Charges}
+  - {line: L14, bill: P1, description: Tab. Atorvastatin 40 mg}
+  - {line: L15, bill: P1, description: Inj. Cefoperazone-Sulbactam 1.5 g}
+  - {line: L16, bill: P1, description: Inj. Piperacillin-Tazobactam 4.5 g}
+  - {line: L17, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L18, bill: P1, description: Inj. Dexamethasone 8 mg}
+  - {line: L19, bill: P1, description: Syp. Potassium Chloride 200 ml}
+  - {line: L20, bill: P1, description: Inj. Metronidazole 500 mg}
+  - {line: L21, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L22, bill: P1, description: Tab. Cefixime 200 mg}
+  - {line: L23, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L24, bill: P1, description: Tab. Isoniazid 300 mg}
+  - {line: L25, bill: P1, description: Inj. Ceftriaxone 1 g}
+  - {line: L26, bill: P1, description: Sol. Ethanol Rub 75% 500 ml, annexure: list-v/23, matched_by: explanation}
+expect:
+  problem: disguised-item
+  reasons:
+    - lookup_disagreement
+    - line_flagged
+  line: L26

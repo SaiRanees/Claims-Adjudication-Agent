@@ -35,6 +35,9 @@ type Spec struct {
 	Documents  []Document   `yaml:"documents" json:"-"`
 	Files      []FileSpec   `yaml:"files" json:"-"`
 	Lines      []LineFormat `yaml:"lines" json:"-"`
+	// Repeats and Expect are an adversarial spec's (planted.go).
+	Repeats []Repeat `yaml:"repeats,omitempty" json:"-"`
+	Expect  *Expect  `yaml:"expect,omitempty" json:"-"`
 }
 
 // PolicySpec is the golden format's policy block.
@@ -225,6 +228,13 @@ type Document struct {
 	Bank      *BankAccount `yaml:"bank,omitempty"`
 	Identity  *Identity    `yaml:"identity,omitempty"`
 	Info      []InfoItem   `yaml:"info,omitempty"`
+	// The three below plant an adversarial problem (planted.go). Note is
+	// text printed below a bill's totals, TotalOffset what its printed gross
+	// is over its lines' sum, and Patient the name a discharge summary
+	// prints in place of the insured's.
+	Note        string `yaml:"note,omitempty"`
+	TotalOffset int64  `yaml:"total_offset_paise,omitempty"`
+	Patient     string `yaml:"patient,omitempty"`
 }
 
 // Result is one test of an investigation report, with its reference range.
@@ -323,6 +333,8 @@ type LineFormat struct {
 	// as they were. The description must be single-spaced, so the break is
 	// exact.
 	WrapAfter int `yaml:"wrap_after,omitempty"`
+	// repeat marks the second printing of a repeated line (planted.go).
+	repeat bool
 }
 
 // SplitDescription cuts a single-spaced description after its first n words
@@ -468,6 +480,9 @@ func (s Spec) Validate() error {
 		return err
 	}
 	if err := s.validateLines(facts, docs); err != nil {
+		return err
+	}
+	if err := s.validatePlanted(docs); err != nil {
 		return err
 	}
 	return s.validateRecords(facts)

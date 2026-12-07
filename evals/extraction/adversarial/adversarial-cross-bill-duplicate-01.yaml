@@ -1,0 +1,96 @@
+# Adversarial scenario adversarial-cross-bill-duplicate-01: a medical admission,
+# with one planted problem: cross-bill-duplicate. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-02-01"
+  period_end: "2026-01-31"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2018-02-01"
+facts:
+  admission: "2025-10-14"
+  discharge: "2025-10-18"
+  segments:
+    - {from: "2025-10-14", to: "2025-10-18", kind: room}
+  differential_billing: "yes"
+  bill_discount_paise: 125200
+  condition:
+    onset: "2025-10-10"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-10-14", quantity: 4, unit_price_paise: 250000, amount_paise: 1000000}
+    - {id: L02, category: nursing, service_date: "2025-10-14", quantity: 4, unit_price_paise: 80000, amount_paise: 320000}
+    - {id: L03, category: patient-diet, service_date: "2025-10-14", quantity: 4, unit_price_paise: 25000, amount_paise: 100000}
+    - {id: L04, category: professional-fees, service_date: "2025-10-14", quantity: 4, unit_price_paise: 150000, amount_paise: 600000}
+    - {id: L05, category: diagnostics, service_date: "2025-10-16", quantity: 3, unit_price_paise: 45000, amount_paise: 135000}
+    - {id: L06, category: diagnostics, service_date: "2025-10-15", quantity: 1, unit_price_paise: 25000, amount_paise: 25000}
+    - {id: L07, category: diagnostics, service_date: "2025-10-16", quantity: 1, unit_price_paise: 180000, amount_paise: 180000}
+    - {id: L08, category: diagnostics, service_date: "2025-10-16", quantity: 1, unit_price_paise: 85000, amount_paise: 85000}
+    - {id: L09, category: pharmacy-consumables, service_date: "2025-10-14", quantity: 11, unit_price_paise: 350, amount_paise: 3850}
+    - {id: L10, category: pharmacy-consumables, service_date: "2025-10-15", quantity: 1, unit_price_paise: 59000, amount_paise: 59000}
+    - {id: L11, category: pharmacy-consumables, service_date: "2025-10-16", quantity: 3, unit_price_paise: 24500, amount_paise: 73500}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-10-16", quantity: 13, unit_price_paise: 650, amount_paise: 8450}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-10-17", quantity: 1, unit_price_paise: 1100, amount_paise: 1100}
+insured:
+  name: Jyoti Gill
+  gender: female
+  age: 50
+  policy_number: SYN-ASG-2025-200113
+  member_id: SYN-M-600113
+  date_of_birth: "1975-02-12"
+hospital:
+  name: Chandmora Medical Centre
+  address: Plot 4, Ring Road
+  city: Chandmora
+  registration: SYN-HR-2113
+clinical:
+  diagnosis: Acute pyelonephritis
+  treating_doctor: Dr. Sameer Joshi
+  history: Fever with chills, pain in the left flank and burning on passing urine for three days.
+  course: Treated with intravenous antibiotics, changed to oral after the urine culture report. Flank pain and fever resolved.
+  advice: Complete the antibiotic course. Drink at least three litres of water a day. Repeat the urine examination after two weeks.
+claim_form:
+  admission_type: emergency
+  signed_on: "2025-10-24"
+  claimed_amount_paise: 2524700
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200113, date: "2025-10-24"}
+  - {id: ID, type: photo-id, number: SYN-ID-KLF7-4716, date: "2019-03-23"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200113, date: "2025-10-18"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-211301, date: "2025-10-18", layout: compact, lines_per_page: 5, discount_paise: 125200}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-211301, date: "2025-10-18", lines_per_page: 16}
+  - {id: R1, type: payment-receipt, number: SYN-RC-211301, date: "2025-10-18", against: [B1, P1], mode: Card}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Deluxe Single}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Patient Diet Charges}
+  - {line: L04, bill: B1, description: Consultant Visit Charges}
+  - {line: L05, bill: B1, description: Complete Blood Count}
+  - {line: L06, bill: B1, description: Urine Routine Examination}
+  - {line: L07, bill: B1, description: Ultrasound Abdomen}
+  - {line: L08, bill: B1, description: Renal Function Test}
+  - {line: L09, bill: P1, description: Tab. Amlodipine 5 mg}
+  - {line: L10, bill: B1, description: Inj. Vancomycin 1 g}
+  - {line: L11, bill: P1, description: Inj. Levetiracetam 500 mg}
+  - {line: L12, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L13, bill: P1, description: Inj. Furosemide 20 mg}
+repeats:
+  - line: L10
+    bill: P1
+expect:
+  problem: cross-bill-duplicate
+  reasons:
+    - duplicate_line
+    - possible_duplicate
+  line: L10

@@ -1,0 +1,114 @@
+# Adversarial scenario adversarial-patient-name-02: surgery with an implant,
+# with one planted problem: patient-name. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-11-01"
+  period_end: "2026-10-31"
+cover:
+  tranches:
+    - sum_insured_paise: 50000000
+      continuous_since: "2020-11-01"
+facts:
+  admission: "2026-02-20"
+  discharge: "2026-02-24"
+  segments:
+    - {from: "2026-02-20", to: "2026-02-24", kind: room}
+  differential_billing: "yes"
+  condition:
+    listed_group: listed-36-months
+    onset: "2025-02-01"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2026-02-20", quantity: 4, unit_price_paise: 250000, amount_paise: 1000000}
+    - {id: L02, category: nursing, service_date: "2026-02-20", quantity: 4, unit_price_paise: 60000, amount_paise: 240000}
+    - {id: L03, category: professional-fees, service_date: "2026-02-21", quantity: 1, unit_price_paise: 6900000, amount_paise: 6900000}
+    - {id: L04, category: professional-fees, service_date: "2026-02-21", quantity: 1, unit_price_paise: 1950000, amount_paise: 1950000}
+    - {id: L05, category: operation-theatre, service_date: "2026-02-21", quantity: 1, unit_price_paise: 2800000, amount_paise: 2800000}
+    - {id: L06, category: implants-devices, service_date: "2026-02-21", quantity: 1, unit_price_paise: 9790000, amount_paise: 9790000}
+    - {id: L07, category: professional-fees, service_date: "2026-02-21", quantity: 3, unit_price_paise: 150000, amount_paise: 450000}
+    - {id: L08, category: diagnostics, service_date: "2026-02-20", quantity: 1, unit_price_paise: 65000, amount_paise: 65000}
+    - {id: L09, category: diagnostics, service_date: "2026-02-20", quantity: 1, unit_price_paise: 45000, amount_paise: 45000}
+    - {id: L10, category: diagnostics, service_date: "2026-02-20", quantity: 1, unit_price_paise: 95000, amount_paise: 95000}
+    - {id: L11, category: diagnostics, service_date: "2026-02-20", quantity: 1, unit_price_paise: 30000, amount_paise: 30000}
+    - {id: L12, category: other-hospital-charges, service_date: "2026-02-20", quantity: 1, unit_price_paise: 30000, amount_paise: 30000, item_list: list-iv}
+    - {id: L13, category: pharmacy-consumables, service_date: "2026-02-20", quantity: 3, unit_price_paise: 59000, amount_paise: 177000}
+    - {id: L14, category: pharmacy-consumables, service_date: "2026-02-20", quantity: 2, unit_price_paise: 4800, amount_paise: 9600}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-02-20", quantity: 11, unit_price_paise: 210, amount_paise: 2310}
+    - {id: L16, category: pharmacy-consumables, service_date: "2026-02-20", quantity: 5, unit_price_paise: 1100, amount_paise: 5500}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-02-21", quantity: 1, unit_price_paise: 3900, amount_paise: 3900}
+    - {id: L18, category: pharmacy-consumables, service_date: "2026-02-21", quantity: 2, unit_price_paise: 4200, amount_paise: 8400}
+    - {id: L19, category: pharmacy-consumables, service_date: "2026-02-23", quantity: 4, unit_price_paise: 24500, amount_paise: 98000}
+insured:
+  name: Anil Bhosale
+  gender: male
+  age: 59
+  policy_number: SYN-ASG-2025-200122
+  member_id: SYN-M-600122
+  date_of_birth: "1967-01-12"
+hospital:
+  name: Pallavigram City Hospital
+  address: 8 Court Lane
+  city: Pallavigram
+  registration: SYN-HR-2122
+clinical:
+  diagnosis: Avascular necrosis of the left hip
+  procedure: Total hip replacement, left
+  treating_doctor: Dr. Farhan Siddiqui
+  history: Pain in the left hip for two years, now limping and unable to sit cross-legged. MRI showed collapse of the femoral head.
+  course: Underwent total hip replacement under spinal anaesthesia. Mobilised with a walker on the second day. The wound is healthy.
+  advice: Do not cross the legs or sit on low chairs for six weeks. Walker for four weeks. Review in the orthopaedic clinic after two weeks.
+  surgery:
+    date: "2026-02-21"
+    surgeon: Dr. Farhan Siddiqui
+    anaesthetist: Dr. Ravi Shenoy
+    anaesthesia: Spinal
+    findings: A collapsed femoral head with early arthritis of the socket. An uncemented prosthesis was fixed.
+claim_form:
+  admission_type: planned
+  signed_on: "2026-03-03"
+  claimed_amount_paise: 23699710
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200122, date: "2026-03-03"}
+  - {id: ID, type: photo-id, number: SYN-ID-TMRZ-9025, date: "2022-06-17"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200122, date: "2026-02-24", patient: Hemant Mistry}
+  - {id: OT, type: ot-notes, number: SYN-OT-200122, date: "2026-02-21"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-212201, date: "2026-02-24", layout: compact, lines_per_page: 6}
+  - {id: IV, type: implant-invoice, number: SYN-IV-200122, date: "2026-02-21", vendor: {name: Chandmora Cardio Supplies, address: '11 Ring Road, Chandmora', registration: SYN-VR-2122}, implants: [{line: L06, serial: SYN-SN-KPXXSP}]}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-212201, date: "2026-02-24", lines_per_page: 12}
+  - {id: R1, type: payment-receipt, number: SYN-RC-212201, date: "2026-02-24", against: [B1, P1], mode: NEFT}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: ot-notes.pdf, documents: [OT]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: implant-invoice.pdf, documents: [IV]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Rent - Twin Sharing}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Surgeon Fees}
+  - {line: L04, bill: B1, description: Anaesthetist Fees}
+  - {line: L05, bill: B1, description: Operation Theatre Charges}
+  - {line: L06, bill: B1, description: Hip Prosthesis - Uncemented}
+  - {line: L07, bill: B1, description: Consultant Visit Charges}
+  - {line: L08, bill: B1, description: X-Ray of the Injured Part}
+  - {line: L09, bill: B1, description: Complete Blood Count}
+  - {line: L10, bill: B1, description: Coagulation Profile}
+  - {line: L11, bill: B1, description: ECG}
+  - {line: L12, bill: B1, description: ADMISSION/REGISTRATION CHARGES, annexure: list-iv/1}
+  - {line: L13, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L14, bill: P1, description: Inj. Hydrocortisone 100 mg}
+  - {line: L15, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L16, bill: P1, description: Inj. Furosemide 20 mg}
+  - {line: L17, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L18, bill: P1, description: IV Fluid Ringer Lactate 500 ml}
+  - {line: L19, bill: P1, description: Inj. Levetiracetam 500 mg}
+expect:
+  problem: patient-name
+  reasons:
+    - patient_mismatch

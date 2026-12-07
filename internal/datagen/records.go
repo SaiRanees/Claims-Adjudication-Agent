@@ -49,6 +49,10 @@ func (r *renderer) newRecord(pg *pager, file string, d Document) *record {
 		Document: d.ID, Type: d.Type, File: file, FirstPage: pg.page + 1,
 		Number: d.Number, Patient: r.spec.Insured.Name, Fields: []TruthField{},
 	}}
+	// A planted discharge summary prints someone else's name (planted.go).
+	if d.Patient != "" {
+		rc.td.Patient = d.Patient
+	}
 	date, err := rules.ParseDate(d.Date)
 	rc.err = err
 	rc.td.Date = PrintedDate{Printed: FormatDate(date, st.Dates), Date: d.Date}

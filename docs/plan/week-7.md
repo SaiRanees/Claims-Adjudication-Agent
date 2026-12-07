@@ -424,12 +424,12 @@ Done when:
 - The scoring: `evals/extraction` and `evals/endtoend` (the adversarial set's group and keys).
 - Written only by recorders and runs: the adversarial dev packets' cassettes, the reports and the thresholds.
 
-- [ ] **The proof, before anything else** (item 11). Deduplication and the name check run over the 57 dev drafts and summaries. Any hit stops the session. Then:
+- [x] **The proof, before anything else** (item 11). Deduplication and the name check run over the 57 dev drafts and summaries. Any hit stops the session. Then:
   - the normalisation golden and the projection golden are unchanged;
   - both `--check` runs reproduce;
   - a test pins the request hashes of every dev-half classifier and loop request.
-- [ ] **Deduplication and the name check,** each with table tests: an exact pair, each kind of near pair, a pair on one bill (not cross-bill, so untouched), and a name with an honorific and spacing differences.
-- [ ] **The generator's planted fields.** Existing packets render byte-identically: the pinned PDF and truth hashes don't move. If one would, the session stops.
+- [x] **Deduplication and the name check,** each with table tests: an exact pair, each kind of near pair, a pair on one bill (not cross-bill, so untouched), and a name with an honorific and spacing differences.
+- [x] **The generator's planted fields.** Existing packets render byte-identically: the pinned PDF and truth hashes don't move. If one would, the session stops.
 - [ ] **The 30 specs** (item 10), written once by `datagen adversarial`, each with its planted problem and expected reasons. They are checked by Sai before anything is recorded, then listed with their halves in the set's own `split.csv`. The dev half's `split.csv`, the seed and M3's gate don't change, and a test holds the dev half at 57.
 - [ ] **The recording,** on the frozen v2: the 15 dev packets, by `dev record-adversarial`, from a clean tree with the worker stopped. This is one day, or two in the worst case.
 - [ ] **The scoring and a fresh report by runs,** with the adversarial thresholds added at their first values and every existing key unchanged. Every planted problem that isn't caught is listed with the reasons its claim did have.

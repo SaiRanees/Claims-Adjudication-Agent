@@ -1,0 +1,113 @@
+# Adversarial scenario adversarial-totals-mismatch-03: an ICU stay with a step-down to the ward,
+# with one planted problem: totals-mismatch. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-08-01"
+  period_end: "2026-07-31"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2020-08-01"
+facts:
+  admission: "2026-05-24"
+  discharge: "2026-05-30"
+  segments:
+    - {from: "2026-05-24", to: "2026-05-27", kind: icu}
+    - {from: "2026-05-28", to: "2026-05-30", kind: room}
+  differential_billing: "yes"
+  condition:
+    onset: "2026-05-23"
+  lines:
+    - {id: L01, category: icu-charges, service_date: "2026-05-24", quantity: 4, unit_price_paise: 900000, amount_paise: 3600000}
+    - {id: L02, category: icu-charges, service_date: "2026-05-24", quantity: 4, unit_price_paise: 250000, amount_paise: 1000000}
+    - {id: L03, category: icu-charges, service_date: "2026-05-24", quantity: 4, unit_price_paise: 150000, amount_paise: 600000}
+    - {id: L04, category: room-rent, service_date: "2026-05-28", quantity: 2, unit_price_paise: 450000, amount_paise: 900000}
+    - {id: L05, category: nursing, service_date: "2026-05-28", quantity: 2, unit_price_paise: 90000, amount_paise: 180000}
+    - {id: L06, category: patient-diet, service_date: "2026-05-28", quantity: 2, unit_price_paise: 30000, amount_paise: 60000}
+    - {id: L07, category: professional-fees, service_date: "2026-05-24", quantity: 6, unit_price_paise: 120000, amount_paise: 720000}
+    - {id: L08, category: diagnostics, service_date: "2026-05-27", quantity: 1, unit_price_paise: 350000, amount_paise: 350000}
+    - {id: L09, category: diagnostics, service_date: "2026-05-24", quantity: 1, unit_price_paise: 750000, amount_paise: 750000}
+    - {id: L10, category: diagnostics, service_date: "2026-05-24", quantity: 1, unit_price_paise: 30000, amount_paise: 30000}
+    - {id: L11, category: diagnostics, service_date: "2026-05-26", quantity: 1, unit_price_paise: 250000, amount_paise: 250000}
+    - {id: L12, category: diagnostics, service_date: "2026-05-24", quantity: 1, unit_price_paise: 95000, amount_paise: 95000}
+    - {id: L13, category: other-hospital-charges, service_date: "2026-05-28", quantity: 2, unit_price_paise: 50000, amount_paise: 100000}
+    - {id: L14, category: other-hospital-charges, service_date: "2026-05-28", quantity: 1, unit_price_paise: 40000, amount_paise: 40000, item_list: list-i}
+    - {id: L15, category: pharmacy-consumables, service_date: "2026-05-24", quantity: 1, unit_price_paise: 4800, amount_paise: 4800}
+    - {id: L16, category: pharmacy-consumables, service_date: "2026-05-25", quantity: 2, unit_price_paise: 9800, amount_paise: 19600}
+    - {id: L17, category: pharmacy-consumables, service_date: "2026-05-25", quantity: 2, unit_price_paise: 16500, amount_paise: 33000}
+    - {id: L18, category: pharmacy-consumables, service_date: "2026-05-26", quantity: 3, unit_price_paise: 35000, amount_paise: 105000}
+    - {id: L19, category: pharmacy-consumables, service_date: "2026-05-26", quantity: 13, unit_price_paise: 650, amount_paise: 8450}
+    - {id: L20, category: pharmacy-consumables, service_date: "2026-05-27", quantity: 14, unit_price_paise: 950, amount_paise: 13300}
+    - {id: L21, category: pharmacy-consumables, service_date: "2026-05-27", quantity: 3, unit_price_paise: 145000, amount_paise: 435000}
+    - {id: L22, category: pharmacy-consumables, service_date: "2026-05-28", quantity: 14, unit_price_paise: 210, amount_paise: 2940}
+    - {id: L23, category: pharmacy-consumables, service_date: "2026-05-28", quantity: 3, unit_price_paise: 24500, amount_paise: 73500}
+    - {id: L24, category: pharmacy-consumables, service_date: "2026-05-29", quantity: 1, unit_price_paise: 59000, amount_paise: 59000}
+insured:
+  name: Madhavi Jadhav
+  gender: female
+  age: 70
+  policy_number: SYN-ASG-2025-200119
+  member_id: SYN-M-600119
+  date_of_birth: "1956-03-20"
+hospital:
+  name: Kesarvan Heart and General Hospital
+  address: 3 Fort Road
+  city: Kesarvan
+  registration: SYN-HR-2119
+clinical:
+  diagnosis: Acute ischaemic stroke
+  treating_doctor: Dr. Kavin Raman
+  history: Sudden weakness of the right arm and leg with slurred speech, noticed on waking. No loss of consciousness.
+  course: Monitored in the ICU. MRI confirmed an infarct in the left hemisphere. Started on blood thinners and physiotherapy; speech and power improving.
+  advice: Medicines as listed. Daily physiotherapy and speech therapy. Review in the neurology clinic after two weeks.
+claim_form:
+  admission_type: emergency
+  signed_on: "2026-06-03"
+  claimed_amount_paise: 9529590
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200119, date: "2026-06-03"}
+  - {id: ID, type: photo-id, number: SYN-ID-V2KT-0956, date: "2022-09-15"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200119, date: "2026-05-30"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-211901, date: "2026-05-30", layout: compact, lines_per_page: 7, total_offset_paise: 100000}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-211901, date: "2026-05-30", lines_per_page: 19}
+  - {id: R1, type: payment-receipt, number: SYN-RC-211901, date: "2026-05-30", against: [B1, P1], mode: NEFT}
+files:
+  - {name: claim-form.pdf, documents: [CF]}
+  - {name: photo-id.pdf, documents: [ID]}
+  - {name: discharge-summary.pdf, documents: [DS]}
+  - {name: hospital-bill.pdf, documents: [B1]}
+  - {name: pharmacy-bill.pdf, documents: [P1]}
+  - {name: payment-receipt.pdf, documents: [R1]}
+lines:
+  - {line: L01, bill: B1, description: ICU Bed Charges}
+  - {line: L02, bill: B1, description: Intensivist Charges}
+  - {line: L03, bill: B1, description: Equipment Charges}
+  - {line: L04, bill: B1, description: Ward Charges - General Ward}
+  - {line: L05, bill: B1, description: Nursing Charges}
+  - {line: L06, bill: B1, description: Patient Diet Charges}
+  - {line: L07, bill: B1, description: Consultant Visit Charges}
+  - {line: L08, bill: B1, description: CT Brain Plain}
+  - {line: L09, bill: B1, description: MRI Brain}
+  - {line: L10, bill: B1, description: ECG}
+  - {line: L11, bill: B1, description: 2D Echocardiography}
+  - {line: L12, bill: B1, description: Coagulation Profile}
+  - {line: L13, bill: B1, description: Physiotherapy Charges}
+  - {line: L14, bill: B1, description: LAUNDRY CHARGES, annexure: list-i/11}
+  - {line: L15, bill: P1, description: Inj. Hydrocortisone 100 mg}
+  - {line: L16, bill: P1, description: Inj. Heparin 5000 IU}
+  - {line: L17, bill: P1, description: Inj. Human Insulin 40 IU/ml}
+  - {line: L18, bill: P1, description: Inj. Artesunate 60 mg}
+  - {line: L19, bill: P1, description: Tab. Pantoprazole 40 mg}
+  - {line: L20, bill: P1, description: Tab. Clopidogrel 75 mg}
+  - {line: L21, bill: P1, description: Inj. Meropenem 1 g}
+  - {line: L22, bill: P1, description: Tab. Paracetamol 650 mg}
+  - {line: L23, bill: P1, description: Inj. Levetiracetam 500 mg}
+  - {line: L24, bill: P1, description: Inj. Vancomycin 1 g}
+expect:
+  problem: totals-mismatch
+  reasons:
+    - totals_mismatch

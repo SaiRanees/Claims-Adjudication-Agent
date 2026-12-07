@@ -28,6 +28,11 @@
 // packets for one behaviour each, in no half of split.csv, with cassettes of
 // their own (week 5). Render one with -specs evals/extraction/fixtures.
 //
+// adversarial writes the 30 specs of the adversarial set (week 7, item 10),
+// each with one planted problem and what should catch it, and the set's own
+// split.csv, once: into evals/extraction/adversarial, apart from the
+// scenarios and the dev half.
+//
 // split appends to evals/extraction/split.csv each scenario it doesn't
 // list yet, in the dev or the test half for good.
 //
@@ -72,6 +77,8 @@ const usage = `Usage:
       Write each seeded scenario spec that doesn't exist; -rewrite writes all 60 again
   datagen fixtures [-out dir]
       Write each fixture spec that doesn't exist (outside the scenarios and the split); never overwrites
+  datagen adversarial [-out dir]
+      Write each adversarial spec that doesn't exist and list it in the set's own split.csv
   datagen split [-specs dir] [-file split.csv]
       Append the scenarios the split file doesn't list; never changes a line
   datagen seed [-specs dir] [-split split.csv] [-out db/seed/scenarios.sql] [-rewrite]
@@ -107,6 +114,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = seededSpecs(args[1:], stdout, stderr)
 	case "fixtures":
 		err = fixtures(args[1:], stdout, stderr)
+	case "adversarial":
+		err = adversarialSpecs(args[1:], stdout, stderr)
 	case "split":
 		err = splitScenarios(args[1:], stdout, stderr)
 	case "seed":

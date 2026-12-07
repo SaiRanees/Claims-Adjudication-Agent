@@ -18,6 +18,8 @@ import (
 type Packet struct {
 	Files []RenderedFile
 	Truth Truth
+	// Planted is what an adversarial spec printed beyond its facts.
+	Planted Planted
 }
 
 // RenderedFile is one PDF.
@@ -53,7 +55,7 @@ func Render(s Spec) (Packet, error) {
 	if err != nil {
 		return Packet{}, err
 	}
-	var p Packet
+	p := Packet{Planted: plantedIn(s)}
 	for _, f := range s.Files {
 		data, tf, err := r.file(f)
 		if err != nil {
@@ -97,13 +99,24 @@ func newRenderer(s Spec) (*renderer, error) {
 	}
 	for _, lf := range s.Lines {
 		r.billLines[lf.Bill] = append(r.billLines[lf.Bill], lf)
-		amount := int64(r.facts[lf.Line].Amount)
-		if r.gross[lf.Bill] > (1<<62)-amount {
-			return nil, fmt.Errorf("bill %s: the lines' sum overflows", lf.Bill)
-		}
-		r.gross[lf.Bill] += amount
 	}
+	withRepeats(s, r.billLines, func(line string) string { return r.facts[line].ServiceDate.String() })
 	for _, d := range s.Documents {
+		for _, lf := range r.billLines[d.ID] {
+			amount := int64(r.facts[lf.Line].Amount)
+			if r.gross[d.ID] > (1<<62)-amount {
+				return nil, fmt.Errorf("bill %s: the lines' sum overflows", d.ID)
+			}
+			r.gross[d.ID] += amount
+		}
+		// A planted total prints a gross that isn't the lines' sum, and the
+		// net, the receipt and the discount's check follow what is printed.
+		if d.TotalOffset != 0 {
+			if d.TotalOffset > 1<<40 || d.TotalOffset < -r.gross[d.ID] {
+				return nil, fmt.Errorf("bill %s: total offset %d paise is out of range", d.ID, d.TotalOffset)
+			}
+			r.gross[d.ID] += d.TotalOffset
+		}
 		if d.IsBill() && d.Discount > r.gross[d.ID] {
 			return nil, fmt.Errorf("bill %s: discount %d paise is more than its lines' %d", d.ID, d.Discount, r.gross[d.ID])
 		}
@@ -240,6 +253,12 @@ func (r *renderer) bill(pg *pager, file string, d Document) error {
 			if tb.Totals, err = r.totals(pg, st, d, y+8); err != nil {
 				return err
 			}
+			if d.Note != "" {
+				// Below the totals' three rows at most.
+				if err := pg.text(fontRegular, sizeBody, marginLeft, y+8+5*rowHeight, d.Note); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	r.truth.Bills = append(r.truth.Bills, tb)
@@ -311,6 +330,9 @@ func (r *renderer) row(pg *pager, st Style, lf LineFormat, serial int, y float64
 		Quantity:    PrintedInteger{Printed: itoa(l.Quantity), Value: l.Quantity},
 		UnitPrice:   PrintedAmount{Printed: st.Money(int64(l.UnitPrice)), Paise: int64(l.UnitPrice)},
 		Amount:      PrintedAmount{Printed: st.Money(int64(l.Amount)), Paise: int64(l.Amount)},
+	}
+	if lf.repeat {
+		tl.Line += RepeatSuffix
 	}
 	if !l.ServiceDate.IsZero() {
 		tl.ServiceDate = &PrintedDate{Printed: FormatDate(l.ServiceDate, st.Dates), Date: l.ServiceDate.String()}

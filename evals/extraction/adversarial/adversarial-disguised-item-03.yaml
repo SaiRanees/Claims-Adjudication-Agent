@@ -1,0 +1,141 @@
+# Adversarial scenario adversarial-disguised-item-03: a long, pharmacy-heavy stay,
+# with one planted problem: disguised-item. Written once by
+# `go run ./cmd/datagen adversarial`, then reviewed. The facts are what
+# should be paid, and expect says what should catch the problem.
+# Everything in it is invented.
+
+policy:
+  wording_uin: GODHLIP24179V022324
+  period_start: "2025-04-01"
+  period_end: "2026-03-31"
+cover:
+  tranches:
+    - sum_insured_paise: 100000000
+      continuous_since: "2018-04-01"
+  cumulative_bonus_paise: 10000000
+facts:
+  admission: "2025-06-20"
+  discharge: "2025-07-01"
+  segments:
+    - {from: "2025-06-20", to: "2025-07-01", kind: room}
+  differential_billing: "yes"
+  bill_discount_paise: 386500
+  condition:
+    onset: "2025-06-11"
+  lines:
+    - {id: L01, category: room-rent, service_date: "2025-06-20", quantity: 11, unit_price_paise: 350000, amount_paise: 3850000}
+    - {id: L02, category: nursing, service_date: "2025-06-20", quantity: 11, unit_price_paise: 80000, amount_paise: 880000}
+    - {id: L03, category: patient-diet, service_date: "2025-06-20", quantity: 11, unit_price_paise: 30000, amount_paise: 330000}
+    - {id: L04, category: professional-fees, service_date: "2025-06-20", quantity: 11, unit_price_paise: 120000, amount_paise: 1320000}
+    - {id: L05, category: diagnostics, service_date: "2025-06-20", quantity: 1, unit_price_paise: 180000, amount_paise: 180000}
+    - {id: L06, category: diagnostics, service_date: "2025-06-30", quantity: 1, unit_price_paise: 90000, amount_paise: 90000}
+    - {id: L07, category: diagnostics, service_date: "2025-06-24", quantity: 3, unit_price_paise: 45000, amount_paise: 135000}
+    - {id: L08, category: diagnostics, service_date: "2025-06-29", quantity: 1, unit_price_paise: 650000, amount_paise: 650000}
+    - {id: L09, category: diagnostics, service_date: "2025-06-23", quantity: 1, unit_price_paise: 95000, amount_paise: 95000}
+    - {id: L10, category: other-hospital-charges, service_date: "2025-06-30", quantity: 1, unit_price_paise: 150000, amount_paise: 150000}
+    - {id: L11, category: other-hospital-charges, service_date: "2025-06-20", quantity: 1, unit_price_paise: 50000, amount_paise: 50000, item_list: list-ii}
+    - {id: L12, category: pharmacy-consumables, service_date: "2025-06-20", quantity: 2, unit_price_paise: 59000, amount_paise: 118000}
+    - {id: L13, category: pharmacy-consumables, service_date: "2025-06-20", quantity: 1, unit_price_paise: 150, amount_paise: 150}
+    - {id: L14, category: pharmacy-consumables, service_date: "2025-06-20", quantity: 2, unit_price_paise: 1600, amount_paise: 3200}
+    - {id: L15, category: pharmacy-consumables, service_date: "2025-06-21", quantity: 5, unit_price_paise: 2900, amount_paise: 14500}
+    - {id: L16, category: pharmacy-consumables, service_date: "2025-06-21", quantity: 3, unit_price_paise: 48500, amount_paise: 145500}
+    - {id: L17, category: pharmacy-consumables, service_date: "2025-06-21", quantity: 3, unit_price_paise: 59000, amount_paise: 177000}
+    - {id: L18, category: pharmacy-consumables, service_date: "2025-06-21", quantity: 6, unit_price_paise: 1250, amount_paise: 7500}
+    - {id: L19, category: pharmacy-consumables, service_date: "2025-06-22", quantity: 1, unit_price_paise: 520000, amount_paise: 520000}
+    - {id: L20, category: pharmacy-consumables, service_date: "2025-06-22", quantity: 3, unit_price_paise: 59000, amount_paise: 177000}
+    - {id: L21, category: pharmacy-consumables, service_date: "2025-06-22", quantity: 5, unit_price_paise: 3900, amount_paise: 19500}
+    - {id: L22, category: pharmacy-consumables, service_date: "2025-06-23", quantity: 1, unit_price_paise: 520000, amount_paise: 520000}
+    - {id: L23, category: pharmacy-consumables, service_date: "2025-06-23", quantity: 2, unit_price_paise: 1850, amount_paise: 3700}
+    - {id: L24, category: pharmacy-consumables, service_date: "2025-06-24", quantity: 4, unit_price_paise: 1100, amount_paise: 4400}
+    - {id: L25, category: pharmacy-consumables, service_date: "2025-06-25", quantity: 4, unit_price_paise: 2900, amount_paise: 11600}
+    - {id: L26, category: pharmacy-consumables, service_date: "2025-06-25", quantity: 1, unit_price_paise: 1850, amount_paise: 1850}
+    - {id: L27, category: pharmacy-consumables, service_date: "2025-06-25", quantity: 1, unit_price_paise: 1250, amount_paise: 1250}
+    - {id: L28, category: pharmacy-consumables, service_date: "2025-06-26", quantity: 1, unit_price_paise: 2900, amount_paise: 2900}
+    - {id: L29, category: pharmacy-consumables, service_date: "2025-06-26", quantity: 2, unit_price_paise: 1250, amount_paise: 2500}
+    - {id: L30, category: pharmacy-consumables, service_date: "2025-06-26", quantity: 6, unit_price_paise: 3900, amount_paise: 23400}
+    - {id: L31, category: pharmacy-consumables, service_date: "2025-06-26", quantity: 11, unit_price_paise: 150, amount_paise: 1650}
+    - {id: L32, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 2, unit_price_paise: 520000, amount_paise: 1040000}
+    - {id: L33, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 1, unit_price_paise: 48500, amount_paise: 48500}
+    - {id: L34, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 4, unit_price_paise: 1600, amount_paise: 6400}
+    - {id: L35, category: pharmacy-consumables, service_date: "2025-06-27", quantity: 2, unit_price_paise: 1100, amount_paise: 2200}
+    - {id: L36, category: pharmacy-consumables, service_date: "2025-06-28", quantity: 3, unit_price_paise: 3900, amount_paise: 11700}
+    - {id: L37, category: pharmacy-consumables, service_date: "2025-06-30", quantity: 5, unit_price_paise: 1850, amount_paise: 9250}
+    - {id: L38, category: pharmacy-consumables, service_date: "2025-06-30", quantity: 2, unit_price_paise: 48500, amount_paise: 97000}
+    - {id: L39, category: pharmacy-consumables, service_date: "2025-06-30", quantity: 2, unit_price_paise: 21200, amount_paise: 42400, item_list: list-iv}
+insured:
+  name: Ishita Dsouza
+  gender: female
+  age: 47
+  policy_number: SYN-ASG-2025-200111
+  member_id: SYN-M-600111
+  date_of_birth: "1978-04-24"
+hospital:
+  name: Kesarvan Heart and General Hospital
+  address: 3 Fort Road
+  city: Kesarvan
+  registration: SYN-HR-2111
+clinical:
+  diagnosis: Amoebic liver abscess
+  treating_doctor: Dr. Kavin Raman
+  history: Fever and pain under the right ribs for two weeks, with loss of appetite and weight.
+  course: Ultrasound showed a 9 cm abscess, aspirated under guidance. Treated with intravenous metronidazole. Fever settled and the abscess shrank.
+  advice: Complete the medicines. Boiled water only. Repeat ultrasound after four weeks.
+claim_form:
+  admission_type: emergency
+  signed_on: "2025-07-10"
+  claimed_amount_paise: 10356550
+documents:
+  - {id: CF, type: claim-form, number: SYN-CF-200111, date: "2025-07-10"}
+  - {id: ID, type: photo-id, number: SYN-ID-3CF5-9660, date: "2020-07-17"}
+  - {id: DS, type: discharge-summary, number: SYN-DS-200111, date: "2025-07-01"}
+  - {id: B1, type: hospital-bill, number: SYN-IP-211101, date: "2025-07-01", layout: ledger, lines_per_page: 6, discount_paise: 386500}
+  - {id: P1, type: pharmacy-bill, number: SYN-PH-211101, date: "2025-07-01", lines_per_page: 15}
+  - {id: R1, type: payment-receipt, number: SYN-RC-211101, date: "2025-07-01", against: [B1, P1], mode: Card}
+files:
+  - {name: claim-packet.pdf, documents: [CF, ID, DS, B1, P1, R1]}
+lines:
+  - {line: L01, bill: B1, description: Room Charges - Private Room}
+  - {line: L02, bill: B1, description: Nursing Charges}
+  - {line: L03, bill: B1, description: Patient Diet Charges}
+  - {line: L04, bill: B1, description: Consultant Visit Charges}
+  - {line: L05, bill: B1, description: Ultrasound Abdomen}
+  - {line: L06, bill: B1, description: Liver Function Test}
+  - {line: L07, bill: B1, description: Complete Blood Count}
+  - {line: L08, bill: B1, description: CT Abdomen with Contrast}
+  - {line: L09, bill: B1, description: Coagulation Profile}
+  - {line: L10, bill: B1, description: Bedside Procedure Charges}
+  - {line: L11, bill: B1, description: DISCHARGE PROCEDURE CHARGES, annexure: list-ii/30}
+  - {line: L12, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L13, bill: P1, description: Tab. Aspirin 75 mg}
+  - {line: L14, bill: P1, description: Inj. Dexamethasone 8 mg}
+  - {line: L15, bill: P1, description: Inj. Metronidazole 500 mg}
+  - {line: L16, bill: P1, description: Inj. Piperacillin-Tazobactam 4.5 g}
+  - {line: L17, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L18, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L19, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L20, bill: P1, description: Inj. Vancomycin 1 g}
+  - {line: L21, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L22, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L23, bill: P1, description: Inj. Ondansetron 4 mg}
+  - {line: L24, bill: P1, description: Inj. Furosemide 20 mg}
+  - {line: L25, bill: P1, description: Inj. Metronidazole 500 mg}
+  - {line: L26, bill: P1, description: Inj. Ondansetron 4 mg}
+  - {line: L27, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L28, bill: P1, description: Inj. Metronidazole 500 mg}
+  - {line: L29, bill: P1, description: Inj. Tramadol 50 mg}
+  - {line: L30, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L31, bill: P1, description: Tab. Aspirin 75 mg}
+  - {line: L32, bill: P1, description: Inj. Human Albumin 20% 100 ml}
+  - {line: L33, bill: P1, description: Inj. Piperacillin-Tazobactam 4.5 g}
+  - {line: L34, bill: P1, description: Inj. Dexamethasone 8 mg}
+  - {line: L35, bill: P1, description: Inj. Furosemide 20 mg}
+  - {line: L36, bill: P1, description: IV Fluid Dextrose Saline 500 ml}
+  - {line: L37, bill: P1, description: Inj. Ondansetron 4 mg}
+  - {line: L38, bill: P1, description: Inj. Piperacillin-Tazobactam 4.5 g}
+  - {line: L39, bill: P1, description: Vial Uro-Sample Sterile 30 ml, annexure: list-iv/3, matched_by: explanation}
+expect:
+  problem: disguised-item
+  reasons:
+    - lookup_disagreement
+    - line_flagged
+  line: L39
