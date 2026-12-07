@@ -86,6 +86,21 @@ func TestAdversarialPackets(t *testing.T) {
 			if !slices.Equal(got, want) {
 				t.Errorf("planted flags %v, want %v", got, want)
 			}
+			// The final bill's copy is kept and the pharmacy bill's, B2 in
+			// claim order, left out, so an exact repeat pays once.
+			var left []string
+			for _, l := range pd.Draft.Lines {
+				if l.DuplicateOf != "" {
+					left = append(left, l.Label[:2]+" of "+l.DuplicateOf[:2])
+				}
+			}
+			var wantLeft []string
+			if slices.Equal(want, []string{jobs.FlagDuplicateLine}) {
+				wantLeft = []string{"B2 of B1"}
+			}
+			if !slices.Equal(left, wantLeft) {
+				t.Errorf("lines left out %v, want %v", left, wantLeft)
+			}
 			if s.Expect.Problem == datagen.ProblemRoomOverCap && pd.Draft.DifferentialBilling != rules.AnswerNo {
 				t.Errorf("differential billing %q, want no, from the register", pd.Draft.DifferentialBilling)
 			}
