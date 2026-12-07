@@ -72,6 +72,9 @@ func run() error {
 	store := claims.NewStore(pool)
 	srv := api.NewServer(store, documents.NewService(store, objects),
 		api.NewRateLimiter(api.RateBurst, api.RateInterval, time.Now), log)
+	if cfg.SkipTestClaims {
+		srv.HideTestClaims()
+	}
 	handler, err := api.NewHandler(srv, auth, log)
 	if err != nil {
 		return err
@@ -90,7 +93,7 @@ func run() error {
 	}
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.ListenAndServe() }()
-	log.Info("api listening", "addr", cfg.HTTPAddr)
+	log.Info("api listening", "addr", cfg.HTTPAddr, "skipTestClaims", cfg.SkipTestClaims)
 
 	select {
 	case err := <-serveErr:

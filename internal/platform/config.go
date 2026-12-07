@@ -26,6 +26,9 @@ type APIConfig struct {
 	Telemetry TelemetryConfig
 	// S3 is the object store that claim documents are uploaded to.
 	S3 S3Config
+	// SkipTestClaims is SKIP_TEST_CLAIMS: leave test claims out of the review queue unless the
+	// caller asks for one by its claim (ADR 0026). Off unless set.
+	SkipTestClaims bool
 }
 
 // S3Config says where the object store is (SeaweedFS in development) and how to sign in.
@@ -54,6 +57,9 @@ type RelayConfig struct {
 	// LogLevel is debug, info, warn or error. Default info.
 	LogLevel  slog.Level
 	Telemetry TelemetryConfig
+	// SkipTestClaims is SKIP_TEST_CLAIMS: never deliver a test claim's messages (ADR 0026).
+	// Off unless set.
+	SkipTestClaims bool
 }
 
 // WorkerConfig is the worker's configuration, read from the environment as compose.yaml
@@ -129,6 +135,9 @@ func LoadAPIConfig(getenv func(string) string) (APIConfig, error) {
 	if cfg.Telemetry, err = telemetry(getenv, "api"); err != nil {
 		return APIConfig{}, err
 	}
+	if cfg.SkipTestClaims, err = skipTestClaims(getenv); err != nil {
+		return APIConfig{}, err
+	}
 	if cfg.HTTPAddr == "" {
 		cfg.HTTPAddr = ":8080"
 	}
@@ -152,7 +161,23 @@ func LoadRelayConfig(getenv func(string) string) (RelayConfig, error) {
 	if cfg.Telemetry, err = telemetry(getenv, "relay"); err != nil {
 		return RelayConfig{}, err
 	}
+	if cfg.SkipTestClaims, err = skipTestClaims(getenv); err != nil {
+		return RelayConfig{}, err
+	}
 	return cfg, nil
+}
+
+// skipTestClaims reads SKIP_TEST_CLAIMS: true, or false or empty for off. Anything else is
+// refused, because a misspelt value would otherwise leave the setting off without a word.
+func skipTestClaims(getenv func(string) string) (bool, error) {
+	switch v := getenv("SKIP_TEST_CLAIMS"); v {
+	case "", "false":
+		return false, nil
+	case "true":
+		return true, nil
+	default:
+		return false, fmt.Errorf("SKIP_TEST_CLAIMS: %q is neither true nor false", v)
+	}
 }
 
 // LoadWorkerConfig reads the worker's configuration as LoadAPIConfig reads the API's.

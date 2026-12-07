@@ -76,12 +76,18 @@ type Relay struct {
 	db        DB
 	deliverer Deliverer
 	log       *slog.Logger
+	// skipTestClaims leaves test claims' messages undelivered (ADR 0026).
+	skipTestClaims bool
 }
 
 // New returns a Relay that reads the outbox from db and delivers through d.
 func New(db DB, d Deliverer, log *slog.Logger) *Relay {
 	return &Relay{db: db, deliverer: d, log: log}
 }
+
+// SkipTestClaims makes the relay leave the messages of claims created by a test principal
+// (platform.TestPrincipalPrefix) unpublished and untouched (ADR 0026). Call it before Run.
+func (r *Relay) SkipTestClaims() { r.skipTestClaims = true }
 
 // DeliverNext delivers the next due message in its own transaction. It reports whether it
 // handled one, whether delivered, given up on, or rescheduled after a failure; false
@@ -94,7 +100,7 @@ func (r *Relay) DeliverNext(ctx context.Context) (bool, error) {
 	// A no-op once the transaction has committed.
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 
-	m, err := next(ctx, tx)
+	m, err := next(ctx, tx, r.skipTestClaims)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -160,7 +166,8 @@ func (r *Relay) DeliverNext(ctx context.Context) (bool, error) {
 // next locks the oldest message that is due and is the oldest undelivered message of its
 // claim, so a claim's messages reach its workflow in order. Rows another relay holds
 // are skipped, and a claim whose earlier message is waiting to be retried waits with it.
-func next(ctx context.Context, tx pgx.Tx) (Message, error) {
+// With skipTests, no message of a test claim is picked; only the outbox row is locked.
+func next(ctx context.Context, tx pgx.Tx, skipTests bool) (Message, error) {
 	var m Message
 	err := tx.QueryRow(ctx, `
 		SELECT o.id, o.event_id, o.claim_id, o.kind, o.workflow_id, o.name, o.payload, o.attempts,
@@ -173,9 +180,13 @@ func next(ctx context.Context, tx pgx.Tx) (Message, error) {
 		      WHERE earlier.claim_id = o.claim_id
 		        AND earlier.published_at IS NULL
 		        AND earlier.id < o.id)
+		  AND NOT ($1 AND EXISTS (
+		      SELECT 1 FROM claims c
+		      WHERE c.id = o.claim_id
+		        AND starts_with(c.created_by, $2)))
 		ORDER BY o.id
 		LIMIT 1
-		FOR UPDATE OF o SKIP LOCKED`).
+		FOR UPDATE OF o SKIP LOCKED`, skipTests, platform.TestPrincipalPrefix).
 		Scan(&m.ID, &m.EventID, &m.ClaimID, &m.Kind, &m.WorkflowID, &m.Name, &m.Payload, &m.Attempts,
 			&m.Traceparent)
 	return m, err

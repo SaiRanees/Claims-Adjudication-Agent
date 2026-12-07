@@ -63,8 +63,13 @@ func run() error {
 	}
 	defer tc.Close()
 
-	log.Info("relay running", "temporalNamespace", cfg.Temporal.Namespace, "taskQueue", workflow.TaskQueue)
-	if err := relay.New(pool, relay.NewTemporal(tc, workflow.TaskQueue), log).Run(ctx, idle); err != nil {
+	r := relay.New(pool, relay.NewTemporal(tc, workflow.TaskQueue), log)
+	if cfg.SkipTestClaims {
+		r.SkipTestClaims()
+	}
+	log.Info("relay running", "temporalNamespace", cfg.Temporal.Namespace, "taskQueue", workflow.TaskQueue,
+		"skipTestClaims", cfg.SkipTestClaims)
+	if err := r.Run(ctx, idle); err != nil {
 		return fmt.Errorf("running the relay: %w", err)
 	}
 	log.Info("stopped")

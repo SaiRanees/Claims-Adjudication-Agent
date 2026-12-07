@@ -71,6 +71,8 @@ func tasks() []task {
 			help: "Show the state of each service, the app's included"},
 		{name: "logs", args: "[service...]", group: groupStack, run: compose("logs", "--follow"),
 			help: "Follow the logs of every service, or of the ones named"},
+		{name: "stop-test-workflows", args: "[-yes]", group: groupStack, run: stopTestWorkflows,
+			help: "Count the running workflows of test claims; with -yes, terminate them (no row is deleted)"},
 
 		{name: "migrate", args: "[up|down N|version]", group: groupDB, run: migrate,
 			help: "Run golang-migrate as claims_owner; with no arguments, apply every migration"},

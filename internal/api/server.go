@@ -59,6 +59,8 @@ type Server struct {
 	limiter  *RateLimiter
 	log      *slog.Logger
 	draining atomic.Bool
+	// hideTestClaims leaves test claims out of the review queue (ADR 0026).
+	hideTestClaims bool
 }
 
 var _ apigen.StrictServerInterface = (*Server)(nil)
@@ -68,6 +70,10 @@ var _ apigen.StrictServerInterface = (*Server)(nil)
 func NewServer(c Claims, d Documents, limiter *RateLimiter, log *slog.Logger) *Server {
 	return &Server{claims: c, documents: d, limiter: limiter, log: log}
 }
+
+// HideTestClaims leaves test claims out of the review queue unless the caller filters by one's
+// claim (ADR 0026). Call it before the server takes requests.
+func (s *Server) HideTestClaims() { s.hideTestClaims = true }
 
 // Drain makes /healthz answer 503, so a load balancer stops sending new traffic while
 // the process shuts down.
