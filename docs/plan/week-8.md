@@ -74,7 +74,7 @@ Never the freeze, the test half or the honest report ([architecture.md](architec
   | Alert | Proposed rule | Why |
   | --- | --- | --- |
   | A review task past its target | Undecided, and its claim was submitted more than 10 days ago | The wording settles within 15 days of submission, so this leaves five. Which time that counts from is open ([ADR 0025](../adr/0025-asking-for-missing-documents.md)); `submitted_at` is the earlier, so it warns sooner |
-  | A failed or stuck workflow | A claim in `failed`, or in `submitted`, `validating`, `extracting` or `adjudicating` for over 2 hours | A rate-limited step gives up after an hour without progress. A workflow that breaks without moving its claim shows only as stuck |
+  | A failed or stuck workflow | A claim that became `failed` in the last 24 hours, or one in `submitted`, `validating`, `extracting` or `adjudicating` unchanged for over 2 hours | `failed` has no way out in the status chain, so without a window one failure would hold the alert on for good; the dashboard still lists every failed claim. A rate-limited step gives up after an hour without progress. A workflow that breaks without moving its claim shows only as stuck |
   | An ask past its due time | Still `awaiting_documents` 5 minutes after `due_at` | The workflow's timer moves the claim on, so one that stays is a stuck workflow |
 
   - Every view leaves out test claims (`created_by` starting `test-`, [ADR 0026](../adr/0026-skip-test-claims-on-the-dev-stack.md)). Without that, this machine's leftovers would hold every alert on.
@@ -95,7 +95,7 @@ Never the freeze, the test half or the honest report ([architecture.md](architec
   - **A disagreement** (an amount, quantity, unit price or date that differs, or a line only one pass has) keeps the first pass's value and flags the line `passes_disagree`, a new reason (an ADR 0022 amendment). Nothing is averaged, and the second pass moves no money.
 
   The alternative is a second pass that differs in what it sees, a re-rendered page or one page a request. That is more independent, and also a second input path to build and to get right.
-- [ ] **7. Degradations are drawn by our own Go code,** from PDFium's rendering: rotation, skew, blur, noise and low contrast, in integer arithmetic so the bytes are the same on Linux and Windows. Most become image-only PDFs, and a few JPEG photos, so the photo path is measured too. **No new dependency** (`golang.org/x/image` is only indirect today). Existing packets' pinned hashes don't move.
+- [ ] **7. Degradations are drawn by our own Go code,** from PDFium's rendering: rotation, skew, blur, noise and low contrast, in integer arithmetic so the bytes are the same on Linux and Windows. Most become image-only PDFs written by gopdf (pdfcpu stamps the time into what it writes), and a few JPEG photos, so the photo path is measured too. **No new dependency** (`golang.org/x/image` is only indirect today). Existing packets' pinned hashes don't move.
 - [ ] **8. When session 3 is cut.** Proposed: it is cut, whole, if Sai can't give it two quota days **beyond** session 5's five and session 6's one, or if its recording isn't complete after two. Cut means nothing of its code merges, because the freeze must not hold an unmeasured path; the ADR stays as proposed, and the README says degraded scans weren't built.
 - [ ] **9. The freeze takes the project as it is.** Recommended: no last round of tuning. The known misses stay and are reported:
   - the single call doesn't tie two cataract claims' eye drops to the operation;
@@ -112,7 +112,7 @@ Never the freeze, the test half or the honest report ([architecture.md](architec
 
   The alternative keeps the answers under git-ignored `out/`. Nobody could then replay the honest figures, and a cleanup could lose them midway.
 - [ ] **11. What may be fixed once the test half has started.** Proposed:
-  - A bug that **stops** the run may be fixed only if no stored answer's request hash changes and no dev-half figure moves. The report lists the fix and its commit.
+  - A bug that **stops** the run may be fixed only if every stored answer still answers a request the run builds, and no dev-half figure moves. The fix goes into the manifest as an amendment, with its commit and Sai's written approval, and the report lists it.
   - A bug that doesn't stop it is not fixed. The report states it, with its effect.
   - Anything else (a fix that would change a request, a model withdrawn or renamed, a changed quota) stops the run, and Sai decides. A partial run is never scored.
 - [ ] **12. The verdict on the test half moves the default.** Recommended, because [ADR 0020](../adr/0020-line-classifier-first-then-the-agent-loop.md) already says "the verdict is revisited then": the written rule is applied to the test half's figures, and if it names the other mode, `compose.yaml`, `.env.example` and an ADR 0020 addendum follow it. Both modes are frozen and both are reported, so nothing else changes. The addendum notes that the chosen mode's figure is then slightly flattering, since this half chose it. The alternative is to report the test verdict and keep the dev half's default.
@@ -172,7 +172,7 @@ The demo never shares a day with the test half: it writes to the same usage file
 - `endtoend --release` stops cleanly and prints only counts: answers stored and answers still missing. **It scores nothing and prints no result until none is missing,** so there is nothing to react to between days.
 - The stored answers are committed on the run's branch the same day.
 - After the reset the same command, from the same checkout, asks only for what is missing. The loop replays its stored turns.
-- Between days nothing changes but `evals/release/` and documents: the run refuses to resume if the tree differs from the frozen manifest.
+- Between days nothing changes but `evals/release/` and documents. The run refuses to resume if a hash in the manifest differs, or a stored answer no longer answers a request it builds. The one exception is a fix under item 11, recorded in the manifest first.
 - Nothing is skipped, sampled or substituted to finish sooner. The days are as many as it takes.
 
 ## How a claim moves
@@ -198,9 +198,9 @@ The claim's steps don't change in week 8. Session 3, if it runs, changes what ha
 - [ ] **ADR 0027** (items 1 and 2), with Sai's targets.
 - [ ] **A proof first:** the pinned image loads a provisioned PostgreSQL data source and one alert rule from mounted files, and reaches Postgres on the Compose network. If it can't, the session stops and reports.
 - [ ] **The role, the views and db-check,** in one commit, tried on a fresh volume and on this long-lived one.
-- [ ] **Tests for each view,** at the database, in a transaction that is rolled back, so no row is left for the relay: a task just inside and just past its target, a decided task, each stuck status, a `failed` claim, an ask before and after its due time, and a test claim that appears in none.
+- [ ] **Tests for each view,** at the database, in a transaction that is rolled back, so no row is left for the relay: a task just inside and just past its target, a decided task, each stuck status, a `failed` claim inside and outside the window, an ask before and after its due time, and a test claim that appears in none. The cases that must appear need a principal without the `test-` prefix, an exception to CLAUDE.md's rule that holds only inside the rolled-back transaction, and the test says so.
 - [ ] **The dashboard:** one page with a count and a list (claim ID, status, age, reason codes) for each of the three, and claims by status.
-- [ ] **The three alert rules,** each shown to fire and to clear on the running stack, with rows made for it and its screenshot in the PR.
+- [ ] **The three alert rules,** each shown to fire and to clear on the running stack, with its screenshot in the PR. The cases are bare rows written as `claims_owner` (a claim, and its task or document request, with no outbox row and no audit event) and deleted afterwards. A claim made through the API can't be removed, because its audit events can't be.
 
 Done when:
 
@@ -240,7 +240,7 @@ Done when:
 - [ ] **The second pass and the comparison,** with table tests: agreeing passes, each field disagreeing, a line in one pass only, and a text-layer range that is read once.
 - [ ] **One packet live first,** counted in the day, to check that image pages stay within the token limit and the schema holds.
 - [ ] **The recording** of the 25 dev packets in both modes, from a clean tree with the worker stopped. No prompt changes.
-- [ ] **The scoring and a fresh report by runs:** page types, line recall and exact amounts, wrong values both passes agreed on, payable exact and silent errors per mode, each beside the same scenarios' clean figures.
+- [ ] **The scoring and a fresh report by runs:** page types, line recall and exact amounts, wrong values both passes agreed on, payable exact and silent errors per mode, each beside the same scenarios' clean figures. **The strict count is this set's silent-error figure.** Every scanned claim already routes with `page_without_text_layer`, so both looser counts are 0 by construction, and the report says so. That reason stays out of `causes.go`'s related ones, or the strict count would be 0 by construction too.
 
 Done when:
 
@@ -255,17 +255,20 @@ Done when:
 - Docs: `docs/adr/0029-…` (the release run), and CLAUDE.md's rule 9 with Sai's sentence and its commands table.
 - The command: `cmd/evalrunner` (`endtoend --release` and `--estimate`; `extraction --release` removed) and `evals/endtoend` (the release store, the manifest, the report).
 - The measure: the share of deductions carrying a clause ID that the rule pack has.
+- `cmd/evalrunner orphans`: `evals/release/` is protected, so the run's answers are never listed for deletion.
+- Written only by runs: a fresh dev end-to-end report and its thresholds.
 
 - [ ] **Everything tuned is settled first:** items 3, 4 and 9, and session 3 merged or cut. After this session's merge, no prompt, model setting, schema, tool, rule, list, threshold, routing value or code on the claim's path changes before session 5 ends.
 - [ ] **ADR 0029** (items 10 and 11).
-- [ ] **The manifest,** written when the run first starts: the release commit, and the SHA-256 of every prompt in use, `models.yaml`, the schemas, the tools, `routing.yaml`, the rule pack, both transcribed lists, both `split.csv` files and the generator's version. A resume refuses any difference outside `evals/release/` and documents.
+- [ ] **The manifest,** written when the run first starts: the release commit, and the SHA-256 of every prompt in use, `models.yaml`, the schemas, the tools, `routing.yaml`, the rule pack, both transcribed lists, both `split.csv` files and the generator's version. A resume checks those hashes, rebuilds every stored answer's request and compares its hash, and refuses a commit other than the release commit or a recorded amendment's (commits that touch only `evals/release/` and documents aside).
 - [ ] **`endtoend --release`, live only:**
   - one run covers extraction, both modes and the adversarial test half, from one set of drafts;
   - it stores each answer before using it, and resumes;
   - it prints no score until nothing is missing;
   - it refuses a dirty tree, and refuses to start once a release report exists;
-  - `--estimate` renders the test packets and prints the calls needed, with no model call.
-- [ ] **The targets the report must answer,** from architecture.md. The clause-reference share is built here. Latency and cost have no honest measure on the free tier, so the report says "not measured" and gives tokens per claim.
+  - `--estimate` renders the test packets and prints the calls needed, with no model call;
+  - unlike `live` today, it starts when the day can't cover the whole run, and stops at the limit.
+- [ ] **The targets the report must answer,** from architecture.md. The clause-reference share is built here, and a fresh dev report and thresholds by runs add it, with every existing key unchanged, so each test figure has a dev one beside it. Latency and cost have no honest measure on the free tier, so the report says "not measured" and gives tokens per claim.
 - [ ] **Proofs at 0 calls:**
   - the release path, run over the **dev** half and answered from the committed cassettes into a scratch folder, gives the latest dev reports' figures exactly;
   - a provider that stops at a made daily limit, then a resume, asks only for what is missing;
@@ -281,6 +284,8 @@ Done when:
 ## Session 5: the test half, once
 
 **Files:** written only by the run: `evals/release/` (the manifest and the answers) and `evals/reports/release/`. Then ADR 0020's addendum, with `compose.yaml` and `.env.example` only if the default changes (item 12).
+
+The budget's table uses dev averages, and 30 of the 55 test claims are golden packets, which are small. `--estimate`'s figures replace it before the go-ahead.
 
 - [ ] **Before the first call:** a draft PR with the manifest and `--estimate`'s output; the day's count at zero; the worker stopped; one checkout for the whole run; and **Sai's go-ahead in the PR** (item 13).
 - [ ] **The run,** day after day until nothing is missing, committing each day's answers.
