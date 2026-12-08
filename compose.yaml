@@ -108,6 +108,16 @@ services:
       - "127.0.0.1:3000:3000" # Grafana
       - "127.0.0.1:4317:4317" # OTLP gRPC
       - "127.0.0.1:4318:4318" # OTLP HTTP
+    environment:
+      # Grafana reads it into the data source in deploy/grafana/datasource.yaml (ADR 0027).
+      CLAIMS_DASHBOARD_PASSWORD: ${CLAIMS_DASHBOARD_PASSWORD:?copy .env.example to .env}
+    # The project's data source, dashboard and alerts, each mounted on its own so the image's
+    # provisioning stays.
+    volumes:
+      - ./deploy/grafana/datasource.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/claims.yaml:ro
+      - ./deploy/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/claims.yaml:ro
+      - ./deploy/grafana/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/claims.yaml:ro
+      - ./deploy/grafana/claims-dashboard.json:/otel-lgtm/claims-dashboards/claims.json:ro
 
   migrate:
     image: migrate/migrate:v4.20.1

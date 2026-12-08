@@ -1,0 +1,10 @@
+# Where Grafana finds this project's dashboard (ADR 0027).
+apiVersion: 1
+providers:
+  - name: claims
+    folder: Claims
+    folderUid: claims
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/claims-dashboards

@@ -1,0 +1,18 @@
+# The claims database, read as claims_dashboard: the reporting views and nothing else
+# (ADR 0027). compose.yaml mounts this file on its own, beside the image's data sources.
+apiVersion: 1
+datasources:
+  - name: Claims Postgres
+    uid: claims-postgres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: claims_dashboard
+    editable: false
+    jsonData:
+      database: claims
+      sslmode: disable
+      postgresVersion: 1800
+      maxOpenConns: 5
+    secureJsonData:
+      password: $CLAIMS_DASHBOARD_PASSWORD
