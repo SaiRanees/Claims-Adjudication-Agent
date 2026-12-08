@@ -97,6 +97,44 @@ func TestGetAdjudicationByRole(t *testing.T) {
 	}
 }
 
+// TestGetAdjudicationListsExcludedDuplicates: a line left out as a repeat comes with the line
+// it repeats and its amount; an adjudication with none has no excludedLines at all (the golden
+// body above).
+func TestGetAdjudicationListsExcludedDuplicates(t *testing.T) {
+	a := storedAdjudication()
+	served := time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC)
+	a.Excluded = []claims.ExcludedLine{{
+		LineItemID: uuid.MustParse("01931111-2222-7333-8444-0000000000a2"), Label: "B2-L001",
+		DocumentID: uuid.MustParse("01931111-2222-7333-8444-000000000001"), Page: 3, Description: "Inj. Vancomycin 1 g",
+		ServiceDate: &served, AmountPaise: 84000, DuplicateOf: "B1-L010",
+	}}
+	c := storedClaim("alice")
+	c.Status = claims.StatusInReview
+	h, _ := newAPI(t, &fakeClaims{claim: c, adjudication: a})
+	rec := do(h, call{method: http.MethodGet, path: "/v1/claims/" + newClaimID.String() + "/adjudication", auth: "Bearer " + token(t, platform.RoleReviewer, "rev-1")})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body)
+	}
+	var got struct {
+		ExcludedLines json.RawMessage `json:"excludedLines"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ExcludedLines == nil {
+		t.Fatalf("no excludedLines in %s", rec.Body)
+	}
+	assertJSON(t, got.ExcludedLines, `[{
+		"id": "01931111-2222-7333-8444-0000000000a2",
+		"label": "B2-L001",
+		"description": "Inj. Vancomycin 1 g",
+		"serviceDate": "2026-10-02",
+		"amountPaise": 84000,
+		"duplicateOf": "B1-L010",
+		"source": {"documentId": "01931111-2222-7333-8444-000000000001", "page": 3}
+	}]`)
+}
+
 // TestGetAdjudicationNotFound: a claim with no adjudication (the engine
 // couldn't run it, or it hasn't reached one) and an unknown claim are 404s.
 func TestGetAdjudicationNotFound(t *testing.T) {

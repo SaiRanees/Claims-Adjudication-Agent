@@ -345,6 +345,7 @@ function ReviewLines({ a }: { a: Adjudication }) {
           })}
         </tbody>
       </table>
+      {a.excludedLines && a.excludedLines.length > 0 && <ExcludedLines lines={a.excludedLines} />}
       <h3 id="claim-flags-heading">Claim flags</h3>
       {claimFlags.length > 0 ? (
         <ul aria-labelledby="claim-flags-heading">
@@ -370,6 +371,39 @@ function ReviewLines({ a }: { a: Adjudication }) {
       ) : (
         <p>None.</p>
       )}
+    </>
+  );
+}
+
+/** ExcludedLines are the bill lines the engine didn't see, each repeating an earlier bill's line.
+ * They are shown apart: they have no category or payable, and a decision can't change them. */
+function ExcludedLines({ lines }: { lines: NonNullable<Adjudication["excludedLines"]> }) {
+  return (
+    <>
+      <h3 id="excluded-heading">Left out as duplicates</h3>
+      <p>Each repeats a line of an earlier bill. Only the earlier line is adjudicated.</p>
+      <table aria-labelledby="excluded-heading">
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col">Description</th>
+            <th scope="col">Duplicate of</th>
+            <th scope="col" className="money">
+              Billed
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.id}>
+              <th scope="row">{l.label}</th>
+              <td>{l.description}</td>
+              <td>{l.duplicateOf}</td>
+              <td className="money">{formatPaise(l.amountPaise)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }

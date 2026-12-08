@@ -998,6 +998,14 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LineItem"
+        excludedLines:
+          type: array
+          description: |
+            Bill lines left out of the engine's facts because they repeat a line of an earlier
+            bill (ADR 0022), in claim order; the same in every version. Absent when there are
+            none.
+          items:
+            $ref: "#/components/schemas/ExcludedLine"
         adjustments:
           type: array
           items:
@@ -1076,6 +1084,34 @@ components:
           description: The draft's flags on the line, such as `check_amount_on_row`.
           items:
             type: string
+        source:
+          $ref: "#/components/schemas/SourceRef"
+
+    ExcludedLine:
+      type: object
+      description: A bill line the engine didn't see, because it repeats an earlier bill's line.
+      required: [id, label, description, amountPaise, duplicateOf, source]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          description: The line's name in claim order, such as `B2-L003`.
+          maxLength: 32
+        description:
+          type: string
+        serviceDate:
+          type: string
+          format: date
+        amountPaise:
+          type: integer
+          format: int64
+          minimum: 0
+        duplicateOf:
+          type: string
+          description: The label of the earlier bill's line this one repeats, which is the one adjudicated.
+          maxLength: 32
         source:
           $ref: "#/components/schemas/SourceRef"
 
