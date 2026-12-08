@@ -233,9 +233,18 @@ Result, 8 December:
 
 **Files:** `docs/adr/0025-…` and `docs/adr/0022-…` (an addendum each), and this plan's result. No committed code, no model call and no report.
 
-- [ ] **Split `checklist_v2`'s 47 misses by item and cause,** from the committed cassettes with a throwaway test, as week 7's first step did. The finding goes in this plan.
-- [ ] **The gate** (item 3), as an ADR 0025 addendum with the figures.
-- [ ] **The floor** (item 4), as an ADR 0022 addendum: an open question, the dev half's right and wrong lines at exactly 90 and above it in each mode, how many more claims a floor of 91 would route, and what would decide it. The adversarial miss is mentioned as what raised the question, and as no evidence for the answer.
+- [x] **Split `checklist_v2`'s 47 misses by item and cause,** from the committed cassettes with a throwaway test, as week 7's first step did. The finding goes in this plan.
+- [x] **The gate** (item 3), as an ADR 0025 addendum with the figures.
+- [x] **The floor** (item 4), as an ADR 0022 addendum: an open question, the dev half's right and wrong lines at exactly 90 and above it in each mode, how many more claims a floor of 91 would route, and what would decide it. The adversarial miss is mentioned as what raised the question, and as no evidence for the answer.
+
+Result, 8 December:
+
+- **The 47 misses** are all a requirement judged differently from the truth; no item's presence is wrong.
+  - vii, investigation report: 39 (35 seeded, 4 golden). The requirement needs the line classifier. The report is absent in 33 and present in 6.
+  - viii, OT notes: 6, golden packets that print no procedure.
+  - xii, KYC: 2 (`golden-07`, `seeded-long-pharmacy-07`), where the claimed amount is over ₹1 lakh and the payable isn't.
+- **The floor,** at exactly 90 against above it, wrong of all lines: single 7 of 271 against 1 of 441; loop 2 of 262 against 4 of 478. A floor of 91 would give `low_confidence` to 16 more claims (single) and 30 more (loop), and route 1 more and 4 more.
+- **Method:** the dev half replayed from the committed cassettes at `2390634` with no key, through `scoreChecklistV2`'s own comparison and `AdjudicateMode`. A line is judged as the report judges it, from each claim's deciding classification, and routing's comparison is `confidence < floor`. A cause is which side of the requirement differed. The test was deleted, and no report was written.
 
 Done when:
 
@@ -371,7 +380,7 @@ Done when:
 ## Done by the end of week 8
 
 - [x] An operator sees review tasks past their target, failed and stuck workflows, and overdue asks, and is alerted to each.
-- [ ] Whether `checklist_v2` gates the ask is decided, and the floor's boundary is written down as open.
+- [x] Whether `checklist_v2` gates the ask is decided, and the floor's boundary is written down as open.
 - [ ] Degraded scans are read twice, grounded by agreement and scored on the dev half, or the README says they were cut.
 - [ ] The test half ran once, and its report is committed, replayable and quoted as it came out.
 - [ ] The README, the architecture's "as built" section, the runbook and the video describe the system that was measured.
