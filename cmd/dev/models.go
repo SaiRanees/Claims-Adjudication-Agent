@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 )
@@ -158,6 +159,44 @@ func recordFixtures(ctx context.Context, _ []string) error {
 		return err
 	}
 	return run(ctx, nil, "go", recordFixturesRun...)
+}
+
+// recordAdversarialRun records the adversarial set's dev half in both agent modes into
+// evals/extraction/adversarial/cassettes, calling only for requests without a cassette, so a run
+// stopped by the day's limit continues by replaying what it has. No timeout, as for record-pages.
+var recordAdversarialRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordAdversarial$",
+	"./evals/extraction/",
+}
+
+// treeStatus is `git status --porcelain`; tests replace it.
+var treeStatus = func(ctx context.Context) (string, error) {
+	out, err := exec.CommandContext(ctx, "git", "status", "--porcelain").Output()
+	return string(out), err
+}
+
+// refuseDirtyTree holds a recording to a clean tree, so its cassettes name a commit.
+func refuseDirtyTree(ctx context.Context) error {
+	status, err := treeStatus(ctx)
+	if err != nil {
+		return fmt.Errorf("git status: %w", err)
+	}
+	if strings.TrimSpace(status) != "" {
+		return fmt.Errorf("record from a clean tree (CLAUDE.md, rule 9); commit first, the cassettes of an earlier run included:\n%s", status)
+	}
+	return nil
+}
+
+// recordAdversarial records the adversarial set with the key from .env.
+func recordAdversarial(ctx context.Context, _ []string) error {
+	if err := refuseDirtyTree(ctx); err != nil {
+		return err
+	}
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	return run(ctx, nil, "go", recordAdversarialRun...)
 }
 
 // recordPages runs the classification record with the key from .env.

@@ -125,6 +125,8 @@ func tasks() []task {
 			help: "Run the line classifier live on the named dev-half claims (the first five without any), writing no cassette; refuses while the worker runs (never in CI)"},
 		{name: "record-fixtures", group: groupGo, run: recordFixtures,
 			help: "Record each fixture's page, bill and classifier calls into evals/extraction/fixtures/cassettes, only requests without a cassette (never in CI)"},
+		{name: "record-adversarial", group: groupGo, run: recordAdversarial,
+			help: "Record the adversarial set's 15 dev packets in both agent modes, only requests without a cassette; from a clean tree, stops at the day's limit, refuses while the worker runs (never in CI)"},
 		{name: "workflow-dev-half", args: "[single|loop|both]", group: groupGo, run: workflowDevHalf,
 			help: "Run every seeded dev claim through the API, outbox and workflow on a replay client and compare each with the end-to-end eval (stack up, app and otel-lgtm stopped)"},
 		{name: "workflow-review", args: "[-export]", group: groupGo, run: workflowReview,

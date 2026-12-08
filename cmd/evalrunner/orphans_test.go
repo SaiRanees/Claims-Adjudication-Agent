@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
@@ -27,6 +28,14 @@ func cassetteFile(t *testing.T, root, folder, job, version, hash string) {
 	}
 	if err := os.WriteFile(filepath.Join(dir, hash+".json"), b, 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestOrphansReadTheAdversarialCassettes: a prompt change must list the adversarial set's
+// cassettes with the others, since none is deleted without being listed.
+func TestOrphansReadTheAdversarialCassettes(t *testing.T) {
+	if want := filepath.Join("evals", "extraction", "adversarial", "cassettes"); !slices.Contains(cassetteRoots, want) {
+		t.Errorf("the roots %q leave out %s", cassetteRoots, want)
 	}
 }
 
