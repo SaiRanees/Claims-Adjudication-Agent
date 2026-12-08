@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "f0bc39d858b56178aa046829c4cf207e6077a83e28793112d8178e34317760a0",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "2db8a6e6ae5b30ca8686a8ec197e939dbc0a026dffaefb9b5412fcef9e1655f9",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"17/05/2025\",\n  \"diagnosis\": \"Community-acquired pneumonia\",\n  \"discharge_date\": \"22/05/2025\",\n  \"document_number\": \"SYN-DS-200106\",\n  \"history\": \"Cough with yellow sputum and high fever for five days, breathless on walking for two days. Crackles at the right lung base.\",\n  \"hospital_registration\": \"SYN-HR-2106\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"12/05/2025\",\n  \"patient_name\": \"Farhan Acharya\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"17/05/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"22/05/2025\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Pooja Venkatesh\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 258,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:46:34Z"
+}

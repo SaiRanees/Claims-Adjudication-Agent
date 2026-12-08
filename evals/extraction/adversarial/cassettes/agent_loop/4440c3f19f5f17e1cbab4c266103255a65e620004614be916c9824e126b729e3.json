@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "hash": "4440c3f19f5f17e1cbab4c266103255a65e620004614be916c9824e126b729e3",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v1",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "4dbb5a85b3f868fbe7df4c874fbdea062cad5d15a75031077488c11dbaedc5a7"
+      },
+      {
+        "role": "tool",
+        "sha256": "4211ad4e31e990b128a7927d638f7d59d23dad282a46939bec37628ec3f3942d"
+      },
+      {
+        "role": "model",
+        "sha256": "14688a8283197f3e64524494cede70e93addd2e918e29b59e9113ff7c202bb18"
+      },
+      {
+        "role": "tool",
+        "sha256": "27d0e7f5f0ca5d1f3b6c0af3ce03d280312a82d3266a23f8f1acb75c3ba56adb"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 9067,
+    "cached_input_tokens": 6092,
+    "output_tokens": 32,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:49:46Z",
+  "calls": [
+    {
+      "id": "call_17497472950072307831",
+      "name": "flag_for_review",
+      "arguments": {
+        "labels": [
+          "B1-L003"
+        ],
+        "reason": "category_uncertain"
+      },
+      "signature": "EqMBCqABAVjVB3ui44q//4hG3q3jDev/SBhHPd3r4shIgm39EwU+6glWOrqmZ6uTnITHHwl6kxA2ZrMkgqz8KjJE7R3GcLcQLiI1DrLi8SXqYP+fe1UM8LHaz+RiY6YdaAW0jq91rX8sCxXSPqTIOgWcV6Rh6mPTqj83hvV3FPJy/A90dOLG2e9ylvEjs8zmQ1emgrSC1zxTeQLhgQlq7FNeJQWN8g=="
+    }
+  ]
+}

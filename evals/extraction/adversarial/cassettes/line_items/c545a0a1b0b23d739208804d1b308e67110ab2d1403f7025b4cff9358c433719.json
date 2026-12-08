@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "c545a0a1b0b23d739208804d1b308e67110ab2d1403f7025b4cff9358c433719",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b31f2d835041714d0673eeb3159d647fae08c6ef5e60e912eee3117154d87b8c",
+          "pages": [
+            8
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"18/03/2026\",\n    \"bill_number\": \"SYN-PH-211701\",\n    \"discount\": null,\n    \"gross_total\": \"₹821.50\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹821.50\",\n    \"patient_name\": \"Lata Iyengar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"124.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"14/03/2026\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"192.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"14/03/2026\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"205.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"58.00\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"13.00\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"16/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"165.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16/03/2026\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"42.00\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"20\",\n      \"service_date\": \"17/03/2026\",\n      \"unit_price\": \"2.10\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 810,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:45:49Z"
+}

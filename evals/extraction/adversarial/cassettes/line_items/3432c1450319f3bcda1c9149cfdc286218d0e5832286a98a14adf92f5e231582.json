@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "3432c1450319f3bcda1c9149cfdc286218d0e5832286a98a14adf92f5e231582",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "f5b1e9ebd8e7064f1876310392ae67587b083be0fe53bc253519db5127e1b322",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"24-Nov-2025\",\n    \"bill_number\": \"SYN-IP-210901\",\n    \"discount\": null,\n    \"gross_total\": \"Rs. 26,500.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"Rs. 26,500.00\",\n    \"patient_name\": \"Hema Chatterjee\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"16,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"20-Nov-2025\",\n      \"unit_price\": \"4,000.00\"\n    },\n    {\n      \"amount\": \"2,000.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"20-Nov-2025\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"4,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"20-Nov-2025\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"21-Nov-2025\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"21-Nov-2025\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"21-Nov-2025\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20-Nov-2025\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23-Nov-2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"ADMISSION/REGISTRATION CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20-Nov-2025\",\n      \"unit_price\": \"300.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 871,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:44:34Z"
+}

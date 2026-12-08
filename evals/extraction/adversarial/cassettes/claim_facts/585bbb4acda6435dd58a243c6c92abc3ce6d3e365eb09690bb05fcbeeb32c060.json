@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "585bbb4acda6435dd58a243c6c92abc3ce6d3e365eb09690bb05fcbeeb32c060",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "344b97e1b6cec55001fe596c8c131c7e19c7e9282b49703ff7b647bad0044ce7",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"30/07/2025\",\n  \"diagnosis\": \"Left ureteric calculus with hydronephrosis\",\n  \"discharge_date\": \"02/08/2025\",\n  \"document_number\": \"SYN-DS-200128\",\n  \"history\": \"Colicky pain in the left loin radiating to the groin for a week, with vomiting. CT showed an 8 mm stone in the lower ureter.\",\n  \"hospital_registration\": \"SYN-HR-2128\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"18/02/2025\",\n  \"patient_name\": \"Dinesh Gill\",\n  \"procedure\": \"Ureteroscopic lithotripsy with DJ stenting\",\n  \"stay\": [\n    {\n      \"from\": \"30/07/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"02/08/2025\"\n    }\n  ],\n  \"surgery_date\": \"31/07/2025\",\n  \"treating_doctor\": \"Dr. Farhan Siddiqui\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 288,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:47:01Z"
+}

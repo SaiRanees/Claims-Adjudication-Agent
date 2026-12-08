@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "65764f776abb100b9943a17ed67b18de8e306c2bfe5e05b257475710eeea6e4d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "5ba6f96b3a27b0663e02d303ccab4502db3a799858a8f46d66911d720630129e",
+          "pages": [
+            8
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"15/07/2026\",\n    \"bill_number\": \"SYN-PH-210501\",\n    \"discount\": null,\n    \"gross_total\": \"₹1,170.50\",\n    \"hospital_name\": \"Chandmora Medical Centre\",\n    \"net_total\": \"₹1,170.50\",\n    \"patient_name\": \"Farzana Acharya\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"10/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"25.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"10/07/2026\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"186.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/07/2026\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"55.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/07/2026\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"144.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"16.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"84.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"28.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"59.50\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"14/07/2026\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"10.50\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"14/07/2026\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"430.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"14/07/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"110.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"14/07/2026\",\n      \"unit_price\": \"11.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 1146,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:44:12Z"
+}

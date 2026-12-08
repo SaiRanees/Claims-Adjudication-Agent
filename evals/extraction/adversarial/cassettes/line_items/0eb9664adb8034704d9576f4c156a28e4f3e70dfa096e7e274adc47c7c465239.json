@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "0eb9664adb8034704d9576f4c156a28e4f3e70dfa096e7e274adc47c7c465239",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "9e146bf9493602d252df1272eec83138beab84f5bb5cd79ddec2c7c745fd4430",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"18/10/2025\",\n    \"bill_number\": \"SYN-PH-211301\",\n    \"discount\": null,\n    \"gross_total\": \"₹1,459.00\",\n    \"hospital_name\": \"Chandmora Medical Centre\",\n    \"net_total\": \"₹1,459.00\",\n    \"patient_name\": \"Jyoti Gill\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"38.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"14/10/2025\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"590.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15/10/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"735.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"16/10/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"84.50\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"16/10/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"11.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17/10/2025\",\n      \"unit_price\": \"11.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 560,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:43:55Z"
+}

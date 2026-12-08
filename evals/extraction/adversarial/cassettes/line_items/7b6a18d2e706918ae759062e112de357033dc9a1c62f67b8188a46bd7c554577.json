@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "hash": "7b6a18d2e706918ae759062e112de357033dc9a1c62f67b8188a46bd7c554577",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b31f2d835041714d0673eeb3159d647fae08c6ef5e60e912eee3117154d87b8c",
+          "pages": [
+            6,
+            7
+          ],
+          "derivation": 1
+        }
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "c83e0d131ebbeffc8f505fc2791c39598f51d6656f88ebb27259226b182184fd",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"18/03/2026\",\n    \"bill_number\": \"SYN-IP-211701\",\n    \"discount\": null,\n    \"gross_total\": \"₹28,750.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹28,750.00\",\n    \"patient_name\": \"Lata Iyengar\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"15,000.00\",\n      \"description\": \"Room Rent - Twin Sharing\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"13/03/2026\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"13/03/2026\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"6,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"13/03/2026\",\n      \"unit_price\": \"1,200.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"15/03/2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"350.00\",\n      \"description\": \"Widal Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"13/03/2026\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"1,400.00\",\n      \"description\": \"Blood Culture and Sensitivity\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16/03/2026\",\n      \"unit_price\": \"1,400.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14/03/2026\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"1,200.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16/03/2026\",\n      \"unit_price\": \"1,200.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1762,
+    "cached_input_tokens": 0,
+    "output_tokens": 798,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:45:45Z"
+}
