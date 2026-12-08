@@ -533,6 +533,21 @@ type Adjudication struct {
 	CreatedAt    time.Time
 	Lines        []AdjudicationLine
 	Adjustments  []Adjustment
+	// Excluded are the draft's lines the engine didn't see as repeats of an earlier bill's
+	// (ADR 0022). They belong to the claim's draft, so every version lists the same.
+	Excluded []ExcludedLine
+}
+
+// ExcludedLine is a draft line left out as a duplicate. It has no category or payable.
+type ExcludedLine struct {
+	LineItemID  uuid.UUID
+	Label       string
+	DocumentID  uuid.UUID
+	Page        int32
+	Description string
+	ServiceDate *time.Time
+	AmountPaise int64
+	DuplicateOf string
 }
 
 // AdjudicationLine is one line of an adjudication, with its draft line.
@@ -595,6 +610,17 @@ func (s *Store) LatestAdjudication(ctx context.Context, claimID uuid.UUID) (Adju
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return Adjudication{}, err
+	}
+	// An exact repeat's amount was read, or it wouldn't have matched, so amount_paise is never
+	// null here.
+	rows, err = s.db.Query(ctx, `
+		SELECT id, label, document_id, page_number, description, service_date, amount_paise, candidates->>'duplicate_of'
+		FROM line_items WHERE claim_id = $1 AND candidates ? 'duplicate_of' ORDER BY label`, claimID)
+	if err != nil {
+		return Adjudication{}, fmt.Errorf("reading claim %s's excluded lines: %w", claimID, err)
+	}
+	if a.Excluded, err = pgx.CollectRows(rows, pgx.RowToStructByPos[ExcludedLine]); err != nil {
+		return Adjudication{}, fmt.Errorf("reading claim %s's excluded lines: %w", claimID, err)
 	}
 	rows, err = s.db.Query(ctx, `
 		SELECT id, line_item_id, rule_id, clause_id, deducted_paise, explanation

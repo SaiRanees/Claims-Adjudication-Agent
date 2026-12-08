@@ -28,6 +28,7 @@ func endtoendCommand(ctx context.Context, args []string, stdout, stderr io.Write
 	check := flags.Bool("check", false, "replay and compare with the latest committed report; write nothing")
 	cassettes := flags.String("cassettes", filepath.Join("evals", "extraction", "cassettes"), "the cassette directory")
 	fixtures := flags.String("fixture-cassettes", filepath.Join("evals", "extraction", "fixtures", "cassettes"), "the fixtures' cassette directory")
+	adversarial := flags.String("adversarial-cassettes", filepath.Join("evals", "extraction", "adversarial", "cassettes"), "the adversarial set's cassette directory")
 	out := flags.String("out", endtoend.ReportDir, "where reports are written and the latest is read")
 	thresholds := flags.String("thresholds", endtoend.ThresholdsPath, "the thresholds --check holds the replay to")
 	if err := flags.Parse(args); err != nil {
@@ -57,7 +58,7 @@ func endtoendCommand(ctx context.Context, args []string, stdout, stderr io.Write
 		return false, err
 	}
 	defer func() { _ = pdfium.Close() }()
-	res, err := endtoend.Run(ctx, *cassettes, *fixtures, packets, pdfium)
+	res, err := endtoend.Run(ctx, *cassettes, *fixtures, *adversarial, packets, pdfium)
 	if err != nil {
 		return false, err
 	}
@@ -161,5 +162,13 @@ func summarizeEndToEnd(w io.Writer, r endtoend.Report) {
 			x.Path.Requests, x.Own.Requests)
 	}
 	fmt.Fprintf(w, "fixtures %d/%d pass; %d cassette misses for the worker's jobs\n", m.FixturesPassed.N, m.FixturesPassed.Of, len(m.Misses))
+	if a := m.Adversarial; a != nil {
+		for _, mode := range endtoend.Modes {
+			x := a.Modes[mode]
+			fmt.Fprintf(w, "adversarial %-6s caught %d/%d, payable exact %d/%d, silent errors %d (%d strict)\n",
+				mode, x.Caught.N, x.Caught.Of, x.Payable.N, x.Payable.Of, x.SilentErrors, x.SilentErrorsStrict)
+		}
+		fmt.Fprintf(w, "adversarial cassette misses: %d\n", a.MissCount)
+	}
 	fmt.Fprintf(w, "verdict: AGENT_MODE=%s (%s)\n", r.Verdict.Default, r.Verdict.Why)
 }

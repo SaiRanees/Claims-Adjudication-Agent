@@ -109,6 +109,20 @@ func adjudicationView(a claims.Adjudication) (apigen.Adjudication, error) {
 		}
 		view.LineItems = append(view.LineItems, li)
 	}
+	if len(a.Excluded) > 0 {
+		excluded := make([]apigen.ExcludedLine, 0, len(a.Excluded))
+		for _, l := range a.Excluded {
+			el := apigen.ExcludedLine{
+				ID: l.LineItemID, Label: l.Label, Description: l.Description, AmountPaise: l.AmountPaise,
+				DuplicateOf: l.DuplicateOf, Source: apigen.SourceRef{DocumentID: l.DocumentID, Page: l.Page},
+			}
+			if l.ServiceDate != nil {
+				el.ServiceDate = &openapi_types.Date{Time: *l.ServiceDate}
+			}
+			excluded = append(excluded, el)
+		}
+		view.ExcludedLines = &excluded
+	}
 	for _, adj := range a.Adjustments {
 		view.Adjustments = append(view.Adjustments, apigen.Adjustment{
 			ID: adj.ID, LineItemID: adj.LineItemID, RuleID: adj.RuleID, ClauseID: adj.ClauseID,

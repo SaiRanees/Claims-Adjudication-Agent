@@ -168,6 +168,49 @@ func TestSaveAdjudication(t *testing.T) {
 	}
 }
 
+// TestLatestAdjudicationListsExcludedDuplicates: a line the draft marked as a repeat of an
+// earlier bill's isn't one of the adjudication's lines, and is listed beside them with the line
+// it repeats.
+func TestLatestAdjudicationListsExcludedDuplicates(t *testing.T) {
+	pool := connect(t)
+	ctx := context.Background()
+	s, id, doc := adjudicatingClaim(t, pool)
+	d := draftRow(doc, "lines-with-a-repeat")
+	d.Lines = append(d.Lines, claims.LineItemRow{
+		Label: "B2-L001", DocumentID: doc, Page: 2, BillType: "pharmacy_bill", Description: "Room Rent",
+		Quantity: i64(4), UnitPricePaise: i64(200000), AmountPaise: i64(800000),
+		Candidates: json.RawMessage(`{"duplicate_of":"B1-L001"}`), Flags: []string{"duplicate_line"},
+	})
+	ids, _, err := s.SaveDraft(ctx, id, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.SaveAdjudication(ctx, id, claims.Routed{
+		Adjudication: &claims.AdjudicationRow{
+			ClassificationID: classify(t, s, id), RulePack: "arogya-sanjeevani/godigit-2024@1", EngineVersion: "0.1.0",
+			ClaimedPaise: 800000, BilledPaise: 800000, PayablePaise: 800000, Flags: json.RawMessage(`[]`),
+			Lines: []claims.AdjudicationLineRow{{Label: "B1-L001", Category: "room-rent", Confidence: 95, BilledPaise: 800000, PayablePaise: 800000}},
+		},
+		Reasons: []string{"duplicate_line"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	a, err := s.LatestAdjudication(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []claims.ExcludedLine{{
+		LineItemID: ids["B2-L001"], Label: "B2-L001", DocumentID: doc, Page: 2, Description: "Room Rent",
+		AmountPaise: 800000, DuplicateOf: "B1-L001",
+	}}
+	if !slices.Equal(a.Excluded, want) {
+		t.Errorf("excluded %+v, want %+v", a.Excluded, want)
+	}
+	if len(a.Lines) != 1 || a.Lines[0].Label != "B1-L001" {
+		t.Errorf("lines %+v, want only B1-L001", a.Lines)
+	}
+}
+
 // TestSaveAdjudicationWithoutAnEngineRun: a claim the engine can't run gets
 // its task and its reasons, moves to in_review, and has no adjudication.
 func TestSaveAdjudicationWithoutAnEngineRun(t *testing.T) {

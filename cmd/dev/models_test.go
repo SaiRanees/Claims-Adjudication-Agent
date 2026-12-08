@@ -28,6 +28,42 @@ func TestCallsModel(t *testing.T) {
 	}
 }
 
+// TestRecordAdversarialStartsOnlyWhenItMay: the adversarial cassettes are recorded from a clean
+// tree (CLAUDE.md, rule 9) and never beside the worker. Both refusals come before any model call.
+func TestRecordAdversarialStartsOnlyWhenItMay(t *testing.T) {
+	t.Setenv(modelKeyVar, "a-key-that-is-not-used")
+	defer func(f func(context.Context) []string) { runningServices = f }(runningServices)
+	defer func(f func(context.Context) (string, error)) { treeStatus = f }(treeStatus)
+
+	for _, tc := range []struct {
+		name    string
+		status  string
+		running []string
+		want    string
+	}{
+		{"an uncommitted change", " M evals/extraction/adversarial.go\n", nil, "clean tree"},
+		{"an untracked cassette", "?? evals/extraction/adversarial/cassettes/x.json\n", nil, "clean tree"},
+		{"the worker runs", "", []string{"worker"}, workerContainer},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			treeStatus = func(context.Context) (string, error) { return tc.status, nil }
+			runningServices = func(context.Context) []string { return tc.running }
+			err := recordAdversarial(context.Background(), nil)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("recordAdversarial = %v, want a refusal naming %q", err, tc.want)
+			}
+		})
+	}
+	treeStatus = func(context.Context) (string, error) { return "", nil }
+	if err := refuseDirtyTree(context.Background()); err != nil {
+		t.Errorf("a clean tree is refused: %v", err)
+	}
+	if got := strings.Join(recordAdversarialRun, " "); !strings.Contains(got, "-tags live") ||
+		!strings.Contains(got, "-run ^TestRecordAdversarial$ ./evals/extraction/") {
+		t.Errorf("record-adversarial runs %q", got)
+	}
+}
+
 // TestModelTasksRefuseWhileTheWorkerRuns: a record, smoke or live eval task never starts beside
 // the app's worker, which counts the same day's requests in the same file, and the refusal names
 // the container. Without the worker (or without Docker) they start as before.

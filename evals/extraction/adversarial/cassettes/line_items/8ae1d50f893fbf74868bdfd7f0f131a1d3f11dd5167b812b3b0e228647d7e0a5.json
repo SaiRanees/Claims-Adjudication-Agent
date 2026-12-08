@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "8ae1d50f893fbf74868bdfd7f0f131a1d3f11dd5167b812b3b0e228647d7e0a5",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "a36e983eddb55b4354b750a2db542ac33fc5f9a6c06d52595c65d8470fe76e0d",
+          "pages": [
+            10
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"20/09/2025\",\n    \"bill_number\": \"SYN-PH-211401\",\n    \"discount\": null,\n    \"gross_total\": \"₹10,738.80\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"₹10,738.80\",\n    \"patient_name\": \"Jatin Gill\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"124.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"17/09/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"18.00\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"12\",\n      \"service_date\": \"18/09/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"10.80\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"18/09/2025\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"175.00\",\n      \"description\": \"Fluid Normal Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"18/09/2025\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"19/09/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"11.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"19/09/2025\",\n      \"unit_price\": \"11.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 653,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:44:04Z"
+}

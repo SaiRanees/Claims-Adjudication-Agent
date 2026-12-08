@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "cf9f0b0edc0cedfc7d18c89c025fe6d482e85ebc51e512bb5460e1e28eef1d54",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "3601598f4f3cd8ce12c779a3d0bbaf8b7965a3eae3532376a95383dcd8684930",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"18/09/2025\",\n  \"diagnosis\": \"Dengue fever with thrombocytopenia\",\n  \"discharge_date\": \"21/09/2025\",\n  \"document_number\": \"SYN-DS-200101\",\n  \"history\": \"Fever with body ache and headache for four days, with a rash on the arms since yesterday. Platelets 62,000 on an outside test.\",\n  \"hospital_registration\": \"SYN-HR-2101\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"13/09/2025\",\n  \"patient_name\": \"Chitra Mistry\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"18/09/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"21/09/2025\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Tanvir Ahmed\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 268,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:53:14Z"
+}

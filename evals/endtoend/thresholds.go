@@ -39,12 +39,16 @@ const (
 // scored, and every denominator, pinned; every score's numerator floored; the
 // three silent-error counts capped. The share routed, the reasons, requests and
 // tokens describe a run and aren't held: routing more is the safe direction,
-// and a cost isn't a regression in the payable.
+// and a cost isn't a regression in the payable. The adversarial set is held
+// the same way under its own keys, with its caught count floored and its misses
+// capped.
 func kindOf(path string) kind {
 	seg := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	switch {
 	case len(seg) < 2 || seg[0] != "metrics":
 		return notHeld
+	case seg[1] == "adversarial":
+		return adversarialKind(seg[2:])
 	case len(seg) == 2 && (seg[1] == "claims" || seg[1] == "golden_claims"):
 		return pinned
 	case len(seg) == 3 && seg[1] == "fixtures_passed":
@@ -55,6 +59,21 @@ func kindOf(path string) kind {
 		return ceiling
 	case len(seg) == 5 && seg[1] == "modes" && scored[seg[3]]:
 		return ratioKind(seg[4])
+	}
+	return notHeld
+}
+
+// adversarialKind says how a metric under /metrics/adversarial is held.
+func adversarialKind(seg []string) kind {
+	switch {
+	case len(seg) == 1 && seg[0] == "claims":
+		return pinned
+	case len(seg) == 1 && seg[0] == "miss_count":
+		return ceiling
+	case len(seg) == 3 && seg[0] == "modes" && ceilings[seg[2]]:
+		return ceiling
+	case len(seg) == 4 && seg[0] == "modes" && (seg[2] == "computed" || seg[2] == "payable" || seg[2] == "caught"):
+		return ratioKind(seg[3])
 	}
 	return notHeld
 }
@@ -171,6 +190,9 @@ const thresholdsHeader = `# Thresholds for the end-to-end eval on the dev half (
 #           ignoring incomplete_packet, and on the stricter count, in each mode).
 # max_worker_job_misses: requests without a cassette that the worker's jobs may have,
 #           line_classifier and agent_loop included.
+#
+# /metrics/adversarial/ is the adversarial set, held apart: its claims and denominators
+# pinned, its planted problems caught floored, its silent errors and misses capped.
 #
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 `

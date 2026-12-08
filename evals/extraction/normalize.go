@@ -433,22 +433,31 @@ func scoreChecklist(tr datagen.Truth, parts []jobs.Part, derived jobs.ClaimConte
 // wordingUIN is the wording the eval's packets are drawn from.
 const wordingUIN = "GODHLIP24179V022324"
 
-// normalizeAll normalises every packet whose bills and discharge summaries
-// all have an answer, and scores the drafts and the checklist each derives.
-// A packet with a part still unanswered is counted as skipped, and its
-// checklist isn't scored. The register is the specs' hospitals, for the
-// packets being evaluated only, so a half never reads the other's specs.
-func normalizeAll(res *Result, m *Metrics, packets []Packet, bills LineRun, facts FactsRun) error {
+// registerFor is the register of the packets' own specs, from the scenarios
+// and the adversarial set, so a half never reads the other's specs.
+func registerFor(packets []Packet) ([]jobs.Hospital, error) {
 	specs, err := Specs()
 	if err != nil {
-		return err
+		return nil, err
+	}
+	adversarial, err := Adversarial()
+	if err != nil {
+		return nil, err
 	}
 	inRun := map[string]bool{}
 	for _, pk := range packets {
 		inRun[pk.ID] = true
 	}
-	specs = slices.DeleteFunc(specs, func(s datagen.Spec) bool { return !inRun[s.ID] })
-	register, err := RegisterOf(specs)
+	specs = slices.DeleteFunc(append(specs, adversarial...), func(s datagen.Spec) bool { return !inRun[s.ID] })
+	return RegisterOf(specs)
+}
+
+// normalizeAll normalises every packet whose bills and discharge summaries
+// all have an answer, and scores the drafts and the checklist each derives.
+// A packet with a part still unanswered is counted as skipped, and its
+// checklist isn't scored.
+func normalizeAll(res *Result, m *Metrics, packets []Packet, bills LineRun, facts FactsRun) error {
+	register, err := registerFor(packets)
 	if err != nil {
 		return err
 	}

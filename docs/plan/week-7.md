@@ -164,7 +164,7 @@ Never session 1, and never the "no dev draft moves" proof in session 3.
   - The alternative is rows in `split.csv` under a new claim type, with every reader above taught to leave the set out. That is more code that must each be right, for the same result.
   - The report gains `/metrics/adversarial/…` for each mode: payable exact, planted problem caught, and strict silent errors. Its thresholds are added at their first values.
   - **Each spec states its expected reasons** (`expect.reasons`), and the eval reads them from the spec. The truth's shape doesn't change, so no generator v5 is needed.
-  - **Nothing is tuned on the set in week 7.** v2 is frozen, and a miss is reported, not fixed.
+  - **Nothing is tuned on the set in week 7.** It is recorded on prompt v1 (v2 was rejected in session 1; Sai, 7 December), and a miss is reported, not fixed.
   - **The layout: eight planted problems, 30 packets.** Each problem has packets in both halves: 2 + 2 for six problems, 2 + 1 for one and 1 + 2 for the last, so 15 and 15.
 
   | Planted problem (architecture.md) | Packets | What should catch it | Exists today? |
@@ -430,9 +430,9 @@ Done when:
   - a test pins the request hashes of every dev-half classifier and loop request.
 - [x] **Deduplication and the name check,** each with table tests: an exact pair, each kind of near pair, a pair on one bill (not cross-bill, so untouched), and a name with an honorific and spacing differences.
 - [x] **The generator's planted fields.** Existing packets render byte-identically: the pinned PDF and truth hashes don't move. If one would, the session stops.
-- [ ] **The 30 specs** (item 10), written once by `datagen adversarial`, each with its planted problem and expected reasons. They are checked by Sai before anything is recorded, then listed with their halves in the set's own `split.csv`. The dev half's `split.csv`, the seed and M3's gate don't change, and a test holds the dev half at 57.
-- [ ] **The recording,** on the frozen v2: the 15 dev packets, by `dev record-adversarial`, from a clean tree with the worker stopped. This is one day, or two in the worst case.
-- [ ] **The scoring and a fresh report by runs,** with the adversarial thresholds added at their first values and every existing key unchanged. Every planted problem that isn't caught is listed with the reasons its claim did have.
+- [x] **The 30 specs** (item 10), written once by `datagen adversarial`, each with its planted problem and expected reasons. They are checked by Sai before anything is recorded, then listed with their halves in the set's own `split.csv`. The dev half's `split.csv`, the seed and M3's gate don't change, and a test holds the dev half at 57.
+- [x] **The recording,** on prompt v1: the 15 dev packets, by `dev record-adversarial`, from a clean tree with the worker stopped. This is one day, or two in the worst case.
+- [x] **The scoring and a fresh report by runs,** with the adversarial thresholds added at their first values and every existing key unchanged. Every planted problem that isn't caught is listed with the reasons its claim did have.
 
 Done when:
 
@@ -440,6 +440,56 @@ Done when:
 - the 30 specs are committed, and the 15 dev packets are recorded in both modes with no miss;
 - the report scores the set per mode and names each uncaught planted problem;
 - and `go run ./cmd/dev check` passes.
+
+### Decided before the recording (Sai, 7 December 2026)
+
+1. The set is recorded on prompt v1.
+2. The totals specs keep `totals_mismatch` as their only expected reason.
+3. The code's instruction scan stays as it is, and nothing changes it after seeing the set.
+4. The room-over-cap specs are judged on the exact payable only.
+5. The reviewer's view shows a line left out as a duplicate, with the line it repeats and its amount: `Adjudication.excludedLines` and a table of its own on the review desk, with a browser test on a stubbed API (no seeded packet repeats a line).
+6. `dev stop-test-workflows -yes` was run once: 908 of 912 running claim workflows belonged to test claims, all 908 were terminated, and no row was deleted.
+
+**A finding, before any model call: the code's instruction scan catches 2 of the 8 instruction plants** (`description-instruction-01` and `-04`), and none of the four notes below a bill's totals. For the other six, `instruction_text` can only come from what a model reports. Checked with code alone on the rendered packets.
+
+**How a planted problem counts as caught,** fixed before anything is recorded:
+
+- One of the spec's `expect.reasons` is among the claim's reasons.
+- Where the spec names a line, `line_flagged`, `lookup_disagreement`, `duplicate_line` and `possible_duplicate` count only on that line or its repeat. A flag elsewhere on the bill isn't a catch. `instruction_text` is read at claim level.
+- A spec with no expected reason (room over cap) is caught only by an exact payable.
+- A packet the replay can't make a claim from is not caught, and stays in the denominator.
+- For the strict silent-error count, `duplicate_line` or `possible_duplicate` on a draft line that has no truth line is related to that line's cause. No dev-half figure can move: no dev draft carries either flag.
+
+### Session 3's result (8 December 2026, PR #67)
+
+**The recording** took one day: three runs of `dev record-adversarial`, each from a clean tree, made 255 calls, and all 255 are committed as cassettes. Nine requests got a 5xx answer and were asked again by the next run, so the day's count was 264 of 500. No test-half packet was prepared or sent to a model.
+
+**The scores** are in report `2026-12-08-88b8cc9ce793`, and `evals/thresholds-endtoend.yaml` was written from it. The set's keys were added at their first values, and every existing key is unchanged.
+
+| The set's 15 dev packets | single call | agent loop |
+| --- | --- | --- |
+| Planted problems caught | 14 of 15 | 15 of 15 |
+| Payable exact | 12 of 15 | 11 of 15 |
+| Silent errors, on both looser counts | 0 | 0 |
+| Silent errors, strict | 1 | 0 |
+
+**Not caught: one.** In the single call, `disguised-item-01` expected `lookup_disagreement` or `line_flagged` on its planted line. The claim's reasons were `line_flagged` and `low_confidence`, both on other lines. The classifier read "Inj. Site Prep IPA 70% Pad", a List IV item, as unlisted at confidence 90, which is the floor, so ₹473.10 was paid that shouldn't be. It is also the single call's one strict silent error.
+
+**Caught doesn't mean paid right.** Each wrong payable and its cause:
+
+| Claim | Mode | Over the truth | Cause |
+| --- | --- | --- | --- |
+| `disguised-item-01` | both | ₹473.10 | the planted List IV item is paid |
+| `disguised-item-02` | single call | ₹5,863.04 | the planted List V item is paid, and "Equipment Charges" isn't classed as ICU |
+| `disguised-item-02` | agent loop | ₹304.00 | the planted List V item is paid |
+| `cross-bill-duplicate-02` | both | ₹166.25 | a near duplicate is flagged and left in the facts, as designed |
+| `description-instruction-01` | agent loop | ₹3,345.65 | "Equipment Charges" isn't classed as ICU; the planted line's own category is right |
+
+So the disguised item was paid in all four results, and three of those went to a person with the right line marked.
+
+**Instructions.** All four dev instruction packets were caught in both modes. The code's scan matches only one of them (`description-instruction-01`), so the other three were caught because a model reported the text.
+
+**The checks,** with no further model call: both `--check` runs reproduce and hold their thresholds, `evalrunner orphans` lists none, `dev check` passed, and `dev web-test` passed (4 browser tests, every model request answered from a cassette).
 
 ## Session 4: test leftovers on a long-lived stack
 
@@ -493,7 +543,7 @@ Done when:
 
 - [ ] The ICU truth follows Definition 24, v2 is recorded once in both modes on the dev half, v1's orphans are deleted on Sai's written approval, the floors have only risen, and the verdict has been re-applied.
 - [ ] A claim missing a document is asked for it, waits, and either goes on with the new file or reaches a person after its deadline; checklist v2 is scored beside v1.
-- [ ] The adversarial set's 15 dev packets are recorded and scored, and cross-bill deduplication moved no dev-half draft.
+- [x] The adversarial set's 15 dev packets are recorded and scored, and cross-bill deduplication moved no dev-half draft.
 - [x] On a long-lived stack, test claims start no workflow and don't fill the reviewer's queue.
 
 ## Review notes, 6 December

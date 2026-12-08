@@ -507,6 +507,12 @@ export interface components {
             /** Format: int64 */
             payablePaise: number;
             lineItems: components["schemas"]["LineItem"][];
+            /**
+             * @description Bill lines left out of the engine's facts because they repeat a line of an earlier
+             *     bill (ADR 0022), in claim order; the same in every version. Absent when there are
+             *     none.
+             */
+            excludedLines?: components["schemas"]["ExcludedLine"][];
             adjustments: components["schemas"]["Adjustment"][];
             /** @description Why the claim was routed to a person, sorted; empty when nothing was found (ADR 0022). */
             reasonCodes: components["schemas"]["ReasonCode"][];
@@ -548,6 +554,21 @@ export interface components {
             clauseIds: string[];
             /** @description The draft's flags on the line, such as `check_amount_on_row`. */
             flags: string[];
+            source: components["schemas"]["SourceRef"];
+        };
+        /** @description A bill line the engine didn't see, because it repeats an earlier bill's line. */
+        ExcludedLine: {
+            /** Format: uuid */
+            id: string;
+            /** @description The line's name in claim order, such as `B2-L003`. */
+            label: string;
+            description: string;
+            /** Format: date */
+            serviceDate?: string;
+            /** Format: int64 */
+            amountPaise: number;
+            /** @description The label of the earlier bill's line this one repeats, which is the one adjudicated. */
+            duplicateOf: string;
             source: components["schemas"]["SourceRef"];
         };
         /** @description Where on which document a value was read. */

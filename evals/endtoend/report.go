@@ -328,6 +328,10 @@ func (r Report) Markdown() []byte {
 	}
 	p("\n\n")
 
+	if m.Adversarial != nil {
+		writeAdversarial(p, *m.Adversarial)
+	}
+
 	for _, mode := range Modes {
 		x := m.Modes[mode]
 		p("## %s: reasons\n\n| Reason | Claims |\n| --- | --- |\n", modeName(mode))
@@ -397,6 +401,59 @@ func (r Report) Markdown() []byte {
 	return []byte(b.String())
 }
 
+// writeAdversarial is the report's section on the adversarial set: both modes'
+// figures, every planted problem not caught with the reasons its claim did
+// have, and every claim.
+func writeAdversarial(p func(string, ...any), a AdversarialMetrics) {
+	p("## Adversarial set\n\n%d packets, each with one planted problem: the set's dev half, apart from every figure above. "+
+		"Nothing is tuned on it. A problem is caught when one of its spec's expected reasons is among the claim's, "+
+		"`line_flagged`, `lookup_disagreement`, `duplicate_line` and `possible_duplicate` counting only on the spec's line or its repeat; "+
+		"where no reason is expected, only an exact payable catches it. Cassette misses: %d.\n\n", a.Claims, a.MissCount)
+	s, l := a.Modes[ModeSingle], a.Modes[ModeLoop]
+	p("| | single call | agent loop |\n| --- | --- | --- |\n")
+	row := func(name string, f func(AdversarialMode) string) { p("| %s | %s | %s |\n", name, f(s), f(l)) }
+	row("Planted problems caught", func(x AdversarialMode) string { return pct(x.Caught) })
+	row("Payable exact match", func(x AdversarialMode) string { return pct(x.Payable) })
+	row("Claims computed", func(x AdversarialMode) string { return pct(x.Computed) })
+	row("Silent errors (target 0)", func(x AdversarialMode) string { return fmt.Sprint(x.SilentErrors) })
+	row("Silent errors ignoring incomplete_packet (target 0)", func(x AdversarialMode) string {
+		return fmt.Sprint(x.SilentErrorsIgnoringIncompletePacket)
+	})
+	row("Silent errors, strict (target 0)", func(x AdversarialMode) string { return fmt.Sprint(x.SilentErrorsStrict) })
+
+	p("\n### Planted problems not caught\n\n")
+	n := 0
+	for _, mode := range Modes {
+		for _, c := range a.Modes[mode].PerClaim {
+			if c.Caught {
+				continue
+			}
+			n++
+			expected := "an exact payable"
+			if len(c.Expected) > 0 {
+				expected = codes(c.Expected)
+			}
+			p("- %s, %s (%s): expected %s; the claim's reasons: %s.\n", strings.ToLower(modeName(mode)), c.Packet, c.Problem, expected, codes(c.Reasons))
+		}
+	}
+	if n == 0 {
+		p("None.\n")
+	}
+
+	p("\n### Every adversarial claim\n\n| Claim | Problem | Single call | Caught | Agent loop | Caught |\n| --- | --- | --- | --- | --- | --- |\n")
+	loops := map[string]AdversarialClaim{}
+	for _, c := range l.PerClaim {
+		loops[c.Packet] = c
+	}
+	word := func(c AdversarialClaim) string { return outcome(ClaimLine{Computed: c.Computed, Exact: c.Exact}) }
+	yes := map[bool]string{true: "yes", false: "**no**"}
+	for _, c := range s.PerClaim {
+		lc := loops[c.Packet]
+		p("| %s | %s | %s | %s | %s | %s |\n", c.Packet, c.Problem, word(c), yes[c.Caught], word(lc), yes[lc.Caught])
+	}
+	p("\n")
+}
+
 // StrictDefinition is the report's definition of the stricter count
 // (docs/plan/week-6.md, "Decide first" item 1).
 const StrictDefinition = "A strict silent error is a computed claim whose payable differs and that has a cause with no related reason. " +
@@ -406,7 +463,8 @@ const StrictDefinition = "A strict silent error is a computed claim whose payabl
 	"The related reasons: for the condition, `condition_judgment`; for a line's category, list, treatment, eye or package rate, a reason on that line " +
 	"(its review flag, its confidence under the mode's floor, a disagreement naming it, a draft flag on it, or an engine flag with its line ID); " +
 	"for a line's amount, quantity, unit price or date, or a line missing on either side, `extraction_check_failed`, `totals_mismatch`, `ungrounded` " +
-	"or `part_not_extracted` on that line or its bill (a flag on any draft line of the same file, or one of the draft's own flags, which name no bill); " +
+	"or `part_not_extracted` on that line or its bill (a flag on any draft line of the same file, or one of the draft's own flags, which name no bill), " +
+	"and for a draft line with no truth line also `duplicate_line` or `possible_duplicate` on that line; " +
 	"for the stay, `stay_inferred`, `stay_unclear`, `no_stay`, `room_days_mismatch` or `dates_disagree`; for differential billing, " +
 	"`differential_billing_unknown` or `hospital_unverified`; for the bill discount, `bill_discount`. " +
 	"`proposed_denial`, `tranche_excluded`, `high_value`, `incomplete_packet`, `instruction_text`, `claimed_amount_mismatch` and a claim-level engine flag are never related."

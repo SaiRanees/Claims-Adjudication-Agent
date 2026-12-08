@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "69be5985616319734a18236323ee55b4c772a2d738f881877fb3e50f8ae2fa13",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "f3198c129219dcee04d940560f976342b0eaa4d7cdc6b943a2331c46ad73674a",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"01/10/2025\",\n    \"bill_number\": \"SYN-PH-212101\",\n    \"discount\": null,\n    \"gross_total\": \"₹1,494.00\",\n    \"hospital_name\": \"Chandmora Medical Centre\",\n    \"net_total\": \"₹1,494.00\",\n    \"patient_name\": \"Asha Bhosale\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"45.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"28/09/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"294.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"28/09/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"217.50\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"15\",\n      \"service_date\": \"28/09/2025\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"37.00\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"29/09/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"36.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"30/09/2025\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"485.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/09/2025\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"14.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"30/09/2025\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"365.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/09/2025\",\n      \"unit_price\": \"365.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 825,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:45:14Z"
+}

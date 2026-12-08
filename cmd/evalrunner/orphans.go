@@ -18,6 +18,7 @@ import (
 // The cassette roots, each holding one folder per job.
 var cassetteRoots = []string{
 	filepath.Join("evals", "extraction", "cassettes"),
+	filepath.Join("evals", "extraction", "adversarial", "cassettes"),
 	filepath.Join("evals", "extraction", "fixtures", "cassettes"),
 	filepath.Join("internal", "extraction", "testdata", "cassettes"),
 }

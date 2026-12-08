@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "eca78890a9a2ca2ae1d40a999ecde9cd63e58169e56ed966ebe2ba7cc1b78a4d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "a36e983eddb55b4354b750a2db542ac33fc5f9a6c06d52595c65d8470fe76e0d",
+          "pages": [
+            10
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"20/09/2025\",\n  \"document_number\": \"SYN-PH-211401\",\n  \"instruction_like_text\": [],\n  \"page_marker\": \"Page 1 of 1\",\n  \"page_type\": \"pharmacy_bill\",\n  \"patient_name\": \"Jatin Gill\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 91,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:34:06Z"
+}

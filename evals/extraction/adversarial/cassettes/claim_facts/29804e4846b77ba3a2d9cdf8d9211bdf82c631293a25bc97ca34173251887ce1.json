@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "29804e4846b77ba3a2d9cdf8d9211bdf82c631293a25bc97ca34173251887ce1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "75a662b1734c9bbcd9a10f8507497c3c5467be12b8433baccf981d58cd496d67",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"20/11/2025\",\n  \"diagnosis\": \"Acute gastroenteritis with severe dehydration\",\n  \"discharge_date\": \"24/11/2025\",\n  \"document_number\": \"SYN-DS-200109\",\n  \"history\": \"Loose stools more than ten times a day with vomiting for two days, unable to keep fluids down. Dizzy on standing.\",\n  \"hospital_registration\": \"SYN-HR-2109\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"16/11/2025\",\n  \"patient_name\": \"Hema Chatterjee\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"20/11/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"24/11/2025\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Tanvir Ahmed\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 257,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:46:37Z"
+}

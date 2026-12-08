@@ -42,6 +42,10 @@ type ClaimAdjudication struct {
 	// and TruthFile each truth fact's bill: the file that prints it.
 	TruthLine map[string]string
 	TruthFile map[string]string
+	// Printed names the truth line each draft line prints. It differs from
+	// TruthLine for a planted repeat, which prints "<line>-repeat" and has no
+	// engine fact (week 7, item 10).
+	Printed map[string]string
 	// Missing are the packet checklist's missing documents.
 	Missing []string
 }
@@ -140,9 +144,9 @@ func AdjudicateMode(res Result, packets []Packet, cfg review.Config, mode ModeAn
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", pd.Packet, err)
 		}
-		names := map[string]string{}
+		names, printed := map[string]string{}, map[string]string{}
 		for label, w := range pairDraftLines(pd.Draft, pk.Truth) {
-			names[label] = w.fact.ID
+			names[label], printed[label] = w.fact.ID, w.line.Line
 		}
 		files := map[string]string{}
 		for _, b := range pk.Truth.Bills {
@@ -153,7 +157,7 @@ func AdjudicateMode(res Result, packets []Packet, cfg review.Config, mode ModeAn
 		out = append(out, ClaimAdjudication{
 			Packet: pd.Packet, Group: pd.Group, Draft: pd, Classification: mode.Answers[pd.Packet],
 			Outcome: o, Truth: truth, TruthFacts: e.Facts.Lines, TruthInput: facts, Pack: pack, Cover: cover,
-			TruthLine: names, TruthFile: files, Missing: claim.MissingDocuments,
+			TruthLine: names, TruthFile: files, Printed: printed, Missing: claim.MissingDocuments,
 		})
 	}
 	return out, nil

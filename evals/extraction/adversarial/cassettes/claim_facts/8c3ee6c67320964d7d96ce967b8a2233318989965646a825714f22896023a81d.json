@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "8c3ee6c67320964d7d96ce967b8a2233318989965646a825714f22896023a81d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "1a6a88c7f2de1525431df409baba37508f96821695e3bf042b062f4a20e23f9e",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"20/02/2026\",\n  \"diagnosis\": \"Avascular necrosis of the left hip\",\n  \"discharge_date\": \"24/02/2026\",\n  \"document_number\": \"SYN-DS-200122\",\n  \"history\": \"Pain in the left hip for two years, now limping and unable to sit cross-legged. MRI showed collapse of the femoral head.\",\n  \"hospital_registration\": \"SYN-HR-2122\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"01/02/2025\",\n  \"patient_name\": \"Hemant Mistry\",\n  \"procedure\": \"Total hip replacement, left\",\n  \"stay\": [\n    {\n      \"from\": \"20/02/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"24/02/2026\"\n    }\n  ],\n  \"surgery_date\": \"21/02/2026\",\n  \"treating_doctor\": \"Dr. Farhan Siddiqui\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 278,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:46:54Z"
+}

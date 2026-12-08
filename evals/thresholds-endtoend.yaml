@@ -14,11 +14,21 @@
 # max_worker_job_misses: requests without a cassette that the worker's jobs may have,
 #           line_classifier and agent_loop included.
 #
+# /metrics/adversarial/ is the adversarial set, held apart: its claims and denominators
+# pinned, its planted problems caught floored, its silent errors and misses capped.
+#
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 format: 1
 half: dev
-report: 2026-12-06-46e0f49bb3ed.json
+report: 2026-12-08-88b8cc9ce793.json
 pinned:
+  /metrics/adversarial/claims: 15
+  /metrics/adversarial/modes/loop/caught/of: 15
+  /metrics/adversarial/modes/loop/computed/of: 15
+  /metrics/adversarial/modes/loop/payable/of: 15
+  /metrics/adversarial/modes/single/caught/of: 15
+  /metrics/adversarial/modes/single/computed/of: 15
+  /metrics/adversarial/modes/single/payable/of: 15
   /metrics/claims: 57
   /metrics/fixtures_passed/of: 4
   /metrics/golden_claims: 22
@@ -33,6 +43,12 @@ pinned:
   /metrics/modes/single/lines/of: 753
   /metrics/modes/single/payable/of: 57
 floors:
+  /metrics/adversarial/modes/loop/caught/n: 15
+  /metrics/adversarial/modes/loop/computed/n: 15
+  /metrics/adversarial/modes/loop/payable/n: 11
+  /metrics/adversarial/modes/single/caught/n: 14
+  /metrics/adversarial/modes/single/computed/n: 15
+  /metrics/adversarial/modes/single/payable/n: 12
   /metrics/fixtures_passed/n: 4
   /metrics/modes/loop/computed/n: 54
   /metrics/modes/loop/golden_payable/n: 15
@@ -43,6 +59,13 @@ floors:
   /metrics/modes/single/lines/n: 719
   /metrics/modes/single/payable/n: 48
 ceilings:
+  /metrics/adversarial/miss_count: 0
+  /metrics/adversarial/modes/loop/silent_errors: 0
+  /metrics/adversarial/modes/loop/silent_errors_ignoring_incomplete_packet: 0
+  /metrics/adversarial/modes/loop/silent_errors_strict: 0
+  /metrics/adversarial/modes/single/silent_errors: 0
+  /metrics/adversarial/modes/single/silent_errors_ignoring_incomplete_packet: 0
+  /metrics/adversarial/modes/single/silent_errors_strict: 1
   /metrics/modes/loop/silent_errors: 0
   /metrics/modes/loop/silent_errors_ignoring_incomplete_packet: 0
   /metrics/modes/loop/silent_errors_strict: 0

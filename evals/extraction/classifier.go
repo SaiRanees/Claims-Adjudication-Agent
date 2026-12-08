@@ -351,7 +351,11 @@ func classifyDrafts(ctx context.Context, client jobs.Caller, cfg llm.Config, dra
 	for _, r := range run.Results {
 		s := scoreClassifier(r)
 		for _, g := range []string{groups[r.Item.Packet], GroupAll} {
-			cur := out[g]
+			// A set outside the dev half, such as the adversarial one, has a group of its own.
+			cur, ok := out[g]
+			if !ok {
+				cur = newClassifier()
+			}
 			cur.plus(s)
 			out[g] = cur
 		}
