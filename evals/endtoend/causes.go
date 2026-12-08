@@ -114,6 +114,9 @@ var (
 	// extractionReasons are the reasons an extraction cause is related to,
 	// on its line or its bill.
 	extractionReasons = []string{review.ReasonExtractionCheckFailed, review.ReasonTotalsMismatch, review.ReasonUngrounded, review.ReasonPartNotExtracted}
+	// duplicateReasons are related, besides, to a draft line with no truth
+	// line that carries one: a repeat kept in the facts (week 7, item 10).
+	duplicateReasons = []string{review.ReasonDuplicateLine, review.ReasonPossibleDuplicate}
 )
 
 // difference is one way the run's engine input differs from the truth's, and
@@ -398,8 +401,9 @@ func (ev evidence) related(c Cause) []string {
 	case CauseLineJudgment:
 		out = append(out, ev.line[c.Line]...)
 	case CauseLineExtraction:
+		kept := slices.Contains(c.Fields, fieldNoTruthLine)
 		for _, r := range ev.line[c.Line] {
-			if slices.Contains(extractionReasons, r) {
+			if slices.Contains(extractionReasons, r) || (kept && slices.Contains(duplicateReasons, r)) {
 				out = append(out, r)
 			}
 		}

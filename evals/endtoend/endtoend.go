@@ -179,6 +179,9 @@ type Metrics struct {
 	FixtureLines   []extraction.FixtureLine `json:"fixture_lines"`
 	// Misses are requests of the worker's jobs with no cassette.
 	Misses []extraction.Miss `json:"misses"`
+	// Adversarial is the adversarial set's own figures; reports from before it
+	// have none.
+	Adversarial *AdversarialMetrics `json:"adversarial,omitempty"`
 }
 
 // Result is a run: its setup, metrics and verdict.
@@ -198,8 +201,9 @@ func workerJob(cfg llm.Config, job, model string) bool {
 
 // Run replays the end-to-end eval on packets (the dev half) from the cassettes
 // in cassettes, with no key, and scores both modes; the fixtures replay from
-// fixtureCassettes, and pdfium reads them.
-func Run(ctx context.Context, cassettes, fixtureCassettes string, packets []extraction.Packet, pdfium *documents.PDFium) (Result, error) {
+// fixtureCassettes and the adversarial set from adversarialCassettes, and
+// pdfium reads both.
+func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes string, packets []extraction.Packet, pdfium *documents.PDFium) (Result, error) {
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		return Result{}, err
@@ -303,6 +307,9 @@ func Run(ctx context.Context, cassettes, fixtureCassettes string, packets []extr
 		if l.Pass {
 			m.FixturesPassed.N++
 		}
+	}
+	if m.Adversarial, err = runAdversarial(ctx, cfg, rcfg, adversarialCassettes, pdfium); err != nil {
+		return Result{}, fmt.Errorf("the adversarial set: %w", err)
 	}
 	return Result{Setup: setup, Metrics: m, Verdict: Decide(m.Modes[ModeSingle], m.Modes[ModeLoop])}, nil
 }
