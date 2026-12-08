@@ -3,7 +3,7 @@
 An AI agent that adjudicates Indian health insurance reimbursement claims, starting with Arogya Sanjeevani on the Go Digit wording (UIN GODHLIP24179V022324). The agent gathers and checks facts from the claim documents, a deterministic rules engine computes every amount, and people review anything flagged and make every denial.
 
 - Full design: `docs/plan/architecture.md`. Read the relevant section before changing anything design-level.
-- Current checklist: `docs/plan/week-7.md`. Tick items there as they're finished.
+- Current checklist: `docs/plan/week-8.md`. Tick items there as they're finished.
 - Decisions: `docs/adr/`. A change that contradicts an ADR needs a new ADR first.
 
 ## Rules that are never broken
@@ -232,3 +232,4 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
   - **The checks.** A line that repeats one on an earlier bill is left out of the engine's facts (`duplicate_line`), a near repeat is kept and flagged (`possible_duplicate`), and a patient name that differs routes (`patient_mismatch`); no dev-half draft moved. The review desk lists each line left out.
   - **The set.** 30 specs with one planted problem each, 15 dev and 15 test, in `evals/extraction/adversarial`. The 15 dev packets were recorded on prompt v1 (255 calls) and are scored under `metrics.adversarial`; nothing is tuned on them. The code's instruction scan catches 2 of the 8 instruction plants.
   - **The result** (report `2026-12-08-88b8cc9ce793`): planted problems caught 14 of 15 by the single call and 15 of 15 by the loop; payable exact 12 and 11 of 15; strict silent errors 1 and 0. The one miss is a List IV item the classifier read as unlisted at confidence 90. The disguised items are paid in both modes, mostly with the line marked for a person. Details and open points are in `docs/plan/week-7.md`.
+- Week 8 is planned in `docs/plan/week-8.md` (8 December), and its "Decide first" items are unticked until Sai accepts them. There are six sessions: dashboards and alerts; two decisions from week 7's data; degraded scans (the first thing cut); the freeze, with `endtoend --release`; the test half once; and the wrap-up. No test-half packet goes to a model before session 5.

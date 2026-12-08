@@ -541,8 +541,8 @@ Done when:
 
 ## Done by the end of week 7
 
-- [ ] The ICU truth follows Definition 24, v2 is recorded once in both modes on the dev half, v1's orphans are deleted on Sai's written approval, the floors have only risen, and the verdict has been re-applied.
-- [ ] A claim missing a document is asked for it, waits, and either goes on with the new file or reaches a person after its deadline; checklist v2 is scored beside v1.
+- [ ] The ICU truth follows Definition 24, v2 is recorded once in both modes on the dev half, v1's orphans are deleted on Sai's written approval, the floors have only risen, and the verdict has been re-applied. *(Closed differently: v2 was recorded, measured and rejected, so v2's recordings were deleted and v1 stays. The truth and the verdict are as written. See session 1's result.)*
+- [x] A claim missing a document is asked for it, waits, and either goes on with the new file or reaches a person after its deadline; checklist v2 is scored beside v1.
 - [x] The adversarial set's 15 dev packets are recorded and scored, and cross-bill deduplication moved no dev-half draft.
 - [x] On a long-lived stack, test claims start no workflow and don't fill the reviewer's queue.
 

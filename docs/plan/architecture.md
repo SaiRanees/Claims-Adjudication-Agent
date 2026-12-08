@@ -537,7 +537,7 @@ Each gate is a demo you can record. If a gate slips, cut scope from the next mil
 
 From 29 November the order changes: weeks 4 and 5 build a working end-to-end demo first, taking the parts of M2 to M4 it needs, and the rest of the milestones follow it. The milestones' contents and gates are unchanged; [week-4.md](week-4.md) sets out the demo's scope and what waits until after it.
 
-This week's tasks are in [week-7.md](week-7.md): prompt v2 on a corrected ICU truth, asking for missing documents, the adversarial set and test leftovers. [week-6.md](week-6.md) proposed the order of the work postponed until after the demo.
+This week's tasks are in [week-8.md](week-8.md): dashboards and alerts, degraded scans, the freeze, one run of the test half and the wrap-up. [week-6.md](week-6.md) proposed the order of the work postponed until after the demo.
 
 ## Risks and open decisions
 
