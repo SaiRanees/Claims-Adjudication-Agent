@@ -207,18 +207,27 @@ The claim's steps don't change in week 8. Session 3, if it runs, changes what ha
 - Grafana: a new folder `deploy/grafana/` (the data source, the dashboard and the alert rules), mounted by `compose.yaml`'s `otel-lgtm` service.
 - The settings: `.env.example`, `cmd/dev` (`up` creates the role on an existing volume) and CI's role step.
 
-- [ ] **ADR 0027** (items 1 and 2), with Sai's targets.
-- [ ] **A proof first:** the pinned image loads a provisioned PostgreSQL data source and one alert rule from mounted files, and reaches Postgres on the Compose network. If it can't, the session stops and reports.
-- [ ] **The role, the views and db-check,** in one commit, tried on a fresh volume and on this long-lived one.
-- [ ] **Tests for each view,** at the database, in a transaction that is rolled back, so no row is left for the relay: a task just inside and just past its target, a decided task, each stuck status, a `failed` claim inside and outside the window, an ask before and after its due time, and a test claim that appears in none. The cases that must appear need a principal without the `test-` prefix, an exception to CLAUDE.md's rule that holds only inside the rolled-back transaction, and the test says so.
-- [ ] **The dashboard:** one page with a count and a list (claim ID, status, age, reason codes) for each of the three, and claims by status.
-- [ ] **The three alert rules,** each shown to fire and to clear on the running stack, with its screenshot in the PR. The cases are bare rows written as `claims_owner` (a claim, and its task or document request, with no outbox row and no audit event) and deleted afterwards. A claim made through the API can't be removed, because its audit events can't be.
+- [x] **ADR 0027** (items 1 and 2), with Sai's targets.
+- [x] **A proof first:** the pinned image loads a provisioned PostgreSQL data source and one alert rule from mounted files, and reaches Postgres on the Compose network. If it can't, the session stops and reports.
+- [x] **The role, the views and db-check,** in one commit, tried on a fresh volume and on this long-lived one.
+- [x] **Tests for each view,** at the database, in a transaction that is rolled back, so no row is left for the relay: a task just inside and just past its target, a decided task, each stuck status, a `failed` claim inside and outside the window, an ask before and after its due time, and a test claim that appears in none. The cases that must appear need a principal without the `test-` prefix, an exception to CLAUDE.md's rule that holds only inside the rolled-back transaction, and the test says so.
+- [x] **The dashboard:** one page with a count and a list (claim ID, status, age, reason codes) for each of the three, and claims by status.
+- [x] **The three alert rules,** each shown to fire and to clear on the running stack, with its screenshot in the PR. The cases are bare rows written as `claims_owner` (a claim, and its task or document request, with no outbox row and no audit event) and deleted afterwards. A claim made through the API can't be removed, because its audit events can't be.
 
 Done when:
 
 - on the long-lived stack, the dashboard shows no test claim, and each alert fires for a made case and clears;
 - `dev up` on an existing volume and on an empty one both give a working data source;
 - `dev db-check` and `go run ./cmd/dev check` pass.
+
+Result, 8 December:
+
+- **The proof passed** before anything was built: a mounted data source answered `Database Connection OK` over the Compose network, and a mounted rule evaluated. Mail is off in the image and no contact point exists.
+- **The role, views and checks** are migration 000009 and `db/init/dashboard/role.sql`. `db-check` passes 187 of 187 on this stack and on an empty volume (170 before). `TestReportingViews` puts 26 cases in a rolled-back transaction, each also as a test claim.
+- **The three alerts** each fired for a made case (bare rows under `created_by = 'alert-proof'`, since deleted) and returned to normal. Screenshots: `docs/images/week-8-alerts/`. On this stack the dashboard showed only the made cases and the non-test claims, none of its test claims.
+- **An empty volume** was tried as a separate Compose project, so this stack's data was never deleted.
+- **One gap,** recorded in ADR 0027: a claim whose task is decided but whose recompute or finalize stops without moving it stays `in_review` with no open task, and no view shows it.
+- No model call was made.
 
 ## Session 2: decisions from week 7's data
 
@@ -361,7 +370,7 @@ Done when:
 
 ## Done by the end of week 8
 
-- [ ] An operator sees review tasks past their target, failed and stuck workflows, and overdue asks, and is alerted to each.
+- [x] An operator sees review tasks past their target, failed and stuck workflows, and overdue asks, and is alerted to each.
 - [ ] Whether `checklist_v2` gates the ask is decided, and the floor's boundary is written down as open.
 - [ ] Degraded scans are read twice, grounded by agreement and scored on the dev half, or the README says they were cut.
 - [ ] The test half ran once, and its report is committed, replayable and quoted as it came out.

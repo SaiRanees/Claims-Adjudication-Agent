@@ -89,12 +89,25 @@ Sending the same request again with the same key returns the same claim instead 
 
 Every port binds to 127.0.0.1 only.
 
+## Operations dashboard
+
+http://localhost:3000/d/claims-operations shows review tasks past their target, failed and stuck claim workflows, document requests past their due time, and claims by status. Three alerts watch the first three, in Grafana only: nothing is sent anywhere ([ADR 0027](docs/adr/0027-dashboards-read-postgres-views.md)).
+
+| Alert | Fires when |
+| --- | --- |
+| Review tasks past their target | A task is undecided and its claim was submitted more than 10 days ago |
+| Failed or stuck claim workflows | A claim failed in the last 24 hours, or has not moved for more than 2 hours |
+| Document requests past their due time | A claim is still awaiting documents 5 minutes after they were due |
+
+Test claims never show. The panels are empty until `dev migrate` has applied the views.
+
 ## Database roles
 
 | Role | Used by | Allowed to |
 | --- | --- | --- |
 | `claims_owner` | migrations and the seed | own and change the schema |
 | `claims_app` | `api`, `relay`, `worker` | only what migrations grant, down to the column; `audit_events` is insert and read only |
+| `claims_dashboard` | Grafana | read the views in the `reporting` schema, and no table |
 
 `scripts/db-check.sh` compares `claims_app`'s privileges on every table with the list in the script, so a new table or grant fails the check until the list is updated on purpose. It also proves the audit chain rejects gaps, forks and wrong links, and that no role, the owner included, can update or delete audit events. The script runs inside the Postgres container, so it needs no shell on your machine.
 

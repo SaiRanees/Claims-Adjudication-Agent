@@ -80,7 +80,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | Record the demo, `docs/demo.md`'s runbook: `seeded-medical-09` through the page to `in_review` with the worker live (about 25 requests), a video in `out/demo/` / rehearse it keyless from the committed cassettes | `go run ./cmd/dev demo` / `go run ./cmd/dev demo -replay` |
 | Print the values the page's form takes for a scenario's claim, and its files in order | `go run ./cmd/datagen claim [-json] <scenario>` |
 
-`go run ./cmd/dev help` lists everything. Local addresses: Postgres `localhost:5432` (database `claims`), Temporal `localhost:7233` (namespace `claims`) with its UI on http://localhost:8233, SeaweedFS S3 on http://localhost:8333, Grafana on http://localhost:3000, OTLP on 4317 and 4318, the API on http://localhost:8080.
+`go run ./cmd/dev help` lists everything. Local addresses: Postgres `localhost:5432` (database `claims`), Temporal `localhost:7233` (namespace `claims`) with its UI on http://localhost:8233, SeaweedFS S3 on http://localhost:8333, Grafana on http://localhost:3000 (the operations dashboard at `/d/claims-operations`), OTLP on 4317 and 4318, the API on http://localhost:8080.
 
 ## Layout
 
@@ -98,7 +98,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 
 ## Database conventions
 
-- Two roles: `claims_owner` runs migrations and the seed; `claims_app` is what the services use.
+- Three roles: `claims_owner` runs migrations and the seed; `claims_app` is what the services use; `claims_dashboard` is what Grafana reads as, with `SELECT` on the `reporting` schema's views and no table (ADR 0027). Its one definition is `db/init/dashboard/role.sql`, which `dev up` and `dev migrate` also run on an existing volume. The views hold IDs, statuses, reason codes and times only, leave out test claims, and carry the alert targets, so a target or column change is a new migration, with `db-check`'s lists in the same commit. Grafana's data source, dashboard and alerts are in `deploy/grafana/`.
 - `claims_app` gets explicit grants per table and per column. `scripts/db-check.sh` holds the expected privilege list and fails on any difference, so change it in the same commit as the GRANTs.
 - A new migration is `db/migrations/00000N_<name>.up.sql`, wrapped in `BEGIN`/`COMMIT`. Never edit one that has been applied anywhere; write a new one.
 - IDs are UUIDv7, generated in Go before the insert. Tables have no ID defaults.
