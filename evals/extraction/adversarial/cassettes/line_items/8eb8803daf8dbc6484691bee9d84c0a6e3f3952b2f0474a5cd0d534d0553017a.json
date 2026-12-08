@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "8eb8803daf8dbc6484691bee9d84c0a6e3f3952b2f0474a5cd0d534d0553017a",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "9d94822c8f67646cf31015e45e2e12546af000e993508f7ac20b4ce93abf0475",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"21/07/2026\",\n    \"bill_number\": \"SYN-PH-211001\",\n    \"discount\": null,\n    \"gross_total\": \"₹13,013.30\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"₹13,013.30\",\n    \"patient_name\": \"Hemant Chatterjee\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"145.00\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"365.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"970.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"45.50\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"64.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"17/07/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"17/07/2026\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"58.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"17/07/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"18/07/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"143.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"18/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"28.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"18/07/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"10.80\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"20/07/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"274.00\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"20/07/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"320.00\",\n      \"description\": \"Sol. Ethanol Rub 75% 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"20/07/2026\",\n      \"unit_price\": \"160.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 1264,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:53:08Z"
+}
