@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "d0342a5f1adfc3ef60583e080e3da204f9ea536078e713910001aa487d7c0209",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d5b8793c691c8d057f68c2120878477ce5b1f09322e4c6ca09a0bf6e1110d955",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"21/09/2025\",\n    \"bill_number\": \"SYN-PH-210101\",\n    \"discount\": null,\n    \"gross_total\": \"₹2,213.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹2,213.00\",\n    \"patient_name\": \"Chitra Mistry\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,155.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"18/09/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"192.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"19/09/2025\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"38.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"19/09/2025\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"92.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"20/09/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"735.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"20/09/2025\",\n      \"unit_price\": \"245.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 568,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-08T09:55:33Z"
+}
