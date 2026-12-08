@@ -50,9 +50,9 @@ func TestGrafanaProvisioning(t *testing.T) {
 	}
 	compose := read("compose.yaml")
 	for file, target := range map[string]string{
-		"datasource.yaml":      "/otel-lgtm/grafana/conf/provisioning/datasources/claims.yaml",
-		"dashboards.yaml":      "/otel-lgtm/grafana/conf/provisioning/dashboards/claims.yaml",
-		"alerts.yaml":          "/otel-lgtm/grafana/conf/provisioning/alerting/claims.yaml",
+		"datasource.yaml":       "/otel-lgtm/grafana/conf/provisioning/datasources/claims.yaml",
+		"dashboards.yaml":       "/otel-lgtm/grafana/conf/provisioning/dashboards/claims.yaml",
+		"alerts.yaml":           "/otel-lgtm/grafana/conf/provisioning/alerting/claims.yaml",
 		"claims-dashboard.json": "/otel-lgtm/claims-dashboards/claims.json",
 	} {
 		if mount := "./deploy/grafana/" + file + ":" + target + ":ro"; !strings.Contains(compose, mount) {
