@@ -2,7 +2,7 @@
 
 By the end of week 7, a claim missing a document is asked for it, lines repeated across bills are caught, the adversarial set's dev half is recorded and scored, and test claims no longer fill a long-lived stack. Every figure so far comes from the half the project was tuned on. Week 8 adds the operator's view (dashboards and alerts), settles what week 7's figures left open, reads degraded scans if the quota allows, freezes everything, runs the test half once, and writes down what it found.
 
-Drafted 8 December 2026 against the repo at `e98f07f` (main after #67; see "Review notes"). **The "Decide first" items are unticked until Sai accepts them.**
+Drafted 8 December 2026 against the repo at `e98f07f` (main after #67; see "Review notes"). Sai merged it as #68 and **accepted the "Decide first" items as written on 8 December**, with the notes marked "Sai, 8 December" beside items 2, 5, 6, 8, 10 and 13.
 
 ## Where the week starts
 
@@ -62,14 +62,14 @@ Never the freeze, the test half or the honest report ([architecture.md](architec
 
 ## Decide first
 
-- [ ] **1. The dashboards read Postgres, through a role of their own.** Recommended, as ADR 0027:
+- [x] **1. The dashboards read Postgres, through a role of their own.** Recommended, as ADR 0027:
   - A role `claims_dashboard` that can `SELECT` from a few views and nothing else. The views hold IDs, statuses, reason codes and times: no name, no amount, no document text.
   - Grafana's bundled PostgreSQL data source, one dashboard and the alert rules, all provisioned from files in the repo. Each file is mounted on its own, so the image's own provisioning stays.
   - `db/init/01-roles.sql` creates the role on a fresh volume and in CI, and `dev up` creates it, idempotently, on a volume that already exists. Migration 000009 adds the views and grants, and `db-check` gains them. The password is `CLAIMS_DASHBOARD_PASSWORD`, in `.env.example`.
   - **No new Go dependency,** and the figures are the system of record's own.
 
   The alternative is OpenTelemetry metrics, as architecture.md's pipeline describes: it needs the metric SDK and the OTLP metric exporter (two new modules, so Sai's approval), plus a periodic query in one service to feed the gauges.
-- [ ] **2. The three targets are product choices, so Sai sets them.** Proposed:
+- [x] **2. The three targets are product choices, so Sai sets them.** Proposed:
 
   | Alert | Proposed rule | Why |
   | --- | --- | --- |
@@ -79,45 +79,57 @@ Never the freeze, the test half or the honest report ([architecture.md](architec
 
   - Every view leaves out test claims (`created_by` starting `test-`, [ADR 0026](../adr/0026-skip-test-claims-on-the-dev-stack.md)). Without that, this machine's leftovers would hold every alert on.
   - Alerts show in Grafana only. Nothing sends an email or a message anywhere.
-- [ ] **3. `checklist_v2` doesn't gate the ask.** Recommended, because the dev figures can't support it:
+
+  **Sai, 8 December:** the proposed targets: 10 days, 24 hours / 2 hours, 5 minutes.
+- [x] **3. `checklist_v2` doesn't gate the ask.** Recommended, because the dev figures can't support it:
   - its 90.3% is lowered by conditions that aren't known before extraction, and the ask comes before extraction;
   - what it would add to the ask is mostly items iii and xi, which only six dev packets print, and ii, which no golden packet prints. The 51 of 57 says nothing about how often asking would be right;
   - bank details are for paying a claim, not for adjudicating it.
 
   It stays scored, and ADR 0025 gains an addendum saying so. The alternative is to add ii, iii and xi to the gating list, on the ground that the wording requires them: then at least 51 of 57 claims wait, and the stack runs, the page test and the demo change with it, before the freeze.
-- [ ] **4. The floor stays at 90 through the release.** Session 2 records the boundary as an open question and changes nothing. Only dev-half evidence may decide it, after week 8: how many lines at exactly 90 are wrong against those above, and how many more claims a floor of 91 would send for `low_confidence`. Never the adversarial set, and never the test half. Recommended, because moving it now would be moving it on one miss from a set nothing is tuned on.
-- [ ] **5. The degraded set is a set of its own,** as the adversarial one is: `evals/extraction/degraded/`, with its list of packets, its own append-only `split.csv`, its cassettes, and its own report keys. Adding to the dev half would move `claims: 57`, which both writers refuse.
+- [x] **4. The floor stays at 90 through the release.** Session 2 records the boundary as an open question and changes nothing. Only dev-half evidence may decide it, after week 8: how many lines at exactly 90 are wrong against those above, and how many more claims a floor of 91 would send for `low_confidence`. Never the adversarial set, and never the test half. Recommended, because moving it now would be moving it on one miss from a set nothing is tuned on.
+- [x] **5. The degraded set is a set of its own,** as the adversarial one is: `evals/extraction/degraded/`, with its list of packets, its own append-only `split.csv`, its cassettes, and its own report keys. Adding to the dev half would move `claims: 57`, which both writers refuse.
   - 25 dev and 25 test, each a degraded rendering of a scenario from the same half, chosen by a rule written before any result. The truth is the base scenario's.
   - **Rule 9** needs a sentence. Proposed: "The cassettes under evals/extraction/degraded/cassettes/ change only by a run of `dev record-degraded`, from a clean tree; never by hand, never deleted without Sai's written approval in the PR."
   - **The degraded test half isn't run in week 8.** The brief's test run is 55 synthetic and 15 adversarial claims. The README says the degraded figures are dev-half ones. The alternative adds 25 packets to session 5, about 400 calls and one more day.
-- [ ] **6. The second pass is the same request with `Sample` 1.** Recommended, as ADR 0028: only a page range with a page that has no text layer is extracted twice, so no text-layer request changes.
+
+  **Sai, 8 December:** the rule 9 sentence is approved word for word. Session 3 adds it to CLAUDE.md.
+- [x] **6. The second pass is the same request with `Sample` 1.** Recommended, as ADR 0028: only a page range with a page that has no text layer is extracted twice, so no text-layer request changes.
   - **What it measures is the model's own variance, not an independent reading.** A misreading the model repeats passes. The report counts the wrong values both passes agreed on, so the weakness is a figure and not a footnote.
   - **A disagreement** (an amount, quantity, unit price or date that differs, or a line only one pass has) keeps the first pass's value and flags the line `passes_disagree`, a new reason (an ADR 0022 amendment). Nothing is averaged, and the second pass moves no money.
 
   The alternative is a second pass that differs in what it sees, a re-rendered page or one page a request. That is more independent, and also a second input path to build and to get right.
-- [ ] **7. Degradations are drawn by our own Go code,** from PDFium's rendering: rotation, skew, blur, noise and low contrast, in integer arithmetic so the bytes are the same on Linux and Windows. Most become image-only PDFs written by gopdf (pdfcpu stamps the time into what it writes), and a few JPEG photos, so the photo path is measured too. **No new dependency** (`golang.org/x/image` is only indirect today). Existing packets' pinned hashes don't move.
-- [ ] **8. When session 3 is cut.** Proposed: it is cut, whole, if Sai can't give it two quota days **beyond** session 5's five and session 6's one, or if its recording isn't complete after two. Cut means nothing of its code merges, because the freeze must not hold an unmeasured path; the ADR stays as proposed, and the README says degraded scans weren't built.
-- [ ] **9. The freeze takes the project as it is.** Recommended: no last round of tuning. The known misses stay and are reported:
+
+  **Sai, 8 December:** session 3's one live packet must also show whether two passes of the same request can differ, since no temperature is set. If they never differ, ADR 0028 says so, and `passes_disagree` is reported as untested, not as a safeguard.
+- [x] **7. Degradations are drawn by our own Go code,** from PDFium's rendering: rotation, skew, blur, noise and low contrast, in integer arithmetic so the bytes are the same on Linux and Windows. Most become image-only PDFs written by gopdf (pdfcpu stamps the time into what it writes), and a few JPEG photos, so the photo path is measured too. **No new dependency** (`golang.org/x/image` is only indirect today). Existing packets' pinned hashes don't move.
+- [x] **8. When session 3 is cut.** Proposed: it is cut, whole, if Sai can't give it two quota days **beyond** session 5's five and session 6's one, or if its recording isn't complete after two. Cut means nothing of its code merges, because the freeze must not hold an unmeasured path; the ADR stays as proposed, and the README says degraded scans weren't built.
+
+  **Sai, 8 December:** keep session 3, with the two-day cap.
+- [x] **9. The freeze takes the project as it is.** Recommended: no last round of tuning. The known misses stay and are reported:
   - the single call doesn't tie two cataract claims' eye drops to the operation;
   - "Equipment Charges" in an ICU stay was missed on two adversarial claims;
   - disguised non-payable items are paid, mostly with the line marked for a person;
   - the code's instruction scan catches 2 of the 8 instruction plants.
 
   The alternative is one more prompt change on the dev half. It costs a re-record (about a day), and week 7's v2 shows it can lose more than it gains.
-- [ ] **10. The test half's answers are stored, committed and final,** as ADR 0029. It amends ADR 0014 (`live` writes nothing) and the code's rule that no cassette is written or read for the test half. Without a store, a day's limit would throw away every answer and force a second asking.
+- [x] **10. The test half's answers are stored, committed and final,** as ADR 0029. It amends ADR 0014 (`live` writes nothing) and the code's rule that no cassette is written or read for the test half. Without a store, a day's limit would throw away every answer and force a second asking.
   - Each answer goes to `evals/release/cassettes/<job>/<hash>.json` as it arrives, and is never asked again: a schema failure, a refusal and a `max_tokens` stop are answers. A 429, a 5xx and a timeout are not.
   - **Rule 9** needs a sentence. Proposed: "The files under evals/release/ and evals/reports/release/ change only by a run of `endtoend --release`; never by hand, never deleted, and a release report is never written twice."
   - The report goes to `evals/reports/release/`, outside what CI's dev `--check` and both threshold writers read. No threshold is ever made from it.
   - `evalrunner extraction --release` is removed, so there is one way to send the test half.
 
   The alternative keeps the answers under git-ignored `out/`. Nobody could then replay the honest figures, and a cleanup could lose them midway.
-- [ ] **11. What may be fixed once the test half has started.** Proposed:
+
+  **Sai, 8 December:** the rule 9 sentence is approved word for word. Session 4 adds it to CLAUDE.md.
+- [x] **11. What may be fixed once the test half has started.** Proposed:
   - A bug that **stops** the run may be fixed only if every stored answer still answers a request the run builds, and no dev-half figure moves. The fix goes into the manifest as an amendment, with its commit and Sai's written approval, and the report lists it.
   - A bug that doesn't stop it is not fixed. The report states it, with its effect.
   - Anything else (a fix that would change a request, a model withdrawn or renamed, a changed quota) stops the run, and Sai decides. A partial run is never scored.
-- [ ] **12. The verdict on the test half moves the default.** Recommended, because [ADR 0020](../adr/0020-line-classifier-first-then-the-agent-loop.md) already says "the verdict is revisited then": the written rule is applied to the test half's figures, and if it names the other mode, `compose.yaml`, `.env.example` and an ADR 0020 addendum follow it. Both modes are frozen and both are reported, so nothing else changes. The addendum notes that the chosen mode's figure is then slightly flattering, since this half chose it. The alternative is to report the test verdict and keep the dev half's default.
-- [ ] **13. The go-ahead for the test half is Sai's, in writing,** in session 5's pull request, after the estimate and the manifest are posted there. ADR 0020 asks for it.
-- [ ] **14. Two actions outside the repository.**
+- [x] **12. The verdict on the test half moves the default.** Recommended, because [ADR 0020](../adr/0020-line-classifier-first-then-the-agent-loop.md) already says "the verdict is revisited then": the written rule is applied to the test half's figures, and if it names the other mode, `compose.yaml`, `.env.example` and an ADR 0020 addendum follow it. Both modes are frozen and both are reported, so nothing else changes. The addendum notes that the chosen mode's figure is then slightly flattering, since this half chose it. The alternative is to report the test verdict and keep the dev half's default.
+- [x] **13. The go-ahead for the test half is Sai's, in writing,** in session 5's pull request, after the estimate and the manifest are posted there. ADR 0020 asks for it.
+
+  **Sai, 8 December:** the written go-ahead comes in session 5's pull request. It isn't given yet.
+- [x] **14. Two actions outside the repository.**
   - **The video:** `out/` is git-ignored. Recommended: Sai attaches it to a GitHub release, and the README links it. Claude doesn't publish it.
   - **The fresh-clone run** needs `dev reset`, which deletes this stack's data (the Compose project is shared between checkouts). Session 6 asks before running it.
 
@@ -238,7 +250,7 @@ Done when:
 - [ ] **The proof, at 0 calls:** every dev-half request hash is unchanged, both `--check` runs reproduce, and no pinned PDF or truth hash moves.
 - [ ] **The degradations** (item 7), with a test that renders the same bytes twice and pins two packets on both CI systems.
 - [ ] **The second pass and the comparison,** with table tests: agreeing passes, each field disagreeing, a line in one pass only, and a text-layer range that is read once.
-- [ ] **One packet live first,** counted in the day, to check that image pages stay within the token limit and the schema holds.
+- [ ] **One packet live first,** counted in the day, to check that image pages stay within the token limit and the schema holds. It must also show whether two passes of the same request can differ (item 6, Sai, 8 December): if they never differ, ADR 0028 says so and `passes_disagree` is reported as untested.
 - [ ] **The recording** of the 25 dev packets in both modes, from a clean tree with the worker stopped. No prompt changes.
 - [ ] **The scoring and a fresh report by runs:** page types, line recall and exact amounts, wrong values both passes agreed on, payable exact and silent errors per mode, each beside the same scenarios' clean figures. **The strict count is this set's silent-error figure.** Every scanned claim already routes with `page_without_text_layer`, so both looser counts are 0 by construction, and the report says so. That reason stays out of `causes.go`'s related ones, or the strict count would be 0 by construction too.
 
