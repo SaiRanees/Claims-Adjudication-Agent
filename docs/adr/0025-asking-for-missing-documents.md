@@ -1,6 +1,7 @@
 # 0025. A claim missing a gating document is asked for it once, after grouping, and waits for a resubmission or a deadline
 
 - Status: Accepted, 2026-12-06. Sai accepted week 7's "Decide first" items 7, 8 and 9 on 6 December, approved the transcribed list of claim documents (`rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml`) with four mapping changes, and ruled on the KYC threshold. This ADR records them with the details the schema and the workflow need.
+- Amended 2026-12-08, week 8, session 2: `checklist_v2` doesn't gate the ask (addendum below).
 - Date: 2026-12-06
 
 ## Context
@@ -65,7 +66,7 @@ A person sees the claim with `incomplete_packet`. Nothing is closed or rejected.
 
 ### checklist_v2
 
-The extraction report gains `checklist_v2` beside v1's `checklist`: every checkable item of the transcribed list that the truth requires, scored as v1 is (present or not, and a requirement the packet doesn't derive is a miss). The conditions come from the claim's context: a surgical case (viii), an implant billed (ix), the claim's bills charging for an investigation or diagnostic test, meaning a line the engine categorises as `diagnostics` (vii), and KYC by the measure above (xii). Before the line classifier runs, the code can derive the first two only, so the extraction eval's v2 derives no investigation requirement, as v1 derives none that needs classification; the end-to-end eval records, per claim and mode, what the ask would request (`asked`) and what `checklist_v2` would request with the classifier's categories and the computed payable (`asked_v2`), with the counts `asked_claims` and `asked_v2_claims`. On the dev half the ask would request something of 31 of 57 claims, and v2 of 51; neither gates anything. The extraction report's v2 is 440 of 487 items (90.3%) against v1's 271 of 277. v1's keys and pins don't change. **v2 doesn't gate the ask in week 7.** It gates only after its dev-half figures are known (week 8 at the earliest).
+The extraction report gains `checklist_v2` beside v1's `checklist`: every checkable item of the transcribed list that the truth requires, scored as v1 is (present or not, and a requirement the packet doesn't derive is a miss). The conditions come from the claim's context: a surgical case (viii), an implant billed (ix), the claim's bills charging for an investigation or diagnostic test, meaning a line the engine categorises as `diagnostics` (vii), and KYC by the measure above (xii). Before the line classifier runs, the code can derive the first two only, so the extraction eval's v2 derives no investigation requirement, as v1 derives none that needs classification; the end-to-end eval records, per claim and mode, what the ask would request (`asked`) and what `checklist_v2` would request with the classifier's categories and the computed payable (`asked_v2`), with the counts `asked_claims` and `asked_v2_claims`. On the dev half the ask would request something of 31 of 57 claims, and v2 of 51; neither gates anything. The extraction report's v2 is 440 of 487 items (90.3%) against v1's 271 of 277. v1's keys and pins don't change. **v2 doesn't gate the ask in week 7.** It gates only after its dev-half figures are known (week 8 at the earliest). Week 8 decided that it doesn't gate (addendum below).
 
 ### Versioning
 

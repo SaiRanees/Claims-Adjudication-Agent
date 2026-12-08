@@ -5,6 +5,7 @@
 - Amended 2026-12-03, week 6, session 2, by Sai's acceptance of week 6's "Decide first" item 4: a condition reading that no page supports routes. When the packet prints no discharge summary, a valid classification's condition routes with `condition_judgment` whatever it answered (rule 6 under "The condition").
 - Amended 2026-12-04, week 6, session 6, by Sai's acceptance of week 6's "Decide first" item 10 (ADR 0024): `balance_changed` joins the closed set. When finalize reruns the engine against the policy year's current balance and the payable or the ledger effects differ from the approved version's, because another claim spent the cover in between, the new version is routed with `balance_changed` beside its other reasons and a person approves it. A different amount is never paid without a person.
 - Amended 2026-12-07, week 7, session 3, by Sai's acceptance of week 7's "Decide first" item 11: `duplicate_line`, `possible_duplicate` and `patient_mismatch` join the closed set, from two checks normalisation makes ("Cross-bill duplicates and the patient's name", below).
+- Amended 2026-12-08, week 8, session 2: the confidence floor stays at 90, and its boundary is recorded as an open question (addendum below). No threshold changes.
 - Date: 2026-12-02
 
 ## Context
