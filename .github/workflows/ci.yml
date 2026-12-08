@@ -73,8 +73,10 @@ jobs:
       PGPASSWORD: postgres-ci
       CLAIMS_OWNER_PASSWORD: owner-ci
       CLAIMS_APP_PASSWORD: app-ci
+      CLAIMS_DASHBOARD_PASSWORD: dashboard-ci
       OWNER_URL: postgresql://claims_owner:owner-ci@localhost:5432/claims
       APP_URL: postgresql://claims_app:app-ci@localhost:5432/claims
+      DASHBOARD_URL: postgresql://claims_dashboard:dashboard-ci@localhost:5432/claims
       S3_ACCESS_KEY: claims-ci
       S3_SECRET_KEY: claims-ci-secret
       S3_BUCKET: claim-documents

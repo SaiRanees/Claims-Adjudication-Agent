@@ -45,6 +45,8 @@ services:
       # Read by db/init/01-roles.sql on the first start of an empty volume.
       CLAIMS_OWNER_PASSWORD: ${CLAIMS_OWNER_PASSWORD:?copy .env.example to .env}
       CLAIMS_APP_PASSWORD: ${CLAIMS_APP_PASSWORD:?copy .env.example to .env}
+      # Read by db/init/dashboard/role.sql, on that first start and by `dev up` and `dev migrate`.
+      CLAIMS_DASHBOARD_PASSWORD: ${CLAIMS_DASHBOARD_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

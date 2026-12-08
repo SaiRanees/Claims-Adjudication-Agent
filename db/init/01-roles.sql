@@ -45,3 +45,6 @@ CREATE DATABASE claims OWNER claims_owner;
 ALTER DATABASE claims SET timezone TO 'UTC';
 REVOKE ALL ON DATABASE claims FROM PUBLIC;
 GRANT CONNECT ON DATABASE claims TO claims_app;
+
+-- claims_dashboard, which reads the reporting views (ADR 0027), from CLAIMS_DASHBOARD_PASSWORD.
+\ir dashboard/role.sql
