@@ -1,0 +1,385 @@
+# Week 8 · Dashboards, degraded scans, the freeze, the test half once and the wrap-up
+
+By the end of week 7, a claim missing a document is asked for it, lines repeated across bills are caught, the adversarial set's dev half is recorded and scored, and test claims no longer fill a long-lived stack. Every figure so far comes from the half the project was tuned on. Week 8 adds the operator's view (dashboards and alerts), settles what week 7's figures left open, reads degraded scans if the quota allows, freezes everything, runs the test half once, and writes down what it found.
+
+Drafted 8 December 2026 against the repo at `e98f07f` (main after #67; see "Review notes"). **The "Decide first" items are unticked until Sai accepts them.**
+
+## Where the week starts
+
+Checked in the repo on 8 December, at `e98f07f`:
+
+- **The latest reports,** both on the dev half.
+  - End-to-end `2026-12-08-88b8cc9ce793`: payable exact is 48/57 for the single call and 49/57 for the loop (15/22 golden packets each). Lines are 719 and 731 of 753. Silent errors are 0 on both looser counts, and strict 2 and 0. Both compute 54 claims and route 56 and 52. Requests per claim are 11.0 and 13.7. The verdict is the loop.
+  - Extraction `2026-12-06-404d67b809bc`: 437/437 pages, 326/326 parts, checklist 271/277, `checklist_v2` 440/487, and the classifier's categories 748/753.
+  - The adversarial set's dev half: caught 14/15 and 15/15, payable exact 12 and 11, strict silent errors 1 and 0.
+- **The test half is untouched.** No model has seen it. It is 55 synthetic claims (30 golden, 25 seeded) and 15 adversarial ones.
+- **Running it isn't built.**
+  - `evalrunner endtoend` has no `--half` or `--release`: it replays the dev half only.
+  - `evalrunner extraction` accepts `--half test --release`, only in `live` mode, which **writes nothing**. It refuses to start when the run needs more calls than the day has left, and a run stopped midway keeps no answer.
+  - `endtoend.LatestReport` takes no half, so a test-half report in `evals/reports/endtoend/` would become what CI compares the dev replay with.
+- **Metrics and alerts.**
+  - The services export traces only: no Go code records an OpenTelemetry metric.
+  - `grafana/otel-lgtm:0.41.2` holds Grafana 13.3.1, with the PostgreSQL data source bundled and provisioning folders for data sources, dashboards and alerting under `/otel-lgtm/grafana/conf/provisioning/`. Nothing of ours is provisioned.
+  - `review_tasks` has `created_at` and no due time. No target for a review task exists anywhere, and the 15-day settlement timer isn't built.
+  - A claim whose step gives up is `failed`, with the reason code in its `claim.status_changed` event. A document request has its `due_at` (migration 000008).
+  - Roles are created by `db/init/01-roles.sql`, which Postgres runs only on an empty volume.
+- **`checklist_v2` would ask 51 of the 57 dev claims,** against 31 for today's gating list.
+  - Items iii (admission advice or prescription) and xi (bank details) are asked of 51 each, vii (investigation report) of 33, and i, ii and vi of the 22 golden packets.
+  - **Only the 12 seeded `-09` and `-10` specs print bank details, an admission advice, a prescription or an investigation report,** six of them dev. So the 51 measures what the generator prints, not what a submitter forgot.
+  - By `scoreChecklistV2`, a miss can only be a requirement the packet derives differently from the truth, because presence comes from page types, all 437 right. The packet derives no investigation requirement and judges KYC by the claimed amount.
+- **The confidence floor is 90 in both modes, and a line at 90 isn't flagged.** In the dev half's committed classifier answers, 273 of 755 lines carry exactly 90 (58 cassettes, one claim re-asked and so counted twice). The report puts 704 right and 8 wrong in the 90 to 100 band and doesn't split 90 from the rest. The adversarial set's one miss, `disguised-item-01` in the single call, sat at 90.
+- **Pages with no text layer** are read (the model gets the page as a PDF), but nothing can ground them: the amount, row and facts checks record "not checked", the claim routes with `page_without_text_layer`, and the code's instruction scan sees nothing. No packet in any set has such a page. `llm.Request` already has a `Sample` index, which changes the request hash and is never sent to the model ([ADR 0014](../adr/0014-record-and-replay-model-calls.md)). No temperature is set.
+- **The documents to bring up to date.** The README's Status section still says "Week 1". [docs/demo.md](../demo.md) says the page's timeline shows two entries, which week 6's session 3 changed. The demo video was recorded before the status line stayed in view.
+- **The latest** migration is 000008 and the latest ADR is 0026. 21 workflow histories replay.
+
+## The week's scope
+
+**In Sai's order, 8 December:**
+
+1. Dashboards and alerts: review tasks past their target, failed workflows, and document asks past their due time. No model calls (session 1).
+2. Decisions from week 7's data: whether `checklist_v2` gates the ask, and the confidence floor's boundary recorded as an open question (session 2).
+3. Degraded scans and two-pass agreement, with their own ADR (session 3). **The first thing cut if quota days run short.**
+4. The freeze, with `endtoend --release` built (session 4).
+5. The test half, once, and the honest report (session 5).
+6. The wrap-up: the README's results, architecture.md's "as built" section, a re-recorded demo and a current runbook (session 6).
+
+**Every session:**
+
+- Synthetic data only.
+- Golden cases, specs, the generator's truth, cassettes, reports, thresholds and histories change only as rules 8 to 10 allow.
+- Any schema change is a new migration.
+- The worker is stopped during any recording and during the test-half run.
+- No test-half packet is sent to a model before session 5.
+- `go run ./cmd/dev check` passes.
+
+**Cuts, in this order, if the week runs long:**
+
+1. Session 3, whole (item 8).
+2. Session 1's alert rules. The dashboard and its views stay.
+3. Session 6's new video. The README, the "as built" section and the runbook stay, and the README says the video predates the freeze.
+
+Never the freeze, the test half or the honest report ([architecture.md](architecture.md), "Never cut").
+
+## Decide first
+
+- [ ] **1. The dashboards read Postgres, through a role of their own.** Recommended, as ADR 0027:
+  - A role `claims_dashboard` that can `SELECT` from a few views and nothing else. The views hold IDs, statuses, reason codes and times: no name, no amount, no document text.
+  - Grafana's bundled PostgreSQL data source, one dashboard and the alert rules, all provisioned from files in the repo. Each file is mounted on its own, so the image's own provisioning stays.
+  - `db/init/01-roles.sql` creates the role on a fresh volume and in CI, and `dev up` creates it, idempotently, on a volume that already exists. Migration 000009 adds the views and grants, and `db-check` gains them. The password is `CLAIMS_DASHBOARD_PASSWORD`, in `.env.example`.
+  - **No new Go dependency,** and the figures are the system of record's own.
+
+  The alternative is OpenTelemetry metrics, as architecture.md's pipeline describes: it needs the metric SDK and the OTLP metric exporter (two new modules, so Sai's approval), plus a periodic query in one service to feed the gauges.
+- [ ] **2. The three targets are product choices, so Sai sets them.** Proposed:
+
+  | Alert | Proposed rule | Why |
+  | --- | --- | --- |
+  | A review task past its target | Undecided, and its claim was submitted more than 10 days ago | The wording settles within 15 days of submission, so this leaves five. Which time that counts from is open ([ADR 0025](../adr/0025-asking-for-missing-documents.md)); `submitted_at` is the earlier, so it warns sooner |
+  | A failed or stuck workflow | A claim in `failed`, or in `submitted`, `validating`, `extracting` or `adjudicating` for over 2 hours | A rate-limited step gives up after an hour without progress. A workflow that breaks without moving its claim shows only as stuck |
+  | An ask past its due time | Still `awaiting_documents` 5 minutes after `due_at` | The workflow's timer moves the claim on, so one that stays is a stuck workflow |
+
+  - Every view leaves out test claims (`created_by` starting `test-`, [ADR 0026](../adr/0026-skip-test-claims-on-the-dev-stack.md)). Without that, this machine's leftovers would hold every alert on.
+  - Alerts show in Grafana only. Nothing sends an email or a message anywhere.
+- [ ] **3. `checklist_v2` doesn't gate the ask.** Recommended, because the dev figures can't support it:
+  - its 90.3% is lowered by conditions that aren't known before extraction, and the ask comes before extraction;
+  - what it would add to the ask is mostly items iii and xi, which only six dev packets print, and ii, which no golden packet prints. The 51 of 57 says nothing about how often asking would be right;
+  - bank details are for paying a claim, not for adjudicating it.
+
+  It stays scored, and ADR 0025 gains an addendum saying so. The alternative is to add ii, iii and xi to the gating list, on the ground that the wording requires them: then at least 51 of 57 claims wait, and the stack runs, the page test and the demo change with it, before the freeze.
+- [ ] **4. The floor stays at 90 through the release.** Session 2 records the boundary as an open question and changes nothing. Only dev-half evidence may decide it, after week 8: how many lines at exactly 90 are wrong against those above, and how many more claims a floor of 91 would send for `low_confidence`. Never the adversarial set, and never the test half. Recommended, because moving it now would be moving it on one miss from a set nothing is tuned on.
+- [ ] **5. The degraded set is a set of its own,** as the adversarial one is: `evals/extraction/degraded/`, with its list of packets, its own append-only `split.csv`, its cassettes, and its own report keys. Adding to the dev half would move `claims: 57`, which both writers refuse.
+  - 25 dev and 25 test, each a degraded rendering of a scenario from the same half, chosen by a rule written before any result. The truth is the base scenario's.
+  - **Rule 9** needs a sentence. Proposed: "The cassettes under evals/extraction/degraded/cassettes/ change only by a run of `dev record-degraded`, from a clean tree; never by hand, never deleted without Sai's written approval in the PR."
+  - **The degraded test half isn't run in week 8.** The brief's test run is 55 synthetic and 15 adversarial claims. The README says the degraded figures are dev-half ones. The alternative adds 25 packets to session 5, about 400 calls and one more day.
+- [ ] **6. The second pass is the same request with `Sample` 1.** Recommended, as ADR 0028: only a page range with a page that has no text layer is extracted twice, so no text-layer request changes.
+  - **What it measures is the model's own variance, not an independent reading.** A misreading the model repeats passes. The report counts the wrong values both passes agreed on, so the weakness is a figure and not a footnote.
+  - **A disagreement** (an amount, quantity, unit price or date that differs, or a line only one pass has) keeps the first pass's value and flags the line `passes_disagree`, a new reason (an ADR 0022 amendment). Nothing is averaged, and the second pass moves no money.
+
+  The alternative is a second pass that differs in what it sees, a re-rendered page or one page a request. That is more independent, and also a second input path to build and to get right.
+- [ ] **7. Degradations are drawn by our own Go code,** from PDFium's rendering: rotation, skew, blur, noise and low contrast, in integer arithmetic so the bytes are the same on Linux and Windows. Most become image-only PDFs, and a few JPEG photos, so the photo path is measured too. **No new dependency** (`golang.org/x/image` is only indirect today). Existing packets' pinned hashes don't move.
+- [ ] **8. When session 3 is cut.** Proposed: it is cut, whole, if Sai can't give it two quota days **beyond** session 5's five and session 6's one, or if its recording isn't complete after two. Cut means nothing of its code merges, because the freeze must not hold an unmeasured path; the ADR stays as proposed, and the README says degraded scans weren't built.
+- [ ] **9. The freeze takes the project as it is.** Recommended: no last round of tuning. The known misses stay and are reported:
+  - the single call doesn't tie two cataract claims' eye drops to the operation;
+  - "Equipment Charges" in an ICU stay was missed on two adversarial claims;
+  - disguised non-payable items are paid, mostly with the line marked for a person;
+  - the code's instruction scan catches 2 of the 8 instruction plants.
+
+  The alternative is one more prompt change on the dev half. It costs a re-record (about a day), and week 7's v2 shows it can lose more than it gains.
+- [ ] **10. The test half's answers are stored, committed and final,** as ADR 0029. It amends ADR 0014 (`live` writes nothing) and the code's rule that no cassette is written or read for the test half. Without a store, a day's limit would throw away every answer and force a second asking.
+  - Each answer goes to `evals/release/cassettes/<job>/<hash>.json` as it arrives, and is never asked again: a schema failure, a refusal and a `max_tokens` stop are answers. A 429, a 5xx and a timeout are not.
+  - **Rule 9** needs a sentence. Proposed: "The files under evals/release/ and evals/reports/release/ change only by a run of `endtoend --release`; never by hand, never deleted, and a release report is never written twice."
+  - The report goes to `evals/reports/release/`, outside what CI's dev `--check` and both threshold writers read. No threshold is ever made from it.
+  - `evalrunner extraction --release` is removed, so there is one way to send the test half.
+
+  The alternative keeps the answers under git-ignored `out/`. Nobody could then replay the honest figures, and a cleanup could lose them midway.
+- [ ] **11. What may be fixed once the test half has started.** Proposed:
+  - A bug that **stops** the run may be fixed only if no stored answer's request hash changes and no dev-half figure moves. The report lists the fix and its commit.
+  - A bug that doesn't stop it is not fixed. The report states it, with its effect.
+  - Anything else (a fix that would change a request, a model withdrawn or renamed, a changed quota) stops the run, and Sai decides. A partial run is never scored.
+- [ ] **12. The verdict on the test half moves the default.** Recommended, because [ADR 0020](../adr/0020-line-classifier-first-then-the-agent-loop.md) already says "the verdict is revisited then": the written rule is applied to the test half's figures, and if it names the other mode, `compose.yaml`, `.env.example` and an ADR 0020 addendum follow it. Both modes are frozen and both are reported, so nothing else changes. The addendum notes that the chosen mode's figure is then slightly flattering, since this half chose it. The alternative is to report the test verdict and keep the dev half's default.
+- [ ] **13. The go-ahead for the test half is Sai's, in writing,** in session 5's pull request, after the estimate and the manifest are posted there. ADR 0020 asks for it.
+- [ ] **14. Two actions outside the repository.**
+  - **The video:** `out/` is git-ignored. Recommended: Sai attaches it to a GitHub release, and the README links it. Claude doesn't publish it.
+  - **The fresh-clone run** needs `dev reset`, which deletes this stack's data (the Compose project is shared between checkouts). Session 6 asks before running it.
+
+## Model-call budget, by day
+
+Every job runs on `gemini-3.5-flash-lite`: 15 requests and 250,000 input tokens a minute, **500 a day**, one quota for everything ([ADR 0016](../adr/0016-gemini-free-tier-for-development.md)). A day is a Pacific date, which resets at 13:30 IST in December. At about 3,200 input tokens a request on the dev half, the request limit binds, not the token one; session 3 checks that for image pages on its first packet.
+
+**Session 3,** the 25 degraded dev packets in both modes. The typical figures use the dev half's averages (7.7 pages, 1.8 bills and 2.7 loop turns a packet), with bills and summaries read twice:
+
+| What | Typical | Worst |
+| --- | --- | --- |
+| Pages | 190 | 380 |
+| Bills, two passes | 90 | 180 |
+| Discharge summaries, two passes | 30 | 60 |
+| Line classifier | 25 | 50 |
+| Agent loop | 70 | 300 |
+| **In all** | **about 405: one day** | **about 970: two days** |
+
+Week 7 sketched about 600. The difference is that only extraction is read twice, and no prompt is iterated.
+
+**Session 5,** the test half, asked in this order, so a partial run is always the same part:
+
+| What | Typical |
+| --- | --- |
+| 55 synthetic claims: extraction, once, shared by both modes | about 550 |
+| 55 synthetic claims: the single call and the loop | about 210 |
+| 15 adversarial claims, both modes (the dev 15 took 255) | about 255 |
+| **In all** | **about 1,015: three days** (worst about 2,100: five days) |
+
+**Week 8 by day:**
+
+| Day | Session | Calls, typical |
+| --- | --- | --- |
+| any | 1, 2 and 4 | 0 |
+| 1 (and 2 in the worst case) | 3 | about 405 |
+| the next 3 (up to 5) | 5 | about 1,015 |
+| after session 5 | 6: the demo, live | about 25, at most 45 |
+| **Week 8** | | **five quota days; eight in the worst case** |
+
+The demo never shares a day with the test half: it writes to the same usage file, and the worker must be stopped for the test run.
+
+**If a day's limit is hit midway, in session 3:**
+
+- The recorder stops at the local count of 500 (`out/llm-usage.json`) or at Google's daily 429. Every answer received is a cassette, committed as it stands.
+- After the reset the same command is run again, and asks only for what has no cassette. A 503 is handled the same way.
+- The branch isn't rebased onto a main that changes a prompt, `models.yaml`, a schema, a tool or the classifier's projection.
+- The PR isn't opened while a recording is incomplete.
+- After two days without finishing, item 8 cuts the session.
+
+**If a day's limit is hit midway, in session 5:**
+
+- `endtoend --release` stops cleanly and prints only counts: answers stored and answers still missing. **It scores nothing and prints no result until none is missing,** so there is nothing to react to between days.
+- The stored answers are committed on the run's branch the same day.
+- After the reset the same command, from the same checkout, asks only for what is missing. The loop replays its stored turns.
+- Between days nothing changes but `evals/release/` and documents: the run refuses to resume if the tree differs from the frozen manifest.
+- Nothing is skipped, sampled or substituted to finish sooner. The days are as many as it takes.
+
+## How a claim moves
+
+The claim's steps don't change in week 8. Session 3, if it runs, changes what happens inside `ExtractBill` and `ExtractFacts` for a range with a page that has no text layer (a second request, then a comparison). The workflow's commands are the same, so no `GetVersion` marker is needed, and the 21 histories replay.
+
+## Data
+
+| Change | When | Holds | Key rule |
+| --- | --- | --- | --- |
+| Reporting views and the role `claims_dashboard` | Migration 000009, session 1 | IDs, statuses, reason codes and times | `SELECT` on the views only; test claims left out; `db-check` holds the list |
+| A second pass's extraction rows | Session 3, no migration expected | One `extractions` row a request, as today | The two requests differ in `Sample`, so their hashes differ |
+
+## Session 1: dashboards and alerts
+
+**Files:**
+
+- Docs: `docs/adr/0027-…`, the README, and CLAUDE.md's local addresses and database conventions.
+- The schema: `db/init/01-roles.sql`, `db/migrations/000009_reporting.up.sql` and `scripts/db-check.sh`.
+- Grafana: a new folder `deploy/grafana/` (the data source, the dashboard and the alert rules), mounted by `compose.yaml`'s `otel-lgtm` service.
+- The settings: `.env.example`, `cmd/dev` (`up` creates the role on an existing volume) and CI's role step.
+
+- [ ] **ADR 0027** (items 1 and 2), with Sai's targets.
+- [ ] **A proof first:** the pinned image loads a provisioned PostgreSQL data source and one alert rule from mounted files, and reaches Postgres on the Compose network. If it can't, the session stops and reports.
+- [ ] **The role, the views and db-check,** in one commit, tried on a fresh volume and on this long-lived one.
+- [ ] **Tests for each view,** at the database, in a transaction that is rolled back, so no row is left for the relay: a task just inside and just past its target, a decided task, each stuck status, a `failed` claim, an ask before and after its due time, and a test claim that appears in none.
+- [ ] **The dashboard:** one page with a count and a list (claim ID, status, age, reason codes) for each of the three, and claims by status.
+- [ ] **The three alert rules,** each shown to fire and to clear on the running stack, with rows made for it and its screenshot in the PR.
+
+Done when:
+
+- on the long-lived stack, the dashboard shows no test claim, and each alert fires for a made case and clears;
+- `dev up` on an existing volume and on an empty one both give a working data source;
+- `dev db-check` and `go run ./cmd/dev check` pass.
+
+## Session 2: decisions from week 7's data
+
+**Files:** `docs/adr/0025-…` and `docs/adr/0022-…` (an addendum each), and this plan's result. No committed code, no model call and no report.
+
+- [ ] **Split `checklist_v2`'s 47 misses by item and cause,** from the committed cassettes with a throwaway test, as week 7's first step did. The finding goes in this plan.
+- [ ] **The gate** (item 3), as an ADR 0025 addendum with the figures.
+- [ ] **The floor** (item 4), as an ADR 0022 addendum: an open question, the dev half's right and wrong lines at exactly 90 and above it in each mode, how many more claims a floor of 91 would route, and what would decide it. The adversarial miss is mentioned as what raised the question, and as no evidence for the answer.
+
+Done when:
+
+- both addenda are accepted by Sai and rest only on dev-half figures;
+- `routing.yaml`, the checklist and every report are unchanged.
+
+## Session 3: degraded scans and two-pass agreement
+
+**The first thing cut** (item 8).
+
+**Files:**
+
+- Docs: `docs/adr/0028-…` (reading and grounding a page with no text layer), ADR 0022's amendment (`passes_disagree`), and CLAUDE.md's rule 9 with Sai's sentence.
+- The generator: the degradations in `internal/datagen`, and `cmd/datagen` (`degraded`, which writes the set's list once).
+- The pipeline: `internal/extraction` (the second pass, the comparison and the draft flag) and `internal/review/route.go`.
+- The evals: `evals/extraction/degraded/`, and `evals/endtoend` (the set's keys, and `passes_disagree` among the reasons related to a line's values in `causes.go`).
+- The recorder: `cmd/dev` (`record-degraded`) and its test.
+- Written only by recorders and runs: the set's dev cassettes, the reports and the thresholds.
+
+- [ ] **ADR 0028** (item 6), before any code. It says what grounding a scan can and can't prove: two agreeing passes, the bill's own totals and each line's arithmetic. The instruction scan stays blind on a scan, and the ADR says so.
+- [ ] **The proof, at 0 calls:** every dev-half request hash is unchanged, both `--check` runs reproduce, and no pinned PDF or truth hash moves.
+- [ ] **The degradations** (item 7), with a test that renders the same bytes twice and pins two packets on both CI systems.
+- [ ] **The second pass and the comparison,** with table tests: agreeing passes, each field disagreeing, a line in one pass only, and a text-layer range that is read once.
+- [ ] **One packet live first,** counted in the day, to check that image pages stay within the token limit and the schema holds.
+- [ ] **The recording** of the 25 dev packets in both modes, from a clean tree with the worker stopped. No prompt changes.
+- [ ] **The scoring and a fresh report by runs:** page types, line recall and exact amounts, wrong values both passes agreed on, payable exact and silent errors per mode, each beside the same scenarios' clean figures.
+
+Done when:
+
+- no figure outside the degraded keys moved;
+- the set's dev half is recorded in both modes with no miss, and scored;
+- `go run ./cmd/dev check`, `dev workflow-dev-half both` and `dev web-test` pass.
+
+## Session 4: the freeze
+
+**Files:**
+
+- Docs: `docs/adr/0029-…` (the release run), and CLAUDE.md's rule 9 with Sai's sentence and its commands table.
+- The command: `cmd/evalrunner` (`endtoend --release` and `--estimate`; `extraction --release` removed) and `evals/endtoend` (the release store, the manifest, the report).
+- The measure: the share of deductions carrying a clause ID that the rule pack has.
+
+- [ ] **Everything tuned is settled first:** items 3, 4 and 9, and session 3 merged or cut. After this session's merge, no prompt, model setting, schema, tool, rule, list, threshold, routing value or code on the claim's path changes before session 5 ends.
+- [ ] **ADR 0029** (items 10 and 11).
+- [ ] **The manifest,** written when the run first starts: the release commit, and the SHA-256 of every prompt in use, `models.yaml`, the schemas, the tools, `routing.yaml`, the rule pack, both transcribed lists, both `split.csv` files and the generator's version. A resume refuses any difference outside `evals/release/` and documents.
+- [ ] **`endtoend --release`, live only:**
+  - one run covers extraction, both modes and the adversarial test half, from one set of drafts;
+  - it stores each answer before using it, and resumes;
+  - it prints no score until nothing is missing;
+  - it refuses a dirty tree, and refuses to start once a release report exists;
+  - `--estimate` renders the test packets and prints the calls needed, with no model call.
+- [ ] **The targets the report must answer,** from architecture.md. The clause-reference share is built here. Latency and cost have no honest measure on the free tier, so the report says "not measured" and gives tokens per claim.
+- [ ] **Proofs at 0 calls:**
+  - the release path, run over the **dev** half and answered from the committed cassettes into a scratch folder, gives the latest dev reports' figures exactly;
+  - a provider that stops at a made daily limit, then a resume, asks only for what is missing;
+  - a second complete run is refused.
+- [ ] **The gates, all at 0 calls:** `dev check`, both `--check` runs, both `thresholds --check` runs, `workflow-dev-half both`, `workflow-review`, `web-test` and `demo -replay`.
+
+Done when:
+
+- the release path reproduces the dev figures, stops, resumes and refuses a second run;
+- every gate passes on the commit that is merged, and that commit is the release candidate;
+- no test-half packet has been sent to a model.
+
+## Session 5: the test half, once
+
+**Files:** written only by the run: `evals/release/` (the manifest and the answers) and `evals/reports/release/`. Then ADR 0020's addendum, with `compose.yaml` and `.env.example` only if the default changes (item 12).
+
+- [ ] **Before the first call:** a draft PR with the manifest and `--estimate`'s output; the day's count at zero; the worker stopped; one checkout for the whole run; and **Sai's go-ahead in the PR** (item 13).
+- [ ] **The run,** day after day until nothing is missing, committing each day's answers.
+- [ ] **The honest report,** written once by the run, with for each mode:
+  - payable exact on all 55, and seeded and golden apart, against the 95% target;
+  - silent errors on all three counts, strict first;
+  - lines, categories against the 92% target, page types, fields and the checklist;
+  - routed claims and their reasons, requests and tokens per claim;
+  - the clause-reference share against 100%, and "not measured" for latency and cost;
+  - the adversarial test half: caught, payable exact, silent errors, and each plant missed;
+  - the dev half's figure beside every test figure;
+  - **every wrong payable listed,** with its amount and cause.
+- [ ] **What the report must say about itself:**
+  - 55 claims with no silent error would show a true rate probably under about 5% (the rule of three), not zero;
+  - the 30 golden packets are not held out from the engine, which was built against all 52 golden cases;
+  - the seeded claims come from the same generator and templates as the dev half;
+  - the four test ICU specs' truth was corrected on 6 December, before any model saw them;
+  - every claim still goes to a person; nothing is auto-finalized;
+  - the model versions that answered, and the days it ran.
+- [ ] **The verdict rule applied** (item 12), and recorded.
+- [ ] **The check:** a replay from `evals/release/`, with no key, reproduces the report.
+
+Done when:
+
+- every test request has one stored answer, and none was asked twice;
+- the report is committed, replays, and states both modes, the verdict and each target;
+- nothing frozen changed, and the PR lists any fix made under item 11 (none is the aim).
+
+**Never re-run to improve a number.** A poor figure is the result. It goes in the report and the README, and what might fix it goes under open items, to be tried on the dev half after week 8.
+
+## Session 6: the wrap-up
+
+**Files:** `README.md`, `docs/plan/architecture.md`, `docs/demo.md`, CLAUDE.md's status, and this plan's results. No code on the claim's path.
+
+- [ ] **The README's results section,** from the release report: the headline table for both modes, test beside dev, the adversarial set, the caveats above, and a link to the report. Every figure is the report's; none is rounded kinder. The Status section is brought up to date.
+- [ ] **architecture.md, "As built":** a table of what changed from the plan, why, and the ADR (the model provider, PDF handling, record and replay, the classifier before the loop, the one-page web app, routing, versioning, the ledger, the ask, dashboards, scans, the release run). Then what was planned and not built, and each success target met or explained (M5's gate). The "This week's tasks" line goes.
+- [ ] **The runbook,** followed from a fresh clone (item 14) and corrected where it is wrong: the timeline, the status line, the default mode, the dashboard.
+- [ ] **The video,** re-recorded live with `dev demo` on the release candidate and the default mode of item 12, after `demo -replay` passes. Checked frame by frame: the status line is visible through to `in_review`, and no token, key or signed URL appears. About 25 calls. A live answer that differs from the eval's is shown as it is. It is recorded again only for a fault in the recording itself, never for a better-looking figure, and the plan's result says if it was.
+
+Done when:
+
+- the README's figures match the release report;
+- the runbook works from a fresh clone to `in_review`;
+- the video shows the status line, and Sai has it;
+- `dev check` and `dev db-check` pass.
+
+## Not this week
+
+- **No tuning on the test half, then or later,** and no second release run of this release candidate.
+- The degraded test half (item 5), and a decision on the confidence floor (item 4).
+- **Still unbuilt from earlier weeks,** and listed as such in "As built":
+  - the document viewer beside the lines;
+  - `streamClaimEvents`, the only 501;
+  - `decided` to `closed` with the letter;
+  - the 15-day settlement timer and its escalation;
+  - the clause table, `get_clause`, `search_clauses` and the MCP server;
+  - the "payable within a margin of a limit" reason;
+  - the Claude adapter, which waits for a budget.
+- Notifications, a second ask for documents, and hosting a demo.
+- No real documents, ever ([ADR 0006](../adr/0006-synthetic-data-only.md)), and no new Go or npm dependency.
+
+## Done by the end of week 8
+
+- [ ] An operator sees review tasks past their target, failed and stuck workflows, and overdue asks, and is alerted to each.
+- [ ] Whether `checklist_v2` gates the ask is decided, and the floor's boundary is written down as open.
+- [ ] Degraded scans are read twice, grounded by agreement and scored on the dev half, or the README says they were cut.
+- [ ] The test half ran once, and its report is committed, replayable and quoted as it came out.
+- [ ] The README, the architecture's "as built" section, the runbook and the video describe the system that was measured.
+
+## Review notes, 8 December
+
+Changes from Sai's brief and from week 7's sketch, and the checks behind them.
+
+| Change | Where | Why |
+| --- | --- | --- |
+| The test half's answers are stored | Decide first item 10; session 4 | `live` writes nothing, so a run across days would have to ask everything again |
+| The release report has a folder of its own | Decide first item 10 | `endtoend.LatestReport` reads the newest report in its folder, whichever half it is |
+| `extraction --release` is removed | Decide first item 10 | It would be a second way to send the test half, keeping no answer |
+| No score until the run is complete | The budget; session 4 | A result seen midway invites a change before the rest is asked |
+| A manifest, and a rule for fixes | Decide first item 11; session 4 | "Frozen" needs a check that fails, and what a crash allows is written beforehand |
+| Dashboards read Postgres | Decide first item 1 | The services emit no metrics, and metrics would need two new modules |
+| "Past target" had no definition | Decide first item 2 | `review_tasks` has no due time, and the settlement timer isn't built |
+| An overdue ask means a stuck workflow | Decide first item 2 | The workflow's own timer closes an ask |
+| `checklist_v2`'s 51 of 57 is read as generator coverage | Where the week starts; item 3 | Only the `-09` and `-10` specs print the documents it adds most |
+| The second pass is called a variance check | Decide first item 6 | The same request sampled twice isn't an independent reading, though architecture.md calls for one |
+| The degraded test half isn't run | Decide first item 5 | The brief's test run is the 55 synthetic and 15 adversarial claims |
+| Latency and cost are reported as not measured | Session 4 | The free tier's rate limits set the time, and its price is $0 |
+
+## Sources
+
+Checked in the repo on 8 December 2026, at `e98f07f`:
+
+- `cmd/evalrunner/extraction.go` and `endtoend.go` (the flags, `live`'s daily-limit refusal), `evals/endtoend/report.go` (`LatestReport`), `evals/extraction/pipeline.go` (`ErrTestHalf`), `evals/extraction/split.csv` and `adversarial/split.csv` (the halves);
+- `evals/reports/endtoend/2026-12-08-88b8cc9ce793` and `evals/reports/extraction/2026-12-06-404d67b809bc` (the figures, the confidence bands, `asked` and `asked_v2`); `evals/extraction/normalize.go` (`scoreChecklistV2`); the seeded specs' document types;
+- the committed classifier cassettes (lines at confidence 90) and `internal/review/routing.yaml`;
+- `internal/documents/pages.go` (`TextLayerMinChars`), `internal/extraction/checks.go` and `factscheck.go` (not checked without a text layer), `internal/llm/llm.go` (`Sample`);
+- `compose.yaml`, `db/init/01-roles.sql`, `db/migrations/000004_adjudication_and_review.up.sql` and `000008_document_requests.up.sql`, `internal/claims/status.go`; the `grafana/otel-lgtm:0.41.2` image's folders and bundled plugins;
+- `README.md` and `docs/demo.md`.
+
+- [Week 7's plan](week-7.md), its decisions and session results.
+- [Architecture and design plan](architecture.md): success targets, evaluation datasets, observability and the build plan's cuts.
+- [ADR 0014](../adr/0014-record-and-replay-model-calls.md), [0016](../adr/0016-gemini-free-tier-for-development.md), [0020](../adr/0020-line-classifier-first-then-the-agent-loop.md), [0022](../adr/0022-review-routing-reasons-and-thresholds.md), [0025](../adr/0025-asking-for-missing-documents.md) and [0026](../adr/0026-skip-test-claims-on-the-dev-stack.md).
