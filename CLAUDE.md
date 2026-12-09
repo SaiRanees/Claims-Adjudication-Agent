@@ -80,7 +80,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 | Record the demo, `docs/demo.md`'s runbook: `seeded-medical-09` through the page to `in_review` with the worker live (about 25 requests), a video in `out/demo/` / rehearse it keyless from the committed cassettes | `go run ./cmd/dev demo` / `go run ./cmd/dev demo -replay` |
 | Print the values the page's form takes for a scenario's claim, and its files in order | `go run ./cmd/datagen claim [-json] <scenario>` |
 
-`go run ./cmd/dev help` lists everything. Local addresses: Postgres `localhost:5432` (database `claims`), Temporal `localhost:7233` (namespace `claims`) with its UI on http://localhost:8233, SeaweedFS S3 on http://localhost:8333, Grafana on http://localhost:3000, OTLP on 4317 and 4318, the API on http://localhost:8080.
+`go run ./cmd/dev help` lists everything. Local addresses: Postgres `localhost:5432` (database `claims`), Temporal `localhost:7233` (namespace `claims`) with its UI on http://localhost:8233, SeaweedFS S3 on http://localhost:8333, Grafana on http://localhost:3000 (the operations dashboard at `/d/claims-operations`), OTLP on 4317 and 4318, the API on http://localhost:8080.
 
 ## Layout
 
@@ -98,7 +98,7 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
 
 ## Database conventions
 
-- Two roles: `claims_owner` runs migrations and the seed; `claims_app` is what the services use.
+- Three roles: `claims_owner` runs migrations and the seed; `claims_app` is what the services use; `claims_dashboard` is what Grafana reads as, with `SELECT` on the `reporting` schema's views and no table (ADR 0027). Its one definition is `db/init/dashboard/role.sql`, which `dev up` and `dev migrate` also run on an existing volume. The views hold IDs, statuses, reason codes and times only, leave out test claims, and carry the alert targets, so a target or column change is a new migration, with `db-check`'s lists in the same commit. Grafana's data source, dashboard and alerts are in `deploy/grafana/`.
 - `claims_app` gets explicit grants per table and per column. `scripts/db-check.sh` holds the expected privilege list and fails on any difference, so change it in the same commit as the GRANTs.
 - A new migration is `db/migrations/00000N_<name>.up.sql`, wrapped in `BEGIN`/`COMMIT`. Never edit one that has been applied anywhere; write a new one.
 - IDs are UUIDv7, generated in Go before the insert. Tables have no ID defaults.
@@ -232,4 +232,8 @@ An AI agent that adjudicates Indian health insurance reimbursement claims, start
   - **The checks.** A line that repeats one on an earlier bill is left out of the engine's facts (`duplicate_line`), a near repeat is kept and flagged (`possible_duplicate`), and a patient name that differs routes (`patient_mismatch`); no dev-half draft moved. The review desk lists each line left out.
   - **The set.** 30 specs with one planted problem each, 15 dev and 15 test, in `evals/extraction/adversarial`. The 15 dev packets were recorded on prompt v1 (255 calls) and are scored under `metrics.adversarial`; nothing is tuned on them. The code's instruction scan catches 2 of the 8 instruction plants.
   - **The result** (report `2026-12-08-88b8cc9ce793`): planted problems caught 14 of 15 by the single call and 15 of 15 by the loop; payable exact 12 and 11 of 15; strict silent errors 1 and 0. The one miss is a List IV item the classifier read as unlisted at confidence 90. The disguised items are paid in both modes, mostly with the line marked for a person. Details and open points are in `docs/plan/week-7.md`.
-- Week 8 is planned in `docs/plan/week-8.md` (8 December), and its "Decide first" items are unticked until Sai accepts them. There are six sessions: dashboards and alerts; two decisions from week 7's data; degraded scans (the first thing cut); the freeze, with `endtoend --release`; the test half once; and the wrap-up. No test-half packet goes to a model before session 5.
+- Week 8 is planned in `docs/plan/week-8.md` (8 December), and Sai accepted its "Decide first" items the same day. There are six sessions: dashboards and alerts; two decisions from week 7's data; degraded scans (the first thing cut); the freeze, with `endtoend --release`; the test half once; and the wrap-up. No test-half packet goes to a model before session 5.
+- Week 8, sessions 1 and 2 (8 December):
+  - **The operations dashboard** (ADR 0027): migration 000009 adds the `reporting` views and `claims_dashboard` reads nothing else (db-check: 187). Grafana's data source, the dashboard and three alerts (a review task past 10 days; a failed or stuck claim, 24 hours and 2 hours; an ask past due by 5 minutes) are provisioned from `deploy/grafana/`, each shown firing and clearing in `docs/images/week-8-alerts/`.
+  - **`checklist_v2` doesn't gate the ask** (ADR 0025's addendum): all 47 of its misses are requirements not known when the ask is made.
+  - **The confidence floor stays at 90** (ADR 0022's addendum), its boundary an open question that only later dev-half evidence may decide. No model call.

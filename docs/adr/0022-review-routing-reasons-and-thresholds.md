@@ -5,6 +5,7 @@
 - Amended 2026-12-03, week 6, session 2, by Sai's acceptance of week 6's "Decide first" item 4: a condition reading that no page supports routes. When the packet prints no discharge summary, a valid classification's condition routes with `condition_judgment` whatever it answered (rule 6 under "The condition").
 - Amended 2026-12-04, week 6, session 6, by Sai's acceptance of week 6's "Decide first" item 10 (ADR 0024): `balance_changed` joins the closed set. When finalize reruns the engine against the policy year's current balance and the payable or the ledger effects differ from the approved version's, because another claim spent the cover in between, the new version is routed with `balance_changed` beside its other reasons and a person approves it. A different amount is never paid without a person.
 - Amended 2026-12-07, week 7, session 3, by Sai's acceptance of week 7's "Decide first" item 11: `duplicate_line`, `possible_duplicate` and `patient_mismatch` join the closed set, from two checks normalisation makes ("Cross-bill duplicates and the patient's name", below).
+- Amended 2026-12-08, week 8, session 2: the confidence floor stays at 90, and its boundary is recorded as an open question (addendum below). No threshold changes.
 - Date: 2026-12-02
 
 ## Context
@@ -143,3 +144,28 @@ Both are set from the dev half only, so the dev half's routed share and silent e
 - **Run the engine on the lookup's listed group when the classifier proposed none.** That would let a lookup's false positive cut a payable. A reason sends it to a person instead.
 - **Treat `unknown` pre-existing as `yes`.** That would propose a denial for every claim whose history is silent, which is most of them. A person reads the history instead.
 - **Map every draft flag to a reason of its own name.** The reason list would grow with every check. Grouping keeps the set closed and small, and the draft's own flags stay in the stored draft for the reviewer.
+
+## Addendum, 2026-12-08: the floor stays at 90, and its boundary is an open question
+
+Sai accepted week 8's "Decide first" item 4 on 8 December. `routing.yaml` is unchanged: a confidence below 90 adds `low_confidence`, so a line or condition at exactly 90 doesn't.
+
+**What raised the question:** in the adversarial set the single call read a List IV item as unlisted at confidence 90 (`adversarial-disguised-item-01`). Nothing is tuned on that set, so it is no evidence for the answer.
+
+**The dev half's figures.** 753 lines in each mode, from each claim's deciding classification. A line is right when its category, list, treatment, eye and package rate all are.
+
+| | Single call | Loop |
+| --- | --- | --- |
+| Lines at exactly 90: right, wrong | 264, 7 | 260, 2 |
+| Lines above 90: right, wrong | 440, 1 | 474, 4 |
+| Lines below 90: right, wrong | 37, 4 | 10, 3 |
+| Claims with `low_confidence`, floor 90 then 91 | 40, then 56 (16 more) | 10, then 40 (30 more) |
+| Claims routed, floor 90 then 91 | 56, then 57 (1 more) | 52, then 56 (4 more) |
+
+- In the single call, 7 of 271 lines at exactly 90 are wrong (2.6%), against 1 of 441 above it (0.2%).
+- In the loop, the default, it is 2 of 262 (0.8%) against 4 of 478 (0.8%): no difference.
+- A floor of 91 mostly adds `low_confidence` to claims that already have another reason. The claim counts include the condition's confidence, which is exactly 90 on 13 claims in each mode.
+- The wrong counts are single digits, too few to set a threshold by.
+
+**What would decide it:** only dev-half evidence gathered after week 8. For each mode and its own floor: how many lines at exactly 90 are wrong against those above, and how many more claims a floor of 91 would send for `low_confidence`. Never the adversarial set, and never the test half. A change is a new `source:` in `routing.yaml` and a new addendum here.
+
+The floor-90 totals are those of end-to-end report `2026-12-08-88b8cc9ce793`, and the single call's right and wrong lines at 90 or more add to extraction report `2026-12-06-404d67b809bc`'s 704 and 8. The split at exactly 90, the loop's lines and the floor-91 counts are from a replay of the committed dev-half cassettes at `2390634`, with both floors set to 91 in memory, by a throwaway test, which isn't committed.

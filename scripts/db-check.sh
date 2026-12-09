@@ -1,17 +1,20 @@
 #!/bin/sh
 # Checks the guarantees the schema makes, against a migrated and seeded database:
 #   - claims_app has exactly the privileges listed below, down to the column;
+#   - claims_dashboard can read the reporting views, whose columns are listed below, and
+#     nothing else (ADR 0027);
 #   - the audit chain rejects gaps, forks and wrong links, and no role can rewrite it;
 #   - the constraints the services rely on hold.
 # Each check runs in a transaction that is rolled back, so the data is left as it was.
 #
 # Usage:
 #   go run ./cmd/dev db-check   runs this inside the Compose Postgres container
-#   sh scripts/db-check.sh      with OWNER_URL and APP_URL set, as CI does
+#   sh scripts/db-check.sh      with OWNER_URL, APP_URL and DASHBOARD_URL set, as CI does
 set -eu
 
 OWNER_URL=${OWNER_URL:-postgresql:///claims?user=claims_owner}
 APP_URL=${APP_URL:-postgresql:///claims?user=claims_app}
+DASHBOARD_URL=${DASHBOARD_URL:-postgresql:///claims?user=claims_dashboard}
 
 # From db/seed/dev.sql.
 SEED_POLICY=01930000-0000-7000-8000-000000000001
@@ -70,6 +73,19 @@ policy_periods=r
 review_decisions=ra
 review_tasks=ra+w(assignee,decided_at,lease_expires_at,outcome,status)
 schema_migrations='
+
+# Everything claims_dashboard has any privilege on, in any schema of ours.
+EXPECTED_DASHBOARD_GRANTS='reporting.claims_by_status=r
+reporting.failed_and_stuck_claims=r
+reporting.overdue_document_requests=r
+reporting.review_tasks_past_target=r'
+
+# What the reporting views show. A new column is a change here, in review: none may hold a
+# name, an amount or document text.
+EXPECTED_REPORTING_COLUMNS='claims_by_status(status,claims)
+failed_and_stuck_claims(claim_id,status,problem,reason_code,since,age_seconds,alerting)
+overdue_document_requests(claim_id,status,requested_types,due_at,age_seconds)
+review_tasks_past_target(claim_id,task_id,claim_status,task_status,reason_codes,submitted_at,age_seconds)'
 
 failures=0
 pass() { printf 'ok    %s\n' "$1"; }
@@ -290,6 +306,7 @@ idempotency_key() { # idempotency_key REQUEST
 # Preconditions: both roles can connect, and the seed is loaded.
 query "$OWNER_URL" 'SELECT 1' >/dev/null || { echo "cannot connect as claims_owner" >&2; exit 2; }
 query "$APP_URL" 'SELECT 1' >/dev/null || { echo "cannot connect as claims_app" >&2; exit 2; }
+query "$DASHBOARD_URL" 'SELECT 1' >/dev/null || { echo "cannot connect as claims_dashboard: run go run ./cmd/dev up" >&2; exit 2; }
 if [ "$(query "$OWNER_URL" "SELECT count(*) FROM members WHERE id = '$SEED_MEMBER'")" != 1 ]; then
 	echo "the seed data is missing: run go run ./cmd/dev seed first" >&2
 	exit 2
@@ -331,6 +348,70 @@ if [ "$(query "$APP_URL" 'SHOW statement_timeout')" = 10s ]; then
 else
 	fail "claims_app sessions have no 10s statement timeout"
 fi
+
+echo "reporting and claims_dashboard"
+actual=$(query "$OWNER_URL" "
+	SELECT n.nspname || '.' || c.relname || '=' || concat(
+	         CASE WHEN has_any_column_privilege('claims_dashboard', c.oid, 'SELECT') THEN 'r' END,
+	         CASE WHEN has_any_column_privilege('claims_dashboard', c.oid, 'INSERT') THEN 'a' END,
+	         CASE WHEN has_any_column_privilege('claims_dashboard', c.oid, 'UPDATE') THEN 'w' END,
+	         CASE WHEN has_table_privilege('claims_dashboard', c.oid, 'DELETE') THEN 'd' END,
+	         CASE WHEN has_table_privilege('claims_dashboard', c.oid, 'TRUNCATE') THEN 'D' END,
+	         CASE WHEN has_any_column_privilege('claims_dashboard', c.oid, 'REFERENCES') THEN 'x' END,
+	         CASE WHEN has_table_privilege('claims_dashboard', c.oid, 'TRIGGER') THEN 't' END)
+	FROM pg_class c
+	JOIN pg_namespace n ON n.oid = c.relnamespace
+	WHERE n.nspname <> 'information_schema' AND NOT starts_with(n.nspname, 'pg_')
+	  AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+	  AND (has_any_column_privilege('claims_dashboard', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+	    OR has_table_privilege('claims_dashboard', c.oid, 'DELETE, TRUNCATE, TRIGGER'))
+	ORDER BY n.nspname, c.relname")
+if [ "$actual" = "$EXPECTED_DASHBOARD_GRANTS" ]; then
+	pass "claims_dashboard has exactly the reporting views"
+else
+	fail "claims_dashboard's privileges differ from the list in this script"
+	printf '      expected:\n%s\n      actual:\n%s\n' "$EXPECTED_DASHBOARD_GRANTS" "$actual"
+fi
+actual=$(query "$OWNER_URL" "
+	SELECT c.relname || '(' || string_agg(a.attname, ',' ORDER BY a.attnum) || ')'
+	FROM pg_class c
+	JOIN pg_namespace n ON n.oid = c.relnamespace
+	JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+	WHERE n.nspname = 'reporting'
+	GROUP BY c.relname
+	ORDER BY c.relname")
+if [ "$actual" = "$EXPECTED_REPORTING_COLUMNS" ]; then
+	pass "the reporting views show only the expected columns"
+else
+	fail "the reporting views' columns differ from the list in this script"
+	printf '      expected:\n%s\n      actual:\n%s\n' "$EXPECTED_REPORTING_COLUMNS" "$actual"
+fi
+if [ "$(query "$OWNER_URL" "
+	SELECT count(*) FROM pg_roles r
+	WHERE r.rolname = 'claims_dashboard'
+	  AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls)
+	  AND NOT EXISTS (SELECT FROM pg_auth_members m WHERE m.member = r.oid)")" = 1 ]; then
+	pass "claims_dashboard has no special attributes and belongs to no role"
+else
+	fail "claims_dashboard has a special attribute or belongs to a role"
+fi
+if [ "$(query "$DASHBOARD_URL" 'SHOW default_transaction_read_only')" = on ]; then
+	pass "claims_dashboard sessions are read-only by default"
+else
+	fail "claims_dashboard sessions are not read-only by default"
+fi
+for v in claims_by_status failed_and_stuck_claims overdue_document_requests review_tasks_past_target; do
+	must_pass "claims_dashboard can read reporting.$v" "$DASHBOARD_URL" "SELECT count(*) FROM reporting.$v"
+done
+for t in claims members audit_events documents line_items outbox; do
+	must_fail "claims_dashboard cannot read $t" "$DASHBOARD_URL" 42501 "SELECT 1 FROM $t"
+done
+# In a read-write transaction, so it is the grants that refuse and not the read-only default.
+must_fail "claims_dashboard cannot write a claim" "$DASHBOARD_URL" 42501 \
+	"SET TRANSACTION READ WRITE; UPDATE claims SET status = status"
+must_fail "claims_dashboard cannot create a table" "$DASHBOARD_URL" 42501 \
+	"SET TRANSACTION READ WRITE; CREATE TABLE reporting.db_check_probe (id int)"
+must_fail "claims_app cannot read the reporting views" "$APP_URL" 42501 "SELECT 1 FROM reporting.claims_by_status"
 
 echo "audit chain"
 E1=$(event 1 NULL "sha256('e1')")

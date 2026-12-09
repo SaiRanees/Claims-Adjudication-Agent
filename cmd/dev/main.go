@@ -61,8 +61,8 @@ type task struct {
 
 func tasks() []task {
 	return []task{
-		{name: "up", group: groupStack, run: compose("up", "--detach", "--wait"),
-			help: "Start Postgres, SeaweedFS, Temporal and Grafana LGTM, then wait until they're healthy"},
+		{name: "up", group: groupStack, run: inOrder(compose("up", "--detach", "--wait"), ensureDashboardRole),
+			help: "Start Postgres, SeaweedFS, Temporal and Grafana LGTM, wait until they're healthy, and create the dashboard's role"},
 		{name: "down", group: groupStack, run: compose(downArgs...),
 			help: "Stop the stack and the app's services, and keep the data"},
 		{name: "reset", group: groupStack, run: compose(resetArgs...),
@@ -256,7 +256,28 @@ func migrate(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		args = []string{"up"}
 	}
+	// Migration 000009 grants to claims_dashboard, so the role comes first: a migration that
+	// failed for want of it would leave the database marked dirty.
+	if err := ensureDashboardRole(ctx, nil); err != nil {
+		return err
+	}
 	return composeIn(ctx, nil, append([]string{"run", "--rm", "migrate"}, args...)...)
+}
+
+// dashboardRoleArgs runs db/init/dashboard/role.sql inside the Postgres container, as the
+// superuser over its socket. The script reads CLAIMS_DASHBOARD_PASSWORD from the container's
+// environment, so no password is on a command line.
+var dashboardRoleArgs = []string{"exec", "-T", "postgres", "psql", "-X", "-q", "-U", "postgres", "-d", "postgres",
+	"-f", "/docker-entrypoint-initdb.d/dashboard/role.sql"}
+
+// ensureDashboardRole creates claims_dashboard, or brings its password up to date, on a volume
+// that existed before the role did (ADR 0027). It starts Postgres first, which also recreates a
+// container made before compose.yaml passed it the password.
+func ensureDashboardRole(ctx context.Context, _ []string) error {
+	if err := composeIn(ctx, nil, "up", "--detach", "--wait", "postgres"); err != nil {
+		return err
+	}
+	return composeIn(ctx, nil, dashboardRoleArgs...)
 }
 
 // seed loads dev.sql, then scenarios.sql: the dev half's policies, members and hospitals,

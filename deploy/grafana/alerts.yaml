@@ -1,0 +1,91 @@
+# The three alerts (ADR 0027), each a count of one reporting view's alerting rows. The targets
+# are in the views (migration 000009). Alerts show in Grafana only: no contact point is set.
+# A count always returns a row, so no data and a failed query are never read as all clear.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: claims
+    folder: Claims
+    interval: 1m
+    rules:
+      - uid: claims-review-past-target
+        title: Review tasks past their target
+        condition: B
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: A review task is undecided more than 10 days after its claim was submitted.
+          __dashboardUid__: claims-operations
+          __panelId__: "1"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: claims-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              rawSql: SELECT count(*) AS value FROM reporting.review_tasks_past_target
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: claims-failed-or-stuck
+        title: Failed or stuck claim workflows
+        condition: B
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: A claim failed in the last 24 hours, or has not moved for more than 2 hours.
+          __dashboardUid__: claims-operations
+          __panelId__: "3"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: claims-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              rawSql: SELECT count(*) AS value FROM reporting.failed_and_stuck_claims WHERE alerting
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: claims-documents-overdue
+        title: Document requests past their due time
+        condition: B
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: A claim is still awaiting documents 5 minutes after they were due.
+          __dashboardUid__: claims-operations
+          __panelId__: "5"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: claims-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              rawSql: SELECT count(*) AS value FROM reporting.overdue_document_requests
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
