@@ -367,6 +367,124 @@
       }
     },
     {
+      "id": 8,
+      "type": "stat",
+      "title": "In review, no task",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "claims-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 5,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "claims-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS value FROM reporting.in_review_without_task"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Claims in review whose tasks are all decided",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "claims-postgres"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 21,
+        "w": 19,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "claims-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT claim_id::text AS \"Claim\", claim_status AS \"Status\", age_seconds AS \"Age\", last_outcome AS \"Last decision\" FROM reporting.in_review_without_task ORDER BY age_seconds DESC LIMIT 200"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Age"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdhms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Claim"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 330
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
       "id": 7,
       "type": "table",
       "title": "Claims by status",
@@ -376,7 +494,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 28,
         "w": 24,
         "h": 9
       },

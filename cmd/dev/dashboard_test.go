@@ -66,8 +66,15 @@ func TestGrafanaProvisioning(t *testing.T) {
 		}
 	}
 	alerts := read("deploy/grafana/alerts.yaml")
-	if n := strings.Count(alerts, "\n      - uid: "); n != 3 {
-		t.Errorf("alerts.yaml has %d rules, want 3", n)
+	if n := strings.Count(alerts, "\n      - uid: "); n != 4 {
+		t.Errorf("alerts.yaml has %d rules, want 4", n)
+	}
+	// Each rule links to a panel of the dashboard, and the panel must be there.
+	dashboard := read("deploy/grafana/claims-dashboard.json")
+	for _, m := range regexp.MustCompile(`__panelId__: "(\d+)"`).FindAllStringSubmatch(alerts, -1) {
+		if !strings.Contains(dashboard, `"id": `+m[1]+",") {
+			t.Errorf("alerts.yaml links to panel %s, which claims-dashboard.json lacks", m[1])
+		}
 	}
 	for _, bad := range []string{"noDataState: OK", "execErrState: OK", "KeepLast"} {
 		if strings.Contains(alerts, bad) {

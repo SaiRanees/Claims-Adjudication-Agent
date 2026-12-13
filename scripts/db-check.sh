@@ -77,6 +77,7 @@ schema_migrations='
 # Everything claims_dashboard has any privilege on, in any schema of ours.
 EXPECTED_DASHBOARD_GRANTS='reporting.claims_by_status=r
 reporting.failed_and_stuck_claims=r
+reporting.in_review_without_task=r
 reporting.overdue_document_requests=r
 reporting.review_tasks_past_target=r'
 
@@ -84,6 +85,7 @@ reporting.review_tasks_past_target=r'
 # name, an amount or document text.
 EXPECTED_REPORTING_COLUMNS='claims_by_status(status,claims)
 failed_and_stuck_claims(claim_id,status,problem,reason_code,since,age_seconds,alerting)
+in_review_without_task(claim_id,claim_status,last_outcome,since,age_seconds)
 overdue_document_requests(claim_id,status,requested_types,due_at,age_seconds)
 review_tasks_past_target(claim_id,task_id,claim_status,task_status,reason_codes,submitted_at,age_seconds)'
 
@@ -400,7 +402,7 @@ if [ "$(query "$DASHBOARD_URL" 'SHOW default_transaction_read_only')" = on ]; th
 else
 	fail "claims_dashboard sessions are not read-only by default"
 fi
-for v in claims_by_status failed_and_stuck_claims overdue_document_requests review_tasks_past_target; do
+for v in claims_by_status failed_and_stuck_claims in_review_without_task overdue_document_requests review_tasks_past_target; do
 	must_pass "claims_dashboard can read reporting.$v" "$DASHBOARD_URL" "SELECT count(*) FROM reporting.$v"
 done
 for t in claims members audit_events documents line_items outbox; do
