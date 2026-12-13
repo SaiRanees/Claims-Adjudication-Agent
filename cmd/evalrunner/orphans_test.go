@@ -39,6 +39,13 @@ func TestOrphansReadTheAdversarialCassettes(t *testing.T) {
 	}
 }
 
+// TestOrphansReadTheDegradedCassettes: the same for the degraded set's (week 8, session 3).
+func TestOrphansReadTheDegradedCassettes(t *testing.T) {
+	if want := filepath.Join("evals", "extraction", "degraded", "cassettes"); !slices.Contains(cassetteRoots, want) {
+		t.Errorf("the roots %q leave out %s", cassetteRoots, want)
+	}
+}
+
 func TestFindOrphans(t *testing.T) {
 	root := t.TempDir()
 	want := map[string]string{"line_classifier": "v2", "agent_loop": "v2", "claim_facts": "v1"}
