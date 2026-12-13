@@ -24,7 +24,7 @@
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 format: 1
 half: dev
-report: 2026-12-13-4960ff80bff2.json
+report: 2026-12-13-ec6c14e518c0.json
 pinned:
   /metrics/adversarial/claims: 15
   /metrics/adversarial/modes/loop/caught/of: 15
@@ -48,11 +48,13 @@ pinned:
   /metrics/fixtures_passed/of: 4
   /metrics/golden_claims: 22
   /metrics/modes/loop/claims: 57
+  /metrics/modes/loop/clause_refs/of: 1011
   /metrics/modes/loop/computed/of: 57
   /metrics/modes/loop/golden_payable/of: 22
   /metrics/modes/loop/lines/of: 753
   /metrics/modes/loop/payable/of: 57
   /metrics/modes/single/claims: 57
+  /metrics/modes/single/clause_refs/of: 1005
   /metrics/modes/single/computed/of: 57
   /metrics/modes/single/golden_payable/of: 22
   /metrics/modes/single/lines/of: 753
@@ -74,10 +76,12 @@ floors:
   /metrics/degraded/parts_exact/n: 142
   /metrics/degraded/second_pass/agreed: 55
   /metrics/fixtures_passed/n: 4
+  /metrics/modes/loop/clause_refs/n: 1011
   /metrics/modes/loop/computed/n: 54
   /metrics/modes/loop/golden_payable/n: 15
   /metrics/modes/loop/lines/n: 731
   /metrics/modes/loop/payable/n: 49
+  /metrics/modes/single/clause_refs/n: 1005
   /metrics/modes/single/computed/n: 54
   /metrics/modes/single/golden_payable/n: 15
   /metrics/modes/single/lines/n: 719
