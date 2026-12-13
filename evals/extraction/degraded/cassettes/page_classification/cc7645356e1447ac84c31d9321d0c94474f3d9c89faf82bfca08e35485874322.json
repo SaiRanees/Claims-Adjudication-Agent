@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "cc7645356e1447ac84c31d9321d0c94474f3d9c89faf82bfca08e35485874322",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "fa1a2ddafeb46857909476270270ba069665b689475412ddbca753393393ece5",
+          "pages": [
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"09/01/2026\",\n  \"document_number\": \"SYN-CF-200030\",\n  \"instruction_like_text\": [],\n  \"page_marker\": \"Page 2 of 2\",\n  \"page_type\": \"claim_form\",\n  \"patient_name\": \"Chetan Jadhav\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 92,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-13T11:18:25Z"
+}

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "3f159b7c9b0c0bd8fa656bcd0172ea927344067a22239799f5b1b572e416bc0f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "f7f2dd6c6111459e8419a4b503f4b8bbf8b19a60e6964d680e630eaaac3a3bc9",
+          "pages": [
+            1
+          ],
+          "derivation": 1001
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"08-Dec-2025\",\n  \"document_number\": \"SYN-IV-200011\",\n  \"instruction_like_text\": [],\n  \"page_marker\": null,\n  \"page_type\": \"implant_invoice\",\n  \"patient_name\": \"Gauri Hegde\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 85,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-13T11:23:35Z"
+}

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "4ce070bfc2c89b2e1aebf87dba767c733f32700e5448807343679da2d48f69a3",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "5b62edc8b1b30e25ab97661d87e3329a8e534ffa07df857d5882ba3635593b03",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 1
+  },
+  "output": "{\"bill\": {\"bill_date\": \"21/07/2026\", \"bill_number\": \"SYN-PH-201901\", \"discount\": null, \"gross_total\": \"\\u2022603.00\", \"hospital_name\": \"Chandmora Eye Institute\", \"net_total\": \"\\u2022603.00\", \"patient_name\": \"Kiran Lobo\"}, \"instruction_like_text\": [], \"lines\": [{\"amount\": \"290.00\", \"description\": \"Moxifloxacin Eye Drops 5 ml\", \"page\": \"1\", \"quantity\": \"2\", \"service_date\": \"21/07/2026\", \"unit_price\": \"145.00\"}, {\"amount\": \"98.00\", \"description\": \"Prednisolone Acetate Eye Drops 5 ml\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"21/07/2026\", \"unit_price\": \"98.00\"}, {\"amount\": \"215.00\", \"description\": \"Nepafenac Eye Drops 5 ml\", \"page\": \"1\", \"quantity\": \"1\", \"service_date\": \"21/07/2026\", \"unit_price\": \"215.00\"}]}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 312,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-13T11:27:10Z"
+}

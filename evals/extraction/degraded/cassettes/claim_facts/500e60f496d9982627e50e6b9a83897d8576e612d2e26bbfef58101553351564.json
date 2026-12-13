@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "500e60f496d9982627e50e6b9a83897d8576e612d2e26bbfef58101553351564",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "b0cb7f435a31058f84ebd3831ce16d1c59653885ac7c7189b546e5cd9fd2c89b",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"Yes\",\n  \"admission_date\": \"30/11/2025\",\n  \"diagnosis\": \"Fracture of the right patella\",\n  \"discharge_date\": \"03/12/2025\",\n  \"document_number\": \"SYN-DS-200040\",\n  \"history\": \"Fell on the right knee getting off a moving bus. Swelling of the knee and unable to straighten the leg. Brought by ambulance.\",\n  \"hospital_registration\": \"SYN-HR-2040\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"30/11/2025\",\n  \"patient_name\": \"Irfan Acharya\",\n  \"procedure\": \"Tension band wiring, right patella\",\n  \"stay\": [\n    {\n      \"from\": \"30/11/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"03/12/2025\"\n    }\n  ],\n  \"surgery_date\": \"30/11/2025\",\n  \"treating_doctor\": \"Dr. Sarita Gokhale\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 283,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-13T11:30:16Z"
+}
