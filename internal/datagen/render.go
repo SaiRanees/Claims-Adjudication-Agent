@@ -22,10 +22,12 @@ type Packet struct {
 	Planted Planted
 }
 
-// RenderedFile is one PDF.
+// RenderedFile is one PDF, or, in a degraded packet (Degrade), a photo of a one-page file: a JPEG
+// kept under the name of the file it is a picture of.
 type RenderedFile struct {
-	Name string
-	Data []byte
+	Name  string
+	Data  []byte
+	Photo bool
 }
 
 // Footer is printed at the foot of every page (ADR 0006).
