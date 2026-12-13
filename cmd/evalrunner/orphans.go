@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/endtoend"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
@@ -22,6 +23,14 @@ var cassetteRoots = []string{
 	filepath.Join("evals", "extraction", "degraded", "cassettes"),
 	filepath.Join("evals", "extraction", "fixtures", "cassettes"),
 	filepath.Join("internal", "extraction", "testdata", "cassettes"),
+}
+
+// protectedRoot says whether a root is the release run's store or inside it: its answers change only
+// by a run of `endtoend --release`, never get listed as orphans, and are never deleted (CLAUDE.md,
+// rule 9; ADR 0029).
+func protectedRoot(root string) bool {
+	rel, err := filepath.Rel(endtoend.ReleaseDir, root)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // reRecorded are the jobs a prompt version change re-records, so the only
@@ -46,6 +55,9 @@ type orphan struct {
 // prompt change doesn't re-record. It changes nothing.
 func findOrphans(roots []string, want map[string]string) (found []orphan, unexpected []string, err error) {
 	for _, root := range roots {
+		if protectedRoot(root) {
+			return nil, nil, fmt.Errorf("%s holds the release run's answers, which are never listed for deletion (ADR 0029)", filepath.ToSlash(root))
+		}
 		jobs, err := os.ReadDir(root)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

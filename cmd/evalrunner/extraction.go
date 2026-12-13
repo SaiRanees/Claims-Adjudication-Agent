@@ -30,7 +30,6 @@ var errUsage = errors.New("usage")
 type extractionOptions struct {
 	mode      llm.Mode
 	half      string
-	release   bool
 	check     bool
 	maxMicros int64
 	cassettes string
@@ -44,7 +43,6 @@ func parseExtraction(args []string, stderr io.Writer) (extractionOptions, error)
 	fs.SetOutput(stderr)
 	mode := fs.String("mode", string(llm.ModeReplay), "replay, record or live")
 	half := fs.String("half", extraction.HalfDev, "dev or test")
-	release := fs.Bool("release", false, "allow the test half, in live mode only")
 	check := fs.Bool("check", false, "replay and compare with the latest committed report; write nothing")
 	maxUSD := fs.String("max-usd", "10", "refuse, or stop, a record or live run at this many US dollars")
 	cassettes := fs.String("cassettes", filepath.Join("evals", "extraction", "cassettes"), "the cassette directory")
@@ -53,7 +51,7 @@ func parseExtraction(args []string, stderr io.Writer) (extractionOptions, error)
 	if err := fs.Parse(args); err != nil {
 		return extractionOptions{}, errUsage
 	}
-	o := extractionOptions{half: *half, release: *release, check: *check, cassettes: *cassettes, out: *out, thresholds: *thresholds}
+	o := extractionOptions{half: *half, check: *check, cassettes: *cassettes, out: *out, thresholds: *thresholds}
 	var err error
 	if fs.NArg() > 0 {
 		return o, fmt.Errorf("%w: unexpected %q", errUsage, fs.Arg(0))
@@ -65,13 +63,11 @@ func parseExtraction(args []string, stderr io.Writer) (extractionOptions, error)
 		return o, fmt.Errorf("%w: --max-usd: %w", errUsage, err)
 	}
 	switch {
-	case o.half == extraction.HalfTest && !o.release:
+	case o.half == extraction.HalfTest:
+		// One way to send the test half: its answers are stored and its report written once (ADR 0029).
 		return o, fmt.Errorf("%w: %w", errUsage, extraction.ErrTestHalf)
-	case o.half != extraction.HalfDev && o.half != extraction.HalfTest:
-		return o, fmt.Errorf("%w: --half %q, want dev or test", errUsage, o.half)
-	case o.half == extraction.HalfTest && o.mode != llm.ModeLive:
-		// No cassette is ever written or read for the test half.
-		return o, fmt.Errorf("%w: the test half runs only in live mode", errUsage)
+	case o.half != extraction.HalfDev:
+		return o, fmt.Errorf("%w: --half %q, want dev", errUsage, o.half)
 	case o.check && o.mode != llm.ModeReplay:
 		return o, fmt.Errorf("%w: --check replays", errUsage)
 	}
@@ -126,7 +122,7 @@ func extractionCommand(ctx context.Context, args []string, stdout, stderr io.Wri
 	if err != nil {
 		return false, err
 	}
-	packets, err := extraction.PreparePackets(ctx, o.half, o.release)
+	packets, err := extraction.PreparePackets(ctx, o.half, false)
 	if err != nil {
 		return false, err
 	}

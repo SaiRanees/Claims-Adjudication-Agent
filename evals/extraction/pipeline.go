@@ -28,8 +28,8 @@ const (
 	GroupAll    = "all"
 )
 
-// ErrTestHalf is asking for the test half without --release.
-var ErrTestHalf = errors.New("the test half runs only with --release")
+// ErrTestHalf is asking for the test half anywhere but the release run (`endtoend --release`, ADR 0029).
+var ErrTestHalf = errors.New("the test half runs only through endtoend --release")
 
 // Packet is one rendered and prepared packet.
 type Packet struct {

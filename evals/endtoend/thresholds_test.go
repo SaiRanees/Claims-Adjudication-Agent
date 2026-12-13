@@ -77,6 +77,59 @@ func TestThresholdsHoldWhatTheyShould(t *testing.T) {
 	}
 }
 
+// TestDegradedKeysAreHeld: the degraded set's packets and denominators are pinned, its scores floored
+// and its wrong amounts, silent errors and misses capped, and what only describes a run, or is
+// already held on the dev half (the clean figures), is not.
+func TestDegradedKeysAreHeld(t *testing.T) {
+	r := baseline()
+	fig := DegradedFigures{Computed: Ratio{N: 23, Of: 25}, Payable: Ratio{N: 22, Of: 25}, Routed: Ratio{N: 25, Of: 25}}
+	r.Metrics.Degraded = &DegradedMetrics{
+		Claims: 25, Pages: extraction.Ratio{N: 189, Of: 189}, Parts: extraction.Ratio{N: 142, Of: 142},
+		PagesWithoutTextLayer: 189, LineRecall: extraction.Ratio{N: 318, Of: 318}, AmountExact: extraction.Ratio{N: 318, Of: 318},
+		WrongAmounts: 1, WrongAmountsAgreed: 1,
+		SecondPass: SecondPassMetrics{Ranges: 56, Agreed: 55, Differed: 1, Pairs: 56, ByteIdentical: 52},
+		Modes:      map[string]DegradedMode{ModeSingle: {Degraded: fig, Clean: fig}, ModeLoop: {Degraded: fig, Clean: fig}},
+		MissCount:  0,
+	}
+	th, err := GenerateThresholds(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := func(set map[string]int64, k string) {
+		t.Helper()
+		if _, ok := set[k]; !ok {
+			t.Errorf("%s isn't held in the set it belongs to", k)
+		}
+	}
+	for _, k := range []string{"claims", "pages_without_text_layer", "page_types/of", "parts_exact/of", "line_recall/of",
+		"amount_exact/of", "second_pass/ranges", "modes/single/degraded/payable/of", "modes/loop/degraded/computed/of"} {
+		has(th.Pinned, "/metrics/degraded/"+k)
+	}
+	for _, k := range []string{"page_types/n", "parts_exact/n", "line_recall/n", "amount_exact/n", "second_pass/agreed",
+		"modes/single/degraded/payable/n", "modes/loop/degraded/computed/n"} {
+		has(th.Floors, "/metrics/degraded/"+k)
+	}
+	for _, k := range []string{"wrong_amounts", "miss_count", "modes/single/degraded/silent_errors",
+		"modes/loop/degraded/silent_errors_strict", "modes/single/degraded/silent_errors_ignoring_incomplete_packet"} {
+		has(th.Ceilings, "/metrics/degraded/"+k)
+	}
+	for _, set := range []map[string]int64{th.Pinned, th.Floors, th.Ceilings} {
+		for k := range set {
+			if !strings.HasPrefix(k, "/metrics/degraded/") {
+				continue
+			}
+			for _, loose := range []string{"/clean/", "/routed", "byte_identical", "wrong_amounts_", "second_pass/differed", "second_pass/pairs"} {
+				if strings.Contains(k, loose) {
+					t.Errorf("%s is held, but only describes a run", k)
+				}
+			}
+		}
+	}
+	if short, err := CheckThresholds(th, r); err != nil || len(short) != 0 {
+		t.Errorf("the report falls short of its own thresholds: %v %v", short, err)
+	}
+}
+
 // TestAWorseEndToEndReportIsRejected builds a deliberately worse report (one
 // payable fewer exact and one more strict silent error in the loop, one more
 // silent error in the single call, a

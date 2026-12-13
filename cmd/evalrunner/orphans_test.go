@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/endtoend"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/llm"
 )
 
@@ -69,5 +70,26 @@ func TestFindOrphans(t *testing.T) {
 	}
 	if len(unexpected) != 2 {
 		t.Errorf("unexpected = %v, want the claim_facts v0 file and the misfiled one", unexpected)
+	}
+}
+
+// TestOrphansNeverReadTheReleaseStore: the release run's answers are protected (rule 9, ADR 0029): a
+// root inside evals/release is refused instead of listed, and the roots orphans reads leave it out.
+func TestOrphansNeverReadTheReleaseStore(t *testing.T) {
+	for _, root := range cassetteRoots {
+		if protectedRoot(root) {
+			t.Errorf("%s is a root orphans reads, and it is the release store's", root)
+		}
+	}
+	for _, root := range []string{endtoend.ReleaseDir, endtoend.ReleaseCassetteDir, filepath.Join(endtoend.ReleaseDir, "anything")} {
+		if !protectedRoot(root) {
+			t.Errorf("%s isn't protected", root)
+		}
+		if _, _, err := findOrphans([]string{root}, nil); err == nil {
+			t.Errorf("findOrphans listed %s", root)
+		}
+	}
+	if protectedRoot(filepath.Join("evals", "extraction", "cassettes")) {
+		t.Error("the dev cassettes are protected as if they were the release store")
 	}
 }

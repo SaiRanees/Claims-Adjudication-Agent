@@ -21,7 +21,7 @@ var ThresholdsPath = filepath.Join("evals", "thresholds-endtoend.yaml")
 
 // The scores whose numerator is floored and denominator pinned, in each mode,
 // and the fixtures'.
-var scored = map[string]bool{"payable": true, "golden_payable": true, "lines": true, "computed": true}
+var scored = map[string]bool{"payable": true, "golden_payable": true, "lines": true, "computed": true, "clause_refs": true}
 
 // The counts a mode must not raise.
 var ceilings = map[string]bool{"silent_errors": true, "silent_errors_ignoring_incomplete_packet": true, "silent_errors_strict": true}
@@ -49,6 +49,8 @@ func kindOf(path string) kind {
 		return notHeld
 	case seg[1] == "adversarial":
 		return adversarialKind(seg[2:])
+	case seg[1] == "degraded":
+		return degradedKind(seg[2:])
 	case len(seg) == 2 && (seg[1] == "claims" || seg[1] == "golden_claims"):
 		return pinned
 	case len(seg) == 3 && seg[1] == "fixtures_passed":
@@ -74,6 +76,33 @@ func adversarialKind(seg []string) kind {
 		return ceiling
 	case len(seg) == 4 && seg[0] == "modes" && (seg[2] == "computed" || seg[2] == "payable" || seg[2] == "caught"):
 		return ratioKind(seg[3])
+	}
+	return notHeld
+}
+
+// degradedKind says how a metric under /metrics/degraded is held (week 8, session 4: the keys were
+// reported only until then). The set's packets, its pages without a text layer, the ranges read
+// twice and every denominator are pinned; the extraction's scores, the ranges that agreed and each
+// mode's degraded computed and payable counts are floored; wrong amounts, silent errors and cassette
+// misses are capped. What describes a run isn't held: how many answer pairs were byte-identical, the
+// split of the wrong amounts by what the second pass did (they sum to a held ceiling), the share
+// routed, and the clean half of each mode's figures, which the dev half's own keys already hold.
+func degradedKind(seg []string) kind {
+	switch {
+	case len(seg) == 1 && (seg[0] == "claims" || seg[0] == "pages_without_text_layer"):
+		return pinned
+	case len(seg) == 1 && (seg[0] == "wrong_amounts" || seg[0] == "miss_count"):
+		return ceiling
+	case len(seg) == 2 && (seg[0] == "page_types" || seg[0] == "parts_exact" || seg[0] == "line_recall" || seg[0] == "amount_exact"):
+		return ratioKind(seg[1])
+	case len(seg) == 2 && seg[0] == "second_pass" && seg[1] == "ranges":
+		return pinned
+	case len(seg) == 2 && seg[0] == "second_pass" && seg[1] == "agreed":
+		return floor
+	case len(seg) == 4 && seg[0] == "modes" && seg[2] == "degraded" && ceilings[seg[3]]:
+		return ceiling
+	case len(seg) == 5 && seg[0] == "modes" && seg[2] == "degraded" && (seg[3] == "computed" || seg[3] == "payable"):
+		return ratioKind(seg[4])
 	}
 	return notHeld
 }
@@ -193,6 +222,10 @@ const thresholdsHeader = `# Thresholds for the end-to-end eval on the dev half (
 #
 # /metrics/adversarial/ is the adversarial set, held apart: its claims and denominators
 # pinned, its planted problems caught floored, its silent errors and misses capped.
+#
+# /metrics/degraded/ is the degraded set (ADR 0028), held the same way from week 8's session 4:
+# its packets, pages and ranges pinned, the extraction's scores and the degraded runs'
+# computed and payable counts floored, wrong amounts, silent errors and misses capped.
 #
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 `

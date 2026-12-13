@@ -102,6 +102,10 @@ type ModeMetrics struct {
 	// a line of a claim with no run, or with no draft line paired to it, isn't
 	// exact.
 	Lines Ratio `json:"lines"`
+	// ClauseRefs is the deductions (the engine's adjustments on the claims it ran on) that carry a
+	// clause ID the rule pack has: architecture.md's target of every deduction citing its clause,
+	// 100%. An unmodelled rule's adjustment cites none.
+	ClauseRefs Ratio `json:"clause_refs"`
 	// SilentErrors are computed claims whose payable differs from the truth's
 	// and that have no reason to go to a person; the second count also
 	// ignores incomplete_packet. The target of both is zero.
@@ -201,6 +205,34 @@ func workerJob(cfg llm.Config, job, model string) bool {
 	return ok && j.Model == model
 }
 
+// ClientFactory makes a model client whose answered calls observe sees. A run asks for one client
+// for the extraction and the single call and one for the loop, each with a call log of its own, so
+// the same code runs from cassettes (the dev half's replay) and from a store that asks the model
+// for what it lacks (the release run, ADR 0029).
+type ClientFactory func(observe func(llm.CallRecord)) (*llm.Client, error)
+
+// replayFrom answers from the cassettes in dir only.
+func replayFrom(cfg llm.Config, dir string) ClientFactory {
+	return func(observe func(llm.CallRecord)) (*llm.Client, error) {
+		return llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(dir), Config: cfg, Observe: observe})
+	}
+}
+
+// core is a half's two modes scored: what Run and the release run share. Clean is every claim of
+// each mode, which the degraded set compares itself with.
+type core struct {
+	Setup   Setup
+	Metrics Metrics
+	Clean   map[string][]extraction.ClaimAdjudication
+	Routing review.Config
+	// Extraction is the shared extraction's own figures (page types, parts, lines, fields, the
+	// checklist and the single call's categories), and LoopClassifier the loop's categories scored
+	// the same way. The dev report doesn't carry them (the extraction report does); the release
+	// report does, so the test half's figures sit beside the dev half's.
+	Extraction     extraction.Metrics
+	LoopClassifier map[string]extraction.Classifier
+}
+
 // Run replays the end-to-end eval on packets (the dev half) from the cassettes
 // in cassettes, with no key, and scores both modes; the fixtures replay from
 // fixtureCassettes and the adversarial set from adversarialCassettes, and
@@ -210,41 +242,68 @@ func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes,
 	if err != nil {
 		return Result{}, err
 	}
-	setup, err := newSetup(cfg)
+	c, err := runCore(ctx, cfg, extraction.HalfDev, replayFrom(cfg, cassettes), packets)
 	if err != nil {
 		return Result{}, err
 	}
-	log := &extraction.CallLog{}
-	client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(cassettes), Config: cfg, Observe: log.Observe})
-	if err != nil {
+	m, setup, rcfg, cleanAll := c.Metrics, c.Setup, c.Routing, c.Clean
+	if m.FixtureLines, err = extraction.FixtureLines(ctx, pdfium, fixtureCassettes); err != nil {
 		return Result{}, err
+	}
+	for _, l := range m.FixtureLines {
+		m.FixturesPassed.Of++
+		if l.Pass {
+			m.FixturesPassed.N++
+		}
+	}
+	if m.Adversarial, err = runAdversarial(ctx, cfg, rcfg, adversarialCassettes, pdfium); err != nil {
+		return Result{}, fmt.Errorf("the adversarial set: %w", err)
+	}
+	if m.Degraded, err = runDegraded(ctx, cfg, rcfg, degradedCassettes, pdfium, cleanAll); err != nil {
+		return Result{}, fmt.Errorf("the degraded set: %w", err)
+	}
+	return Result{Setup: setup, Metrics: m, Verdict: Decide(m.Modes[ModeSingle], m.Modes[ModeLoop])}, nil
+}
+
+// runCore takes a half's packets through extraction, the single call and the loop, the engine and
+// routing, and scores both modes on the same drafts. A stop (the day's limit, a 429, a spending
+// cap) ends it with the error.
+func runCore(ctx context.Context, cfg llm.Config, half string, newClient ClientFactory, packets []extraction.Packet) (core, error) {
+	setup, err := newSetup(cfg, half)
+	if err != nil {
+		return core{}, err
+	}
+	log := &extraction.CallLog{}
+	client, err := newClient(log.Observe)
+	if err != nil {
+		return core{}, err
 	}
 	res, err := extraction.Evaluate(ctx, client, cfg, log, packets)
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 
 	// The loop reads the same drafts the single call did: the replay's own.
 	vocab, _, err := extraction.ClassifierVocabulary()
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 	items, err := extraction.ClassifierItems(res.Drafts, packets, vocab)
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 	loops, err := extraction.LoopItems(items)
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 	loopLog := &extraction.CallLog{}
-	loopClient, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(cassettes), Config: cfg, Observe: loopLog.Observe})
+	loopClient, err := newClient(loopLog.Observe)
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 	ev, err := extraction.RunLoops(ctx, loopClient, cfg, loops, agent.DefaultLimits)
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 
 	m := Metrics{Claims: len(res.Drafts), Modes: map[string]ModeMetrics{}, Misses: []extraction.Miss{}}
@@ -275,22 +334,22 @@ func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes,
 
 	checked, err := engine.Checked()
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 	rcfg, err := review.LoadConfig()
 	if err != nil {
-		return Result{}, err
+		return core{}, err
 	}
 	packs := map[string]bool{}
 	cleanAll := map[string][]extraction.ClaimAdjudication{}
 	for _, mode := range []extraction.ModeAnswers{extraction.SingleAnswers(res), extraction.LoopAnswers(ev)} {
 		all, err := extraction.AdjudicateMode(res, packets, rcfg, mode)
 		if err != nil {
-			return Result{}, fmt.Errorf("%s: %w", mode.Source, err)
+			return core{}, fmt.Errorf("%s: %w", mode.Source, err)
 		}
 		mm, golden, err := score(all, checked, modeFloor(rcfg, mode.Source))
 		if err != nil {
-			return Result{}, fmt.Errorf("%s: %w", mode.Source, err)
+			return core{}, fmt.Errorf("%s: %w", mode.Source, err)
 		}
 		mm.Own = own[mode.Source]
 		mm.Path = m.Shared.plus(mm.Own)
@@ -303,26 +362,12 @@ func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes,
 	}
 	setup.Packs = slices.Sorted(maps.Keys(packs))
 
-	if m.FixtureLines, err = extraction.FixtureLines(ctx, pdfium, fixtureCassettes); err != nil {
-		return Result{}, err
-	}
-	for _, l := range m.FixtureLines {
-		m.FixturesPassed.Of++
-		if l.Pass {
-			m.FixturesPassed.N++
-		}
-	}
-	if m.Adversarial, err = runAdversarial(ctx, cfg, rcfg, adversarialCassettes, pdfium); err != nil {
-		return Result{}, fmt.Errorf("the adversarial set: %w", err)
-	}
-	if m.Degraded, err = runDegraded(ctx, cfg, rcfg, degradedCassettes, pdfium, cleanAll); err != nil {
-		return Result{}, fmt.Errorf("the degraded set: %w", err)
-	}
-	return Result{Setup: setup, Metrics: m, Verdict: Decide(m.Modes[ModeSingle], m.Modes[ModeLoop])}, nil
+	return core{Setup: setup, Metrics: m, Clean: cleanAll, Routing: rcfg,
+		Extraction: res.Metrics, LoopClassifier: extraction.ScoreClassifierRun(ev.Classifier(), res.Drafts)}, nil
 }
 
-func newSetup(cfg llm.Config) (Setup, error) {
-	ex, err := extraction.NewSetup(cfg, extraction.HalfDev)
+func newSetup(cfg llm.Config, half string) (Setup, error) {
+	ex, err := extraction.NewSetup(cfg, half)
 	if err != nil {
 		return Setup{}, err
 	}
@@ -331,7 +376,7 @@ func newSetup(cfg llm.Config) (Setup, error) {
 		return Setup{}, err
 	}
 	return Setup{
-		Half: extraction.HalfDev, Extraction: ex, AgentLoop: loop,
+		Half: half, Extraction: ex, AgentLoop: loop,
 		LoopLimits:    LoopLimits{MaxTurns: agent.DefaultLimits.MaxTurns, TokenBudget: agent.DefaultLimits.TokenBudget},
 		EngineVersion: rules.EngineVersion, RoutingSHA256: review.ConfigSHA256(),
 	}, nil
@@ -419,6 +464,14 @@ func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row, 
 				}
 			}
 		}
+		if o.Result != nil {
+			for _, adj := range o.Result.Adjustments {
+				mm.ClauseRefs.Of++
+				if _, ok := clauseOf(a.Pack, adj.Clause); ok {
+					mm.ClauseRefs.N++
+				}
+			}
+		}
 		switch {
 		case o.Result == nil:
 			mm.RoutedWithoutRun++
@@ -449,6 +502,14 @@ func score(all []extraction.ClaimAdjudication, checked map[string][]engine.Row, 
 	slices.SortFunc(mm.Differ, func(x, y ClaimDiff) int { return cmp.Compare(x.Packet, y.Packet) })
 	slices.SortFunc(mm.NotComputed, func(x, y ClaimNoRun) int { return cmp.Compare(x.Packet, y.Packet) })
 	return mm, golden, nil
+}
+
+// clauseOf is the pack's clause with this ID, if the adjustment cites one and the pack has it.
+func clauseOf(p *rules.Pack, id string) (rules.Clause, bool) {
+	if p == nil || id == "" {
+		return rules.Clause{}, false
+	}
+	return p.Clause(id)
 }
 
 // whatWouldBeAsked is what each way of asking would request of the claim: the gating list's page
