@@ -61,6 +61,7 @@ func FactsInputs(pk Packet, parts []jobs.Part) ([]jobs.FactsInput, error) {
 		for _, pg := range pk.Pages {
 			if pg.ID.File == p.File && pg.ID.Page >= p.FirstPage && pg.ID.Page <= p.LastPage {
 				in.FileSHA256 = pg.FileSHA256
+				in.Photo = pg.Photo
 				in.Pages = append(in.Pages, pg.Page)
 			}
 		}

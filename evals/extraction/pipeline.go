@@ -134,11 +134,29 @@ func PrepareSpec(ctx context.Context, pdfium *documents.PDFium, s datagen.Spec, 
 	if err != nil {
 		return Packet{}, fmt.Errorf("%s: %w", s.ID, err)
 	}
+	return prepareRendered(ctx, pdfium, s, group, p)
+}
+
+// prepareRendered prepares the files of a packet drawn from s, as the worker would: PrepareSpec's
+// own packet, or a degraded one (PrepareDegraded) whose files are pictures of it.
+func prepareRendered(ctx context.Context, pdfium *documents.PDFium, s datagen.Spec, group string, p datagen.Packet) (Packet, error) {
 	pk := Packet{ID: s.ID, Group: group, Truth: p.Truth, Member: s.Insured.Name}
 	for _, f := range p.Files {
 		sum := sha256.Sum256(f.Data)
 		fileSHA := hex.EncodeToString(sum[:])
-		pages, err := documents.Prepare(ctx, pdfium, f.Data)
+		// A photo is turned into a one-page PDF when it is accepted, and its pages are named by the
+		// photo's own SHA-256 (documents.PhotoDerived), as the worker does.
+		pdf := f.Data
+		if f.Photo {
+			_, _, rotate, err := documents.ImageHeader(f.Data)
+			if err != nil {
+				return Packet{}, fmt.Errorf("%s/%s: %w", s.ID, f.Name, err)
+			}
+			if pdf, err = documents.PhotoToPDF(ctx, f.Data, rotate, documents.PhotoDeadline); err != nil {
+				return Packet{}, fmt.Errorf("%s/%s: %w", s.ID, f.Name, err)
+			}
+		}
+		pages, err := documents.Prepare(ctx, pdfium, pdf)
 		if err != nil {
 			return Packet{}, fmt.Errorf("%s/%s: %w", s.ID, f.Name, err)
 		}
@@ -146,6 +164,7 @@ func PrepareSpec(ctx context.Context, pdfium *documents.PDFium, s datagen.Spec, 
 			pk.Pages = append(pk.Pages, jobs.PageInput{
 				ID:         documents.PageID{File: f.Name, Page: pg.Number},
 				FileSHA256: fileSHA,
+				Photo:      f.Photo,
 				Page:       pg,
 			})
 		}
@@ -212,6 +231,7 @@ func BillInputs(pk Packet, parts []jobs.Part) ([]jobs.BillInput, error) {
 		for _, pg := range pk.Pages {
 			if pg.ID.File == p.File && pg.ID.Page >= p.FirstPage && pg.ID.Page <= p.LastPage {
 				in.FileSHA256 = pg.FileSHA256
+				in.Photo = pg.Photo
 				in.Pages = append(in.Pages, pg.Page)
 			}
 		}
