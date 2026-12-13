@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "2697555da16eaab86911c6edfcd99641989e875dd60920ab1d3991b3773f6f41",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "72dcf68f08838ec992442daceec87e2259165f5f623c1b17e03c6ca1b21a1cfe",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"17-Jul-2025\",\n  \"document_number\": \"SYN-IP-001701\",\n  \"instruction_like_text\": [],\n  \"page_marker\": \"Page 1 of 1\",\n  \"page_type\": \"hospital_bill\",\n  \"patient_name\": \"Kavya Raghunath\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 93,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-13T18:10:10Z"
+}
