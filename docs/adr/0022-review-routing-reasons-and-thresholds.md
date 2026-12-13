@@ -6,6 +6,7 @@
 - Amended 2026-12-04, week 6, session 6, by Sai's acceptance of week 6's "Decide first" item 10 (ADR 0024): `balance_changed` joins the closed set. When finalize reruns the engine against the policy year's current balance and the payable or the ledger effects differ from the approved version's, because another claim spent the cover in between, the new version is routed with `balance_changed` beside its other reasons and a person approves it. A different amount is never paid without a person.
 - Amended 2026-12-07, week 7, session 3, by Sai's acceptance of week 7's "Decide first" item 11: `duplicate_line`, `possible_duplicate` and `patient_mismatch` join the closed set, from two checks normalisation makes ("Cross-bill duplicates and the patient's name", below).
 - Amended 2026-12-08, week 8, session 2: the confidence floor stays at 90, and its boundary is recorded as an open question (addendum below). No threshold changes.
+- Amended 2026-12-13, week 8, session 3, proposed with [ADR 0028](0028-reading-a-page-with-no-text-layer-twice.md): `passes_disagree` joins the closed set. It is raised when a bill's or discharge summary's two passes over a page with no text layer differ (under "Every draft flag has an entry"). It stays proposed until Sai accepts ADR 0028, and none of its code merges before the degraded set's recording is complete (week 8, item 8).
 - Date: 2026-12-02
 
 ## Context
@@ -66,7 +67,7 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | Source | Reasons |
 | --- | --- |
 | The engine | Every `rules.FlagCodes()` value, verbatim: `room_days_mismatch`, `bucket_segment_mismatch`, `undated_line`, `outside_stay`, `package_rate`, `bill_discount`, `differential_billing_unknown`, `no_room_charge`, `icu_ratio_scaling`, `cover_exceeded`, `tranche_excluded`, `onset_before_cover`, `proposed_denial` |
-| The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment`, `duplicate_line`, `possible_duplicate`, `patient_mismatch` (amended 7 December) |
+| The draft, through the table below | `extraction_check_failed`, `totals_mismatch`, `part_not_extracted`, `page_without_text_layer`, `no_stay`, `stay_unclear`, `stay_inferred`, `ungrounded`, `dates_disagree`, `hospital_unverified`, `treatment_eye_unknown`, `incomplete_packet`, `condition_judgment`, `duplicate_line`, `possible_duplicate`, `patient_mismatch` (amended 7 December), `passes_disagree` (amended 13 December) |
 | The classifier | `lookup_disagreement`, `low_confidence`, `line_flagged` (the model's own review flag), `condition_judgment`, `instruction_text` (the code's scan or a model-reported snippet), `classification_invalid` |
 | The packet | `incomplete_packet` (the checklist's missing items), `claimed_amount_mismatch` (the amount claimed isn't the bills' net total) |
 | The run | `not_computable` (the engine couldn't run: always beside the reason that says why), `high_value` (the payable is at or above the amount in `routing.yaml`), `step_limit` (the loop, session 6), `outside_policy_period` (no policy year of the member covers the admission; amended 2 December), `balance_changed` (finalize found the policy year's balance moved since the approved version, so the engine's payable changed; amended 4 December, ADR 0024) |
@@ -81,6 +82,7 @@ A reason is a snake_case code that matches the contract's `ReasonCode` pattern. 
 | `totals_mismatch` | `totals_mismatch` | Yes |
 | `part_not_extracted` | `part_not_extracted` | No |
 | `page_without_text_layer` | `page_without_text_layer` | Yes |
+| `passes_disagree` (a line's, or the draft's) | `passes_disagree` | Yes, with the first pass's values |
 | `no_stay`, `no_dates` | `no_stay` | No |
 | `stay_unreadable`, `stay_not_tiled`, `unknown_stay_label`, `undated_line_in_multi_segment_stay` | `stay_unclear` | Not when the segments don't tile the stay |
 | `stay_inferred` | `stay_inferred` | Yes |
@@ -116,6 +118,10 @@ Neither check finds anything on the dev half's 57 drafts, truth-copied or replay
 **A claim the engine can't run is routed, not failed.** It gets `not_computable` and the reasons that say why, and no adjudication. That covers the rows above marked "No", segments that don't tile, a classification invalid after its re-ask, and any input the engine itself refuses.
 
 **A claim outside every policy year is routed too** (amended 2 December). Creating a claim already refuses an admission no policy year covers (`422 no_policy_year`), so a claim reaches this only when the member's policy years change after it was made. With no period there is no rule pack, so no vocabulary for the line classifier and no engine run. The classifier isn't asked (no call, no row), and the claim moves to `in_review` with `outside_policy_period` and `not_computable`, the draft's and the packet's own reasons, and no adjudication. It never gets `classification_invalid`: there is no answer to be invalid. The Excl02 backstop doesn't run, since the wording's lookups come from the period too.
+
+### Two passes over a page with no text layer (amended 13 December, proposed)
+
+A bill range or a discharge summary with a page that has no text layer is read twice ([ADR 0028](0028-reading-a-page-with-no-text-layer-twice.md)). When the passes differ, the first pass's values are kept and the line, and the draft, carry `passes_disagree`; routing maps it to the reason of the same name. It adds a reason and moves no amount, and the claim already routes with `page_without_text_layer`. Agreement removes nothing. The reason names a model that disagreed with itself, which is a person's cue to read the page, not a finding that either pass was wrong.
 
 ### `claimed_amount_mismatch`
 

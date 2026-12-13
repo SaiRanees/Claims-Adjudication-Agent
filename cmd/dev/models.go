@@ -199,6 +199,36 @@ func recordAdversarial(ctx context.Context, _ []string) error {
 	return run(ctx, nil, "go", recordAdversarialRun...)
 }
 
+// recordDegradedRun records the degraded set's dev half in both agent modes into
+// evals/extraction/degraded/cassettes, calling only for requests without a cassette, as
+// record-adversarial does (week 8, session 3; ADR 0028).
+var recordDegradedRun = []string{
+	"test", "-tags", "live", "-count=1", "-v", "-timeout", "0",
+	"-run", "^TestRecordDegraded$",
+	"./evals/extraction/",
+}
+
+// degradedPacketsVar names the packets to record, which the test reads.
+const degradedPacketsVar = "DEGRADED_PACKETS"
+
+// recordDegraded records the degraded set with the key from .env, from a clean tree and with the
+// worker stopped. Named packets, such as the first live one, limit it; none records the whole dev
+// half. A name outside the dev half is refused by the test before any model call.
+func recordDegraded(ctx context.Context, args []string) error {
+	if err := refuseDirtyTree(ctx); err != nil {
+		return err
+	}
+	if err := useModelKey(ctx); err != nil {
+		return err
+	}
+	if len(args) > 0 {
+		if err := os.Setenv(degradedPacketsVar, strings.Join(args, ",")); err != nil {
+			return err
+		}
+	}
+	return run(ctx, nil, "go", recordDegradedRun...)
+}
+
 // recordPages runs the classification record with the key from .env.
 func recordPages(ctx context.Context, _ []string) error {
 	if err := useModelKey(ctx); err != nil {

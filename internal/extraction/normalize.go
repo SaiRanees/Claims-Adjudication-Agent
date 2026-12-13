@@ -368,6 +368,9 @@ func Normalize(in NormalizeInput) Draft {
 				d.flag(checkFlag(c))
 			}
 		}
+		if b.SecondPass.Disagrees() {
+			d.flag(FlagPassesDisagree)
+		}
 		if b.Discount != nil {
 			sum, ok := addExact(d.BillDiscountPaise, b.Discount.Paise)
 			if !ok {

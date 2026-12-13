@@ -25,11 +25,14 @@ type reportingCase struct {
 	asked     bool          // it has a document request
 	due       time.Duration // how long ago that request fell due; negative is in the future
 	failedFor string        // the reason code on its move to failed
+	decided   time.Duration // how long ago a decided task was decided
+	reopened  bool          // a later task is open as well, as after a recompute
 
 	pastTarget bool
 	problem    string // "", "failed" or "stuck"
 	alerting   bool
 	overdue    bool
+	noTask     bool // in_review_without_task shows it
 }
 
 func reportingCases() []reportingCase {
@@ -55,6 +58,20 @@ func reportingCases() []reportingCase {
 		{name: "an ask just due", status: "awaiting_documents", submitted: h, asked: true, due: 5*time.Minute - s},
 		{name: "an ask overdue", status: "awaiting_documents", submitted: h, asked: true, due: 5*time.Minute + s, overdue: true},
 		{name: "an ask the claim has moved past", status: "in_review", submitted: h, asked: true, due: h},
+
+		// A decision recorded and nothing done with it (migration 000010): the claim is in review
+		// and every task of it is decided. The target is two hours from the last decision, or
+		// from the claim's last change when it has no task at all.
+		{name: "decided just inside two hours, nothing opened", status: "in_review", submitted: h,
+			task: "decided", decided: 2*h - s},
+		{name: "decided just past two hours, nothing opened", status: "in_review", submitted: h,
+			task: "decided", decided: 2*h + s, noTask: true},
+		{name: "decided long ago, the next task open", status: "in_review", submitted: h,
+			task: "decided", decided: 3 * h, reopened: true},
+		{name: "decided long ago, the claim decided too", status: "decided", submitted: h,
+			task: "decided", decided: 3 * h},
+		{name: "no task, just inside two hours", status: "in_review", submitted: 3 * h, updated: 2*h - s},
+		{name: "no task, just past two hours", status: "in_review", submitted: 3 * h, updated: 2*h + s, noTask: true},
 	}
 	for _, status := range []string{"submitted", "validating", "extracting", "adjudicating"} {
 		cases = append(cases,
@@ -62,14 +79,16 @@ func reportingCases() []reportingCase {
 			reportingCase{name: status + " stuck", status: status, submitted: 3 * h, updated: 2*h + s,
 				problem: "stuck", alerting: true})
 	}
-	// A status that waits for a person, or is over, is never stuck, however old.
+	// A status that waits for a person, or is over, is never stuck, however old. An old claim
+	// in review with no task at all is the in_review_without_task gap, which no other view sees.
 	for _, status := range []string{"draft", "awaiting_documents", "in_review", "decided", "closed", "rejected"} {
-		cases = append(cases, reportingCase{name: "an old " + status + " claim", status: status, submitted: 72 * h, updated: 48 * h})
+		cases = append(cases, reportingCase{name: "an old " + status + " claim", status: status,
+			submitted: 72 * h, updated: 48 * h, noTask: status == "in_review"})
 	}
 	return cases
 }
 
-// TestReportingViews (ADR 0027) puts each case in as bare rows and reads the four views.
+// TestReportingViews (ADR 0027) puts each case in as bare rows and reads the five views.
 //
 // The cases that must appear need a principal without the "test-" prefix, which CLAUDE.md
 // otherwise requires of every test principal. The exception holds only here: everything is in
@@ -115,11 +134,13 @@ func TestReportingViews(t *testing.T) {
 			checkPastTarget(t, tx, shown[i], c, c.pastTarget)
 			checkProblem(t, tx, shown[i], c, c.problem != "")
 			checkOverdue(t, tx, shown[i], c, c.overdue)
+			checkNoTask(t, tx, shown[i], c, c.noTask)
 		})
 		t.Run(c.name+", as a test claim", func(t *testing.T) {
 			checkPastTarget(t, tx, hidden[i], c, false)
 			checkProblem(t, tx, hidden[i], c, false)
 			checkOverdue(t, tx, hidden[i], c, false)
+			checkNoTask(t, tx, hidden[i], c, false)
 		})
 	}
 
@@ -153,7 +174,12 @@ func insertReportingCase(t *testing.T, tx pgx.Tx, c reportingCase, principal str
 				CASE WHEN $3::text = 'leased' THEN 'view-reviewer' END,
 				CASE WHEN $3::text = 'leased' THEN now() + interval '30 minutes' END,
 				CASE WHEN $3::text = 'decided' THEN 'approve' END,
-				CASE WHEN $3::text = 'decided' THEN now() END)`, uuid.New(), id, c.task)
+				CASE WHEN $3::text = 'decided' THEN now() - make_interval(secs => $4) END)`,
+			uuid.New(), id, c.task, c.decided.Seconds())
+	}
+	if c.reopened {
+		exec(`INSERT INTO review_tasks (id, claim_id, reason_codes, status) VALUES ($1, $2, '{low_confidence}', 'open')`,
+			uuid.New(), id)
 	}
 	if c.asked {
 		exec(`INSERT INTO document_requests (id, claim_id, types, wait_seconds, created_at, due_at)
@@ -210,6 +236,26 @@ func checkOverdue(t *testing.T, tx pgx.Tx, claim uuid.UUID, c reportingCase, wan
 	}
 	if status != c.status || types != "claim_form, kyc" || age != int64(c.due.Seconds()) {
 		t.Errorf("overdue_document_requests: %s, %q, %ds", status, types, age)
+	}
+}
+
+func checkNoTask(t *testing.T, tx pgx.Tx, claim uuid.UUID, c reportingCase, want bool) {
+	t.Helper()
+	var status, outcome string
+	var age int64
+	err := tx.QueryRow(context.Background(), `SELECT claim_status, last_outcome, age_seconds
+		FROM reporting.in_review_without_task WHERE claim_id = $1`, claim).Scan(&status, &outcome, &age)
+	if !found(t, "in_review_without_task", err, want) {
+		return
+	}
+	// Counted from the last decision, or from the claim's last change when it has no task.
+	wantOutcome, wantAge := "", c.updated
+	if c.task == "decided" {
+		wantOutcome, wantAge = "approve", c.decided
+	}
+	if status != c.status || outcome != wantOutcome || age != int64(wantAge.Seconds()) {
+		t.Errorf("in_review_without_task: %s, outcome %q, %ds; want %s, %q, %ds",
+			status, outcome, age, c.status, wantOutcome, int64(wantAge.Seconds()))
 	}
 }
 

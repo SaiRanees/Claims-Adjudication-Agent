@@ -1,5 +1,5 @@
-# The three alerts (ADR 0027), each a count of one reporting view's alerting rows. The targets
-# are in the views (migration 000009). Alerts show in Grafana only: no contact point is set.
+# The four alerts (ADR 0027), each a count of one reporting view's alerting rows. The targets
+# are in the views (migration 000009; the fourth, 000010). Alerts show in Grafana only: no contact point is set.
 # A count always returns a row, so no data and a failed query are never read as all clear.
 apiVersion: 1
 groups:
@@ -81,6 +81,33 @@ groups:
               format: table
               rawQuery: true
               rawSql: SELECT count(*) AS value FROM reporting.overdue_document_requests
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: claims-in-review-no-task
+        title: Claims in review with no task
+        condition: B
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: A claim is in review, every one of its tasks is decided, and the last decision was more than 2 hours ago.
+          __dashboardUid__: claims-operations
+          __panelId__: "8"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: claims-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              rawSql: SELECT count(*) AS value FROM reporting.in_review_without_task
           - refId: B
             datasourceUid: __expr__
             model:

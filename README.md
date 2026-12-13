@@ -91,7 +91,7 @@ Every port binds to 127.0.0.1 only.
 
 ## Operations dashboard
 
-http://localhost:3000/d/claims-operations shows review tasks past their target, failed and stuck claim workflows, document requests past their due time, and claims by status. Three alerts watch the first three, in Grafana only: nothing is sent anywhere ([ADR 0027](docs/adr/0027-dashboards-read-postgres-views.md)).
+http://localhost:3000/d/claims-operations shows review tasks past their target, failed and stuck claim workflows, document requests past their due time, claims in review whose tasks are all decided, and claims by status. Four alerts watch all but the last, in Grafana only: nothing is sent anywhere ([ADR 0027](docs/adr/0027-dashboards-read-postgres-views.md)).
 
 | Alert | Fires when |
 | --- | --- |

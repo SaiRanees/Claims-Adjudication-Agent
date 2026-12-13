@@ -90,7 +90,7 @@ func (x *Extractor) ExtractBill(ctx context.Context, claimID, partID uuid.UUID) 
 	used := billUsed(got, failed)
 	var assembled any
 	if !failed {
-		assembled = billAssembled{Checks: got.Checks, Figures: got.Figures(), Reextraction: got.Reextraction, Lines: len(got.Lines)}
+		assembled = billAssembled{Checks: got.Checks, Figures: got.Figures(), Reextraction: got.Reextraction, Lines: len(got.Lines), SecondPass: got.SecondPass}
 	}
 	rows, err := caller.rows(part, got.Attempts, used, assembled, func(s llm.Schema, out string) (json.RawMessage, error) {
 		var li jobs.LineItems
@@ -125,8 +125,11 @@ func (x *Extractor) ExtractFacts(ctx context.Context, claimID, partID uuid.UUID)
 	used := make([]bool, len(got.Attempts))
 	var assembled any
 	if !failed && len(used) > 0 {
-		used[len(used)-1] = got.Attempts[len(used)-1].Outcome == outcomeOK
-		assembled = factsAssembled{Checks: got.Checks, Flags: got.Flags}
+		// The last request of the first reading built the facts; a second reading (ADR 0028) did not.
+		if i := lastFirstReading(got.Attempts); i >= 0 {
+			used[i] = got.Attempts[i].Outcome == outcomeOK
+		}
+		assembled = factsAssembled{Checks: got.Checks, Flags: got.Flags, SecondPass: got.SecondPass}
 	}
 	rows, err := caller.rows(part, got.Attempts, used, assembled, func(s llm.Schema, out string) (json.RawMessage, error) {
 		var cf jobs.ClaimFacts
@@ -177,12 +180,14 @@ type billAssembled struct {
 	Figures      jobs.Figures       `json:"figures"`
 	Reextraction *jobs.Reextraction `json:"reextraction,omitempty"`
 	Lines        int                `json:"lines"`
+	SecondPass   *jobs.SecondPass   `json:"second_pass,omitempty"`
 }
 
 // factsAssembled is the same for a discharge summary.
 type factsAssembled struct {
-	Checks []jobs.Check `json:"checks"`
-	Flags  []string     `json:"flags"`
+	Checks     []jobs.Check     `json:"checks"`
+	Flags      []string         `json:"flags"`
+	SecondPass *jobs.SecondPass `json:"second_pass,omitempty"`
 }
 
 // billUsed says which attempts built the bill's lines: the answers of the extraction that
@@ -205,7 +210,8 @@ func billUsed(b jobs.ExtractedBill, failed bool) []bool {
 		from, to = boundary, len(b.Attempts)
 	}
 	for i := from; i < to; i++ {
-		used[i] = b.Attempts[i].Outcome == outcomeOK
+		// The second pass over a page with no text layer (ADR 0028) built nothing.
+		used[i] = b.Attempts[i].Sample == 0 && b.Attempts[i].Outcome == outcomeOK
 	}
 	return used
 }
@@ -274,6 +280,8 @@ type attemptChecks struct {
 	LastPage  int              `json:"last_page"`
 	Outcome   string           `json:"outcome"`
 	Detail    string           `json:"detail,omitempty"`
+	// Sample is 1 for a request of the second pass over a page with no text layer (ADR 0028).
+	Sample int `json:"sample,omitempty"`
 	// Used: the answer is one the extraction's result was built from.
 	Used      bool `json:"used"`
 	Assembled any  `json:"assembled,omitempty"`
@@ -305,7 +313,7 @@ func (c *partCaller) rows(part claims.PartRow, attempts []jobs.Attempt, used []b
 			}
 		}
 		chk := attemptChecks{Kind: a.Kind, FirstPage: a.First, LastPage: a.Last, Outcome: a.Outcome,
-			Detail: a.Detail, Used: used[i]}
+			Detail: a.Detail, Used: used[i], Sample: a.Sample}
 		if used[i] {
 			chk.Assembled = assembled
 		}
@@ -315,4 +323,15 @@ func (c *partCaller) rows(part claims.PartRow, attempts []jobs.Attempt, used []b
 		rows = append(rows, row)
 	}
 	return rows, nil
+}
+
+// lastFirstReading is the index of the last attempt of the first reading of a part, which is
+// the last attempt with Sample 0, or -1.
+func lastFirstReading(attempts []jobs.Attempt) int {
+	for i := len(attempts) - 1; i >= 0; i-- {
+		if attempts[i].Sample == 0 {
+			return i
+		}
+	}
+	return -1
 }

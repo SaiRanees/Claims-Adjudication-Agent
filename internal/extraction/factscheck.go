@@ -145,6 +145,9 @@ type ExtractedFacts struct {
 	Flags    []string  `json:"flags"`
 	Checks   []Check   `json:"checks"`
 	Attempts []Attempt `json:"attempts"`
+	// SecondPass is set when a page of the summary has no text layer: the second reading and
+	// how it compared (ADR 0028).
+	SecondPass *SecondPass `json:"second_pass,omitempty"`
 }
 
 // Failed lists the checks that failed.

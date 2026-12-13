@@ -33,6 +33,9 @@
 // split.csv, once: into evals/extraction/adversarial, apart from the
 // scenarios and the dev half.
 //
+// degraded writes the degraded set's own split.csv once (week 8, session 3): 25 dev and 25 test
+// scenarios, each to be drawn again as a bad scan or a phone photo.
+//
 // split appends to evals/extraction/split.csv each scenario it doesn't
 // list yet, in the dev or the test half for good.
 //
@@ -77,6 +80,8 @@ const usage = `Usage:
       Write each seeded scenario spec that doesn't exist; -rewrite writes all 60 again
   datagen fixtures [-out dir]
       Write each fixture spec that doesn't exist (outside the scenarios and the split); never overwrites
+  datagen degraded [-out dir]
+      Write the degraded set's split.csv (25 dev and 25 test packets, picked by the rule in evals/extraction/degraded.go), once
   datagen adversarial [-out dir]
       Write each adversarial spec that doesn't exist and list it in the set's own split.csv
   datagen split [-specs dir] [-file split.csv]
@@ -116,6 +121,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = fixtures(args[1:], stdout, stderr)
 	case "adversarial":
 		err = adversarialSpecs(args[1:], stdout, stderr)
+	case "degraded":
+		err = degradedList(args[1:], stdout, stderr)
 	case "split":
 		err = splitScenarios(args[1:], stdout, stderr)
 	case "seed":
