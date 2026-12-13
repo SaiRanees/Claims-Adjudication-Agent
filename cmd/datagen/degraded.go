@@ -48,7 +48,7 @@ func degradedList(args []string, stdout, stderr io.Writer) error {
 	if err := os.MkdirAll(*out, 0o750); err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, want, 0o600); err != nil { //nolint:gosec // the -out folder the developer names
+	if err := os.WriteFile(path, want, 0o600); err != nil {
 		return err
 	}
 	fmt.Fprintf(stdout, "wrote %d packets into %s\n", 2*extraction.DegradedPerHalf, path)
