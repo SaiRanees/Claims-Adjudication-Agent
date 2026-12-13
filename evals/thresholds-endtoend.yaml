@@ -17,10 +17,14 @@
 # /metrics/adversarial/ is the adversarial set, held apart: its claims and denominators
 # pinned, its planted problems caught floored, its silent errors and misses capped.
 #
+# /metrics/degraded/ is the degraded set (ADR 0028), held the same way from week 8's session 4:
+# its packets, pages and ranges pinned, the extraction's scores and the degraded runs'
+# computed and payable counts floored, wrong amounts, silent errors and misses capped.
+#
 # Keys are paths into a report's metrics. There is no slack: the replay is deterministic.
 format: 1
 half: dev
-report: 2026-12-08-88b8cc9ce793.json
+report: 2026-12-13-4960ff80bff2.json
 pinned:
   /metrics/adversarial/claims: 15
   /metrics/adversarial/modes/loop/caught/of: 15
@@ -30,6 +34,17 @@ pinned:
   /metrics/adversarial/modes/single/computed/of: 15
   /metrics/adversarial/modes/single/payable/of: 15
   /metrics/claims: 57
+  /metrics/degraded/amount_exact/of: 318
+  /metrics/degraded/claims: 25
+  /metrics/degraded/line_recall/of: 318
+  /metrics/degraded/modes/loop/degraded/computed/of: 25
+  /metrics/degraded/modes/loop/degraded/payable/of: 25
+  /metrics/degraded/modes/single/degraded/computed/of: 25
+  /metrics/degraded/modes/single/degraded/payable/of: 25
+  /metrics/degraded/page_types/of: 189
+  /metrics/degraded/pages_without_text_layer: 189
+  /metrics/degraded/parts_exact/of: 142
+  /metrics/degraded/second_pass/ranges: 56
   /metrics/fixtures_passed/of: 4
   /metrics/golden_claims: 22
   /metrics/modes/loop/claims: 57
@@ -49,6 +64,15 @@ floors:
   /metrics/adversarial/modes/single/caught/n: 14
   /metrics/adversarial/modes/single/computed/n: 15
   /metrics/adversarial/modes/single/payable/n: 12
+  /metrics/degraded/amount_exact/n: 318
+  /metrics/degraded/line_recall/n: 318
+  /metrics/degraded/modes/loop/degraded/computed/n: 23
+  /metrics/degraded/modes/loop/degraded/payable/n: 23
+  /metrics/degraded/modes/single/degraded/computed/n: 23
+  /metrics/degraded/modes/single/degraded/payable/n: 22
+  /metrics/degraded/page_types/n: 189
+  /metrics/degraded/parts_exact/n: 142
+  /metrics/degraded/second_pass/agreed: 55
   /metrics/fixtures_passed/n: 4
   /metrics/modes/loop/computed/n: 54
   /metrics/modes/loop/golden_payable/n: 15
@@ -66,6 +90,14 @@ ceilings:
   /metrics/adversarial/modes/single/silent_errors: 0
   /metrics/adversarial/modes/single/silent_errors_ignoring_incomplete_packet: 0
   /metrics/adversarial/modes/single/silent_errors_strict: 1
+  /metrics/degraded/miss_count: 0
+  /metrics/degraded/modes/loop/degraded/silent_errors: 0
+  /metrics/degraded/modes/loop/degraded/silent_errors_ignoring_incomplete_packet: 0
+  /metrics/degraded/modes/loop/degraded/silent_errors_strict: 0
+  /metrics/degraded/modes/single/degraded/silent_errors: 0
+  /metrics/degraded/modes/single/degraded/silent_errors_ignoring_incomplete_packet: 0
+  /metrics/degraded/modes/single/degraded/silent_errors_strict: 0
+  /metrics/degraded/wrong_amounts: 0
   /metrics/modes/loop/silent_errors: 0
   /metrics/modes/loop/silent_errors_ignoring_incomplete_packet: 0
   /metrics/modes/loop/silent_errors_strict: 0

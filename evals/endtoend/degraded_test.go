@@ -24,8 +24,10 @@ func withDegraded() Report {
 	return r
 }
 
-// TestDegradedKeysAreNotHeld: the set is reported, not held, so adding it changes no threshold.
-func TestDegradedKeysAreNotHeld(t *testing.T) {
+// TestDegradedKeysOnlyAddThresholds: the set was reported, not held, until week 8's session 4 held
+// it. Adding it to a report adds keys under /metrics/degraded/ and changes no other: every key the
+// dev half already held is the same, at the same value, in the same set.
+func TestDegradedKeysOnlyAddThresholds(t *testing.T) {
 	before, err := GenerateThresholds(baseline())
 	if err != nil {
 		t.Fatal(err)
@@ -34,8 +36,21 @@ func TestDegradedKeysAreNotHeld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if refused := extraction.NotLowered(before, after); len(refused) != 0 {
+		t.Errorf("holding the degraded set would be refused as a lowering: %v", refused)
+	}
+	strip := func(m map[string]int64) map[string]int64 {
+		out := map[string]int64{}
+		for k, v := range m {
+			if !strings.HasPrefix(k, "/metrics/degraded/") {
+				out[k] = v
+			}
+		}
+		return out
+	}
+	after.Pinned, after.Floors, after.Ceilings = strip(after.Pinned), strip(after.Floors), strip(after.Ceilings)
 	if !reflect.DeepEqual(before, after) {
-		t.Errorf("a report with the degraded set makes other thresholds:\nbefore %+v\nafter  %+v", before, after)
+		t.Errorf("a report with the degraded set changes other thresholds:\nbefore %+v\nafter  %+v", before, after)
 	}
 }
 
