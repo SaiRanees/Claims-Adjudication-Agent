@@ -25,8 +25,8 @@
 // It replays committed cassettes by default; --mode record or live calls
 // Gemini (go run ./cmd/dev eval-extraction passes the key), refusing to
 // start when the estimate is over --max-usd and stopping when the spending
-// reaches it. The test half needs --release and runs only live, so no
-// test-half request ever has a cassette. Reports go to
+// reaches it. The test half is not run from here: `endtoend --release` is the one way to send it, and it
+// stores each answer (ADR 0029). Reports go to
 // evals/reports/extraction as JSON and Markdown, named by date and commit.
 // --check writes nothing, and fails when the replayed setup, metrics or
 // misses differ from the latest committed report, or fall below
@@ -88,12 +88,15 @@ const usage = `Usage:
   evalrunner explain <case.yaml>   Lay out one claim's lines and adjustments
   evalrunner extraction [flags]    Run the extraction eval and write its report
       --mode replay|record|live    default replay
-      --half dev|test              default dev; test needs --release and live
-      --release                    allow the test half
+      --half dev                   the dev half (the test half is sent only by endtoend --release)
       --check                      replay, compare with the latest report, write nothing
       --max-usd N                  the cost cap for record and live, default 10
   evalrunner endtoend [--check]    Replay the end-to-end eval on the dev half, both agent modes, and write its report,
                                    or with --check compare with the latest report and its thresholds, writing nothing
+  evalrunner endtoend --release [--estimate|--check|--amend WHY --approved-in WHERE]
+                                   The release run (ADR 0029): the test half and the adversarial test half, live, each answer stored
+                                   under evals/release/, resumed after a stop, scored only when nothing is missing, written once.
+                                   --estimate prints the calls and the manifest, with no model call; --check replays the stored answers
   evalrunner thresholds [--eval extraction|endtoend] [--check]
                                    Write evals/thresholds.yaml (or thresholds-endtoend.yaml) from the latest dev report (a clean-tree run),
                                    or with --check fail unless the file is what that report makes

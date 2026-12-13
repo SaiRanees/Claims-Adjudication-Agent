@@ -2,13 +2,17 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"math"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/endtoend"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/engine"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/rules/money"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/rulepacks"
@@ -82,14 +86,17 @@ func TestRunUsage(t *testing.T) {
 		{[]string{"explain", filepath.Join("testdata", "no-such-case.yaml")}, exitFail},
 		// Refused before anything renders or calls a model.
 		{[]string{"extraction", "--half", "test"}, exitUsage},
-		{[]string{"extraction", "--half", "test", "--release"}, exitUsage},
-		{[]string{"extraction", "--half", "test", "--release", "--mode", "record"}, exitUsage},
 		{[]string{"extraction", "--half", "both"}, exitUsage},
 		{[]string{"extraction", "--mode", "batch"}, exitUsage},
 		{[]string{"extraction", "--check", "--mode", "live"}, exitUsage},
 		{[]string{"extraction", "--max-usd", "0"}, exitUsage},
 		{[]string{"extraction", "--max-usd", "-1"}, exitUsage},
 		{[]string{"extraction", "stray"}, exitUsage},
+		// The release run's flags, refused before anything renders, reads a key or calls a model.
+		{[]string{"endtoend", "--estimate"}, exitUsage},
+		{[]string{"endtoend", "--amend", "a fix", "--approved-in", "a PR comment"}, exitUsage},
+		{[]string{"endtoend", "--release", "--max-usd", "0"}, exitUsage},
+		{[]string{"endtoend", "--release", "stray"}, exitUsage},
 	}
 	for _, tt := range tests {
 		var out, errOut bytes.Buffer
@@ -189,5 +196,19 @@ func TestExplainEveryCase(t *testing.T) {
 		if status := run([]string{"explain", path}, &out, &errOut); status != exitOK {
 			t.Errorf("explain %s exited %d: %s", c.ID, status, errOut.String())
 		}
+	}
+}
+
+// TestASecondReleaseRunIsRefused: once a release report exists, the command refuses before it reads a
+// key, checks the tree or sends anything, and says why.
+func TestASecondReleaseRunIsRefused(t *testing.T) {
+	reports := t.TempDir()
+	if err := os.WriteFile(filepath.Join(reports, "2026-12-20-abc.json"), []byte("{}"), 0o644); err != nil { //nolint:gosec // G306: a test file
+		t.Fatal(err)
+	}
+	t.Setenv(modelKeyVar, "")
+	ok, err := releaseCommand(t.Context(), releaseFlags{reports: reports, store: t.TempDir(), manifest: filepath.Join(t.TempDir(), "manifest.json")}, io.Discard)
+	if ok || !errors.Is(err, endtoend.ErrReleaseDone) {
+		t.Fatalf("a second run: ok=%v err=%v, want ErrReleaseDone", ok, err)
 	}
 }

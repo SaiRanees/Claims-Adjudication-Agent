@@ -37,6 +37,8 @@ type Report struct {
 	Setup   Setup   `json:"setup"`
 	Metrics Metrics `json:"metrics"`
 	Verdict Verdict `json:"verdict"`
+	// Release is what the release run's report adds (ADR 0029); a dev report has none.
+	Release *ReleaseInfo `json:"release,omitempty"`
 }
 
 // RunInfo is when and how a run ran. It always replays.
@@ -178,15 +180,16 @@ func flatten(path string, v any, out map[string]string) {
 // JSON paths with both values; none means a run reproduced the report.
 func Differences(want, got Report) ([]string, error) {
 	type compared struct {
-		Setup   Setup   `json:"setup"`
-		Metrics Metrics `json:"metrics"`
-		Verdict Verdict `json:"verdict"`
+		Setup   Setup        `json:"setup"`
+		Metrics Metrics      `json:"metrics"`
+		Verdict Verdict      `json:"verdict"`
+		Release *ReleaseInfo `json:"release,omitempty"`
 	}
-	w, err := flat(compared{want.Setup, want.Metrics, want.Verdict})
+	w, err := flat(compared{want.Setup, want.Metrics, want.Verdict, want.Release})
 	if err != nil {
 		return nil, err
 	}
-	g, err := flat(compared{got.Setup, got.Metrics, got.Verdict})
+	g, err := flat(compared{got.Setup, got.Metrics, got.Verdict, got.Release})
 	if err != nil {
 		return nil, err
 	}
@@ -262,14 +265,21 @@ func (r Report) Markdown() []byte {
 	var b strings.Builder
 	p := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
 	m := r.Metrics
-	p("# End-to-end eval, %s half\n\n", r.Setup.Half)
-	p("> **Tuned on the dev half.** %s\n\n", TunedOnDevNote)
-	p("Replayed from the committed cassettes on %s, commit `%s`", r.Run.StartedAt, r.Run.Commit)
-	if r.Run.Dirty {
-		p(" (with uncommitted changes)")
+	if r.Release != nil {
+		writeReleaseHeader(p, r)
+		writeReleaseTargets(p, r)
+		writeReleaseExtraction(p, r)
+		writeReleaseCaveats(p, r)
+	} else {
+		p("# End-to-end eval, %s half\n\n", r.Setup.Half)
+		p("> **Tuned on the dev half.** %s\n\n", TunedOnDevNote)
+		p("Replayed from the committed cassettes on %s, commit `%s`", r.Run.StartedAt, r.Run.Commit)
+		if r.Run.Dirty {
+			p(" (with uncommitted changes)")
+		}
+		p(", in %d s. %d claims, %d of them golden packets; both modes ran on the same claims and the same drafts.\n\n",
+			r.Run.Seconds, m.Claims, m.GoldenClaims)
 	}
-	p(", in %d s. %d claims, %d of them golden packets; both modes ran on the same claims and the same drafts.\n\n",
-		r.Run.Seconds, m.Claims, m.GoldenClaims)
 
 	p("## The loop's verdict\n\n**Default: `AGENT_MODE=%s`.** %s.\n\n", r.Verdict.Default, upperFirst(r.Verdict.Why))
 	if r.Verdict.Note != "" {
@@ -288,6 +298,7 @@ func (r Report) Markdown() []byte {
 		return fmt.Sprint(x.SilentErrorsIgnoringIncompletePacket)
 	})
 	row("Silent errors, strict (target 0)", func(x ModeMetrics) string { return fmt.Sprint(x.SilentErrorsStrict) })
+	row("Deductions citing a clause the rule pack has (target 100%)", func(x ModeMetrics) string { return pct(x.ClauseRefs) })
 	row("Claims computed", func(x ModeMetrics) string { return pct(x.Computed) })
 	row("Claims routed without a run", func(x ModeMetrics) string { return fmt.Sprint(x.RoutedWithoutRun) })
 	row("Share routed (one reason or more)", func(x ModeMetrics) string { return pct(x.Routed) })
@@ -303,8 +314,10 @@ func (r Report) Markdown() []byte {
 	p("\nEvery claim stops at a person whatever its reasons (ADR 0022); a claim with no reason has an empty review task. A silent error is a computed claim whose payable differs from the engine's on the truth's facts and that has no reason. %s The shared extraction (pages, line items, claim facts) is %d requests and %d input tokens in all.\n\n",
 		StrictDefinition, m.Shared.Requests, m.Shared.InputTokens)
 
-	p("## Fixtures\n\nOutside the dev half and its figures; each line holds the checks its own replay test asserts. %s pass.\n\n", pct(m.FixturesPassed))
-	p("| Fixture | Mode | Result | Payable | Truth | Reasons | Basis |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+	if r.Release == nil {
+		p("## Fixtures\n\nOutside the dev half and its figures; each line holds the checks its own replay test asserts. %s pass.\n\n", pct(m.FixturesPassed))
+		p("| Fixture | Mode | Result | Payable | Truth | Reasons | Basis |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+	}
 	for _, f := range m.FixtureLines {
 		verdict := "pass"
 		if !f.Pass {

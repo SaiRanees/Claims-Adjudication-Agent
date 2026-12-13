@@ -32,11 +32,33 @@ func endtoendCommand(ctx context.Context, args []string, stdout, stderr io.Write
 	degraded := flags.String("degraded-cassettes", filepath.Join("evals", "extraction", "degraded", "cassettes"), "the degraded set's cassette directory")
 	out := flags.String("out", endtoend.ReportDir, "where reports are written and the latest is read")
 	thresholds := flags.String("thresholds", endtoend.ThresholdsPath, "the thresholds --check holds the replay to")
+	release := flags.Bool("release", false, "the release run: the test half and the adversarial test half, live, once (ADR 0029)")
+	estimate := flags.Bool("estimate", false, "with --release: print the calls it would make and the manifest it would write; no model call")
+	maxUSD := flags.String("max-usd", "10", "with --release: stop the run at this many US dollars (the free tier's prices are $0)")
+	store := flags.String("store", endtoend.ReleaseCassetteDir, "with --release: the answers' store")
+	manifest := flags.String("manifest", endtoend.ReleaseManifestPath, "with --release: the manifest")
+	releaseReports := flags.String("release-reports", endtoend.ReleaseReportDir, "with --release: where the one release report goes")
+	devExtraction := flags.String("dev-extraction-reports", extraction.ReportDir, "with --release: the dev half's extraction reports, beside which the test figures sit")
+	amend := flags.String("amend", "", "with --release: record HEAD as a fix made after the run started, saying why (needs --approved-in)")
+	approvedIn := flags.String("approved-in", "", "with --amend: where Sai approved the fix in writing")
 	if err := flags.Parse(args); err != nil {
 		return false, errUsage
 	}
 	if flags.NArg() > 0 {
 		return false, fmt.Errorf("%w: unexpected %q", errUsage, flags.Arg(0))
+	}
+	if !*release && (*estimate || *amend != "") {
+		return false, fmt.Errorf("%w: --estimate and --amend belong to --release", errUsage)
+	}
+	if *release {
+		micros, err := parseUSD(*maxUSD)
+		if err != nil {
+			return false, fmt.Errorf("%w: --max-usd: %w", errUsage, err)
+		}
+		return releaseCommand(ctx, releaseFlags{
+			estimate: *estimate, check: *check, maxMicros: micros, store: *store, manifest: *manifest, reports: *releaseReports,
+			devEndToEnd: *out, devExtraction: *devExtraction, amend: *amend, approvedIn: *approvedIn,
+		}, stdout)
 	}
 
 	started := time.Now().UTC().Truncate(time.Second)

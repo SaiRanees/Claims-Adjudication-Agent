@@ -340,6 +340,13 @@ func classifyDrafts(ctx context.Context, client jobs.Caller, cfg llm.Config, dra
 		return ClassifierRun{}, nil, err
 	}
 	run, err := ClassifyAll(ctx, client, cfg, items)
+	return run, ScoreClassifierRun(run, drafts), err
+}
+
+// ScoreClassifierRun scores a run's answers per group (golden, seeded and all), whoever made them:
+// the single call's, or the agent loop's through LoopEval.Classifier. Every group is present, so a
+// group with no claim reads 0 of 0.
+func ScoreClassifierRun(run ClassifierRun, drafts []PacketDraft) map[string]Classifier {
 	groups := map[string]string{}
 	for _, d := range drafts {
 		groups[d.Packet] = d.Group
@@ -360,5 +367,5 @@ func classifyDrafts(ctx context.Context, client jobs.Caller, cfg llm.Config, dra
 			out[g] = cur
 		}
 	}
-	return run, out, err
+	return out
 }

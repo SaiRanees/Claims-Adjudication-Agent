@@ -135,8 +135,14 @@ func runAdversarial(ctx context.Context, cfg llm.Config, rcfg review.Config, cas
 	if err != nil {
 		return nil, err
 	}
+	return runAdversarialOn(ctx, cfg, rcfg, replayFrom(cfg, cassettes), specs, packets)
+}
+
+// runAdversarialOn takes a half of the set's specs, rendered, through extraction and both modes
+// with the client newClient makes, and scores them. The release run passes the test half.
+func runAdversarialOn(ctx context.Context, cfg llm.Config, rcfg review.Config, newClient ClientFactory, specs []datagen.Spec, packets []extraction.Packet) (*AdversarialMetrics, error) {
 	log := &extraction.CallLog{}
-	client, err := llm.NewClient(llm.Options{Mode: llm.ModeReplay, Cassettes: llm.NewCassetteStore(cassettes), Config: cfg, Observe: log.Observe})
+	client, err := newClient(log.Observe)
 	if err != nil {
 		return nil, err
 	}

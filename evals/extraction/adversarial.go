@@ -92,7 +92,13 @@ func parseAdversarialSplit(b []byte, specs []datagen.Spec) (map[string]string, e
 
 // AdversarialDev returns the specs of the set's dev half, the only ones sent to
 // a model before a release.
-func AdversarialDev() ([]datagen.Spec, error) {
+func AdversarialDev() ([]datagen.Spec, error) { return adversarialHalf(HalfDev) }
+
+// AdversarialTest returns the specs of the set's test half. Nothing sends them to a model but
+// `endtoend --release` (ADR 0029), once.
+func AdversarialTest() ([]datagen.Spec, error) { return adversarialHalf(HalfTest) }
+
+func adversarialHalf(half string) ([]datagen.Spec, error) {
 	specs, err := Adversarial()
 	if err != nil {
 		return nil, err
@@ -101,12 +107,18 @@ func AdversarialDev() ([]datagen.Spec, error) {
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(specs, func(s datagen.Spec) bool { return halves[s.ID] != HalfDev }), nil
+	return slices.DeleteFunc(specs, func(s datagen.Spec) bool { return halves[s.ID] != half }), nil
 }
 
 // PrepareAdversarial renders and prepares the set's dev half.
 func PrepareAdversarial(ctx context.Context, pdfium *documents.PDFium) ([]Packet, error) {
-	specs, err := AdversarialDev()
+	return PrepareAdversarialSpecs(ctx, pdfium, AdversarialDev)
+}
+
+// PrepareAdversarialSpecs renders and prepares the specs a half's function returns: the release
+// run passes AdversarialTest, and nothing else may.
+func PrepareAdversarialSpecs(ctx context.Context, pdfium *documents.PDFium, half func() ([]datagen.Spec, error)) ([]Packet, error) {
+	specs, err := half()
 	if err != nil {
 		return nil, err
 	}

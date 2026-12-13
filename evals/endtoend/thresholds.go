@@ -21,7 +21,7 @@ var ThresholdsPath = filepath.Join("evals", "thresholds-endtoend.yaml")
 
 // The scores whose numerator is floored and denominator pinned, in each mode,
 // and the fixtures'.
-var scored = map[string]bool{"payable": true, "golden_payable": true, "lines": true, "computed": true}
+var scored = map[string]bool{"payable": true, "golden_payable": true, "lines": true, "computed": true, "clause_refs": true}
 
 // The counts a mode must not raise.
 var ceilings = map[string]bool{"silent_errors": true, "silent_errors_ignoring_incomplete_packet": true, "silent_errors_strict": true}
