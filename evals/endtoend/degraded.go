@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/engine"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/evals/extraction"
 	"github.com/SaiRanees/Claims-Adjudication-Agent/internal/documents"
 	jobs "github.com/SaiRanees/Claims-Adjudication-Agent/internal/extraction"
@@ -89,8 +90,8 @@ type DegradedClaim struct {
 }
 
 // figuresOf is a mode's claim-level figures over a set of claims, by the dev half's definitions.
-func figuresOf(all []extraction.ClaimAdjudication, claims int, floor int64) (DegradedFigures, error) {
-	mm, _, err := score(all, nil, floor)
+func figuresOf(all []extraction.ClaimAdjudication, checked map[string][]engine.Row, claims int, floor int64) (DegradedFigures, error) {
+	mm, _, err := score(all, checked, floor)
 	if err != nil {
 		return DegradedFigures{}, err
 	}
@@ -242,6 +243,10 @@ func runDegraded(ctx context.Context, cfg llm.Config, rcfg review.Config, casset
 	if err != nil {
 		return nil, err
 	}
+	checked, err := engine.Checked()
+	if err != nil {
+		return nil, err
+	}
 	ids := map[string]bool{}
 	for _, e := range entries {
 		ids[e.Scenario] = true
@@ -271,11 +276,11 @@ func runDegraded(ctx context.Context, cfg llm.Config, rcfg review.Config, casset
 		}
 		floor := modeFloor(rcfg, mode.Source)
 		var dm DegradedMode
-		if dm.Degraded, err = figuresOf(all, len(entries), floor); err != nil {
+		if dm.Degraded, err = figuresOf(all, checked, len(entries), floor); err != nil {
 			return nil, fmt.Errorf("%s: %w", mode.Source, err)
 		}
 		cleanSet := slices.DeleteFunc(slices.Clone(clean[mode.Source]), func(a extraction.ClaimAdjudication) bool { return !ids[a.Packet] })
-		if dm.Clean, err = figuresOf(cleanSet, len(entries), floor); err != nil {
+		if dm.Clean, err = figuresOf(cleanSet, checked, len(entries), floor); err != nil {
 			return nil, fmt.Errorf("%s clean: %w", mode.Source, err)
 		}
 		m.Modes[mode.Source] = dm
