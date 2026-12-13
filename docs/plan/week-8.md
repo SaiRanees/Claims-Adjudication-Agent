@@ -291,28 +291,39 @@ Done when:
 - `cmd/evalrunner orphans`: `evals/release/` is protected, so the run's answers are never listed for deletion.
 - Written only by runs: a fresh dev end-to-end report and its thresholds.
 
-- [ ] **Everything tuned is settled first:** items 3, 4 and 9, and session 3 merged or cut. After this session's merge, no prompt, model setting, schema, tool, rule, list, threshold, routing value or code on the claim's path changes before session 5 ends.
-- [ ] **ADR 0029** (items 10 and 11).
-- [ ] **The manifest,** written when the run first starts: the release commit, and the SHA-256 of every prompt in use, `models.yaml`, the schemas, the tools, `routing.yaml`, the rule pack, both transcribed lists, both `split.csv` files and the generator's version. A resume checks those hashes, rebuilds every stored answer's request and compares its hash, and refuses a commit other than the release commit or a recorded amendment's (commits that touch only `evals/release/` and documents aside).
-- [ ] **`endtoend --release`, live only:**
+- [x] **Everything tuned is settled first:** items 3, 4 and 9, and session 3 merged or cut. After this session's merge, no prompt, model setting, schema, tool, rule, list, threshold, routing value or code on the claim's path changes before session 5 ends.
+- [x] **ADR 0029** (items 10 and 11).
+- [x] **The manifest,** written when the run first starts: the release commit, and the SHA-256 of every prompt in use, `models.yaml`, the schemas, the tools, `routing.yaml`, the rule pack, both transcribed lists, both `split.csv` files and the generator's version. A resume checks those hashes, rebuilds every stored answer's request and compares its hash, and refuses a commit other than the release commit or a recorded amendment's (commits that touch only `evals/release/` and documents aside).
+- [x] **`endtoend --release`, live only:**
   - one run covers extraction, both modes and the adversarial test half, from one set of drafts;
   - it stores each answer before using it, and resumes;
   - it prints no score until nothing is missing;
   - it refuses a dirty tree, and refuses to start once a release report exists;
   - `--estimate` renders the test packets and prints the calls needed, with no model call;
   - unlike `live` today, it starts when the day can't cover the whole run, and stops at the limit.
-- [ ] **The targets the report must answer,** from architecture.md. The clause-reference share is built here, and a fresh dev report and thresholds by runs add it, with every existing key unchanged, so each test figure has a dev one beside it. Latency and cost have no honest measure on the free tier, so the report says "not measured" and gives tokens per claim.
-- [ ] **Proofs at 0 calls:**
+- [x] **The targets the report must answer,** from architecture.md. The clause-reference share is built here, and a fresh dev report and thresholds by runs add it, with every existing key unchanged, so each test figure has a dev one beside it. Latency and cost have no honest measure on the free tier, so the report says "not measured" and gives tokens per claim.
+- [x] **Proofs at 0 calls:**
   - the release path, run over the **dev** half and answered from the committed cassettes into a scratch folder, gives the latest dev reports' figures exactly;
   - a provider that stops at a made daily limit, then a resume, asks only for what is missing;
   - a second complete run is refused.
-- [ ] **The gates, all at 0 calls:** `dev check`, both `--check` runs, both `thresholds --check` runs, `workflow-dev-half both`, `workflow-review`, `web-test` and `demo -replay`.
+- [x] **The gates, all at 0 calls:** `dev check`, both `--check` runs, both `thresholds --check` runs, `workflow-dev-half both`, `workflow-review`, `web-test` and `demo -replay`.
 
 Done when:
 
 - the release path reproduces the dev figures, stops, resumes and refuses a second run;
 - every gate passes on the commit that is merged, and that commit is the release candidate;
 - no test-half packet has been sent to a model.
+
+**Session 4, done (13 December).** At 0 calls, with no test-half packet sent to a model (the 392 requests the day's count shows were made before this session):
+
+- **Two first commits:** the degraded figures are gated (`thresholds-endtoend.yaml` gained keys only), and ADR 0028 records Sai's decision (keep the second pass; `passes_disagree` is untested against a repeated misreading; an independent second reading is future work).
+- **ADR 0029 and the release run:** `endtoend --release` (live only, stores each answer before using it, resumes, prints no score until nothing is missing, refuses a dirty tree and a second run), `--estimate`, `--check` and `--amend`; `extraction --release` is removed; `orphans` refuses `evals/release/`; the manifest is built and checked. The dev replay and the release path share one function (`runCore`).
+- **The proofs** (`evals/endtoend/release_test.go`): the release path over the dev half, answered from the committed cassettes, gives the dev replay's figures exactly (782 requests, each asked once and stored once); the adversarial dev half through the same code scores what its replay does; a made daily limit of 150 stretches the run over six days, the first five stopping with the limit and returning no figures, and the resumes ask 782 requests in all, none twice; a 503 leaves the run incomplete and is asked once more; an unused stored answer stops a complete run; a second run is refused; the manifest holds (a changed frozen file, a commit that isn't a descendant, a prompt, the engine or a nested markdown file are refused; answers and documents are allowed; an amendment moves the base).
+- **The clause-reference share** (`clause_refs`): a fresh dev report by a run, `2026-12-13-ec6c14e518c0`, differs from the last only in that key (loop 1011 of 1011, single call 1005 of 1005) and the run's info, and `thresholds --eval endtoend` added its keys (33 pinned, 26 floors, 21 ceilings).
+- **The gates:** `dev check`, `extraction --check`, `endtoend --check`, both `thresholds --check` runs, `workflow-dev-half both` (57 of 57 in each mode), `workflow-review` (four tests), `web-test` (four tests; version 1 pays ₹1,28,365.25 and version 2 ₹1,01,860.25, 20 requests all from cassettes) and `demo -replay` passed.
+- **`--estimate`:** 55 test claims and 15 adversarial test claims. Exactly 688 requests for pages, bill ranges and discharge summaries and 70 for the line classifier; the loop is projected at 259 (3.70 a claim, the dev half's average) and at most 840 (the turn limit). In all about 1,017 requests (3 quota days), at most about 1,598 (4 quota days), with re-asks and re-extractions on top.
+- **Two things to know.** The release commit is the commit the first run starts on, since a squash merge gives `main` a new commit with this tree; the manifest records the tree as well. And the dev half's committed cassettes hold two separate answers for the loop's identical first request (one for the dev packets, one for the adversarial ones), which a single store can't, so the proofs answer each half from its own directory.
+
 
 ## Session 5: the test half, once
 
