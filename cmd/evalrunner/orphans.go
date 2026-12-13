@@ -19,6 +19,7 @@ import (
 var cassetteRoots = []string{
 	filepath.Join("evals", "extraction", "cassettes"),
 	filepath.Join("evals", "extraction", "adversarial", "cassettes"),
+	filepath.Join("evals", "extraction", "degraded", "cassettes"),
 	filepath.Join("evals", "extraction", "fixtures", "cassettes"),
 	filepath.Join("internal", "extraction", "testdata", "cassettes"),
 }

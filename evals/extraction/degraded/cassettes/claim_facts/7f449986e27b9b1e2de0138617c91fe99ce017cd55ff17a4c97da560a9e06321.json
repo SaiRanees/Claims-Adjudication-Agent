@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "7f449986e27b9b1e2de0138617c91fe99ce017cd55ff17a4c97da560a9e06321",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "afed6b5418cb9902755c5e43b9f86784101076d42bdd368d45506f2e0efb8daa",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"09/12/2025\",\n  \"diagnosis\": \"Coronary artery disease, single vessel\",\n  \"discharge_date\": \"11/12/2025\",\n  \"document_number\": \"SYN-DS-200011\",\n  \"history\": \"Chest pain on exertion for three months, relieved by rest. A treadmill test showed changes of reduced blood flow.\",\n  \"hospital_registration\": \"SYN-HR-2011\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"30/06/2025\",\n  \"patient_name\": \"Gauri Hegde\",\n  \"procedure\": \"Coronary angioplasty with stenting\",\n  \"stay\": [\n    {\n      \"from\": \"09/12/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"11/12/2025\"\n    }\n  ],\n  \"surgery_date\": \"10/12/2025\",\n  \"treating_doctor\": \"Dr. Nikhil Bansal\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 277,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-13T11:31:57Z"
+}
