@@ -183,40 +183,6 @@ func TestPinnedDegradedPacketHashes(t *testing.T) {
 	}
 }
 
-// TestDegradedPacketsHaveNoTextLayer: every page of every degraded packet is a picture, so every
-// page takes the second pass, and a photo's pages are read as photos.
-func TestDegradedPacketsHaveNoTextLayer(t *testing.T) {
-	entries, err := DegradedDev()
-	if err != nil {
-		t.Fatal(err)
-	}
-	pdfium, err := documents.NewPDFium(documents.DefaultPDFiumConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = pdfium.Close() })
-	// One scan and one photo are enough to show it; the whole set is prepared by the replay.
-	var some []DegradedEntry
-	for _, form := range []string{FormScan, FormPhoto} {
-		i := slices.IndexFunc(entries, func(e DegradedEntry) bool { return e.Form == form })
-		some = append(some, entries[i])
-	}
-	packets, err := PrepareDegraded(t.Context(), pdfium, some)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, pk := range packets {
-		if pk.Group != GroupDegraded || len(pk.Pages) == 0 {
-			t.Fatalf("%s: group %s, %d pages", pk.ID, pk.Group, len(pk.Pages))
-		}
-		for _, pg := range pk.Pages {
-			if pg.Page.HasTextLayer {
-				t.Errorf("%s %s page %d has a text layer", pk.ID, pg.ID.File, pg.ID.Page)
-			}
-		}
-	}
-}
-
 // TestDegradedReplay replays the set's dev half from its own cassettes with no key. Every miss and
 // every cassette belongs to those 25 packets; once any cassette is recorded, nothing may be
 // missing. Until the recording, nothing is, and each page is a miss. A test-half packet is never
@@ -263,9 +229,22 @@ func TestDegradedReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages := 0
+	// Every page of every packet is a picture, so every page takes the second pass, and a photo's
+	// pages are the ones the worker names by the photo.
+	pages, photos := 0, 0
 	for _, pk := range packets {
 		pages += len(pk.Pages)
+		for _, pg := range pk.Pages {
+			if pg.Page.HasTextLayer || pk.Group != GroupDegraded {
+				t.Errorf("%s %s page %d: text layer %v, group %s", pk.ID, pg.ID.File, pg.ID.Page, pg.Page.HasTextLayer, pk.Group)
+			}
+			if pg.Photo {
+				photos++
+			}
+		}
+	}
+	if photos == 0 {
+		t.Error("no page of the dev half is a photo")
 	}
 	t.Logf("%d packets, %d pages, %d cassettes, %d requests without one", len(packets), pages, cassettes, len(misses))
 	if cassettes > 0 && len(misses) > 0 {

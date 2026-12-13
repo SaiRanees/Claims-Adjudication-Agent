@@ -25,7 +25,7 @@ jobs:
   go:
     name: Go
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -48,7 +48,9 @@ jobs:
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
       - name: Test
-        run: go test -race -count=1 ./...
+        # The degraded set (week 8) draws and reads 189 pages through PDFium on every run, which the
+        # race detector slows past the default 10 minutes; its measured time is in the PR.
+        run: go test -race -count=1 -timeout 28m ./...
 
   database:
     name: Database
