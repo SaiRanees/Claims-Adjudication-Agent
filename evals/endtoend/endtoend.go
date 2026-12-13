@@ -182,6 +182,8 @@ type Metrics struct {
 	// Adversarial is the adversarial set's own figures; reports from before it
 	// have none.
 	Adversarial *AdversarialMetrics `json:"adversarial,omitempty"`
+	// Degraded is the degraded set's own figures (ADR 0028); reports from before it have none.
+	Degraded *DegradedMetrics `json:"degraded,omitempty"`
 }
 
 // Result is a run: its setup, metrics and verdict.
@@ -203,7 +205,7 @@ func workerJob(cfg llm.Config, job, model string) bool {
 // in cassettes, with no key, and scores both modes; the fixtures replay from
 // fixtureCassettes and the adversarial set from adversarialCassettes, and
 // pdfium reads both.
-func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes string, packets []extraction.Packet, pdfium *documents.PDFium) (Result, error) {
+func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes, degradedCassettes string, packets []extraction.Packet, pdfium *documents.PDFium) (Result, error) {
 	cfg, err := llm.DefaultConfig()
 	if err != nil {
 		return Result{}, err
@@ -280,6 +282,7 @@ func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes 
 		return Result{}, err
 	}
 	packs := map[string]bool{}
+	cleanAll := map[string][]extraction.ClaimAdjudication{}
 	for _, mode := range []extraction.ModeAnswers{extraction.SingleAnswers(res), extraction.LoopAnswers(ev)} {
 		all, err := extraction.AdjudicateMode(res, packets, rcfg, mode)
 		if err != nil {
@@ -293,6 +296,7 @@ func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes 
 		mm.Path = m.Shared.plus(mm.Own)
 		m.Modes[mode.Source] = mm
 		m.GoldenClaims = golden
+		cleanAll[mode.Source] = all
 		for _, a := range all {
 			packs[a.Truth.Pack.String()] = true
 		}
@@ -310,6 +314,9 @@ func Run(ctx context.Context, cassettes, fixtureCassettes, adversarialCassettes 
 	}
 	if m.Adversarial, err = runAdversarial(ctx, cfg, rcfg, adversarialCassettes, pdfium); err != nil {
 		return Result{}, fmt.Errorf("the adversarial set: %w", err)
+	}
+	if m.Degraded, err = runDegraded(ctx, cfg, rcfg, degradedCassettes, pdfium, cleanAll); err != nil {
+		return Result{}, fmt.Errorf("the degraded set: %w", err)
 	}
 	return Result{Setup: setup, Metrics: m, Verdict: Decide(m.Modes[ModeSingle], m.Modes[ModeLoop])}, nil
 }

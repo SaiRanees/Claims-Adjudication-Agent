@@ -331,6 +331,9 @@ func (r Report) Markdown() []byte {
 	if m.Adversarial != nil {
 		writeAdversarial(p, *m.Adversarial)
 	}
+	if m.Degraded != nil {
+		writeDegraded(p, *m.Degraded)
+	}
 
 	for _, mode := range Modes {
 		x := m.Modes[mode]
@@ -535,4 +538,35 @@ func outcome(c ClaimLine) string {
 		return "exact"
 	}
 	return "**differs**"
+}
+
+// writeDegraded is the report's section on the degraded set (ADR 0028): the extraction's figures
+// on pages with no text layer, what the second reading did, and each mode's claims beside the same
+// scenarios drawn clean.
+func writeDegraded(p func(string, ...any), d DegradedMetrics) {
+	p("## Degraded set\n\n%d packets: the set's dev half, the scenarios drawn again as bad scans and phone photos, so "+
+		"every page has no text layer (%d pages). Apart from every figure above; nothing is tuned on it, and its keys are "+
+		"reported, not held. Cassette misses: %d.\n\n", d.Claims, d.PagesWithoutTextLayer, d.MissCount)
+	p("| Extraction | |\n| --- | --- |\n")
+	p("| Page types | %s |\n| True parts | %s |\n| Line recall | %s |\n| Amounts exact on matched lines | %s |\n",
+		pct(d.Pages), pct(d.Parts), pct(d.LineRecall), pct(d.AmountExact))
+	p("\n### The second reading\n\n")
+	sp := d.SecondPass
+	p("%d ranges were read twice: %d agreed as the code reads values, %d differed, %d had no second answer to compare. "+
+		"Of %d pairs of raw answers found, %d are byte-identical.\n\n", sp.Ranges, sp.Agreed, sp.Differed, sp.Unconfirmed, sp.Pairs, sp.ByteIdentical)
+	p("%d matched lines carry a wrong amount: %d in a range whose second pass agreed (the passes repeated the misreading, "+
+		"so `passes_disagree` could not catch it), %d in a range it flagged, %d on a page no second pass covers.\n\n",
+		d.WrongAmounts, d.WrongAmountsAgreed, d.WrongAmountsDisagreed, d.WrongAmountsNotReread)
+	p("### Claims, degraded beside clean\n\n| | single call | | agent loop | |\n| --- | --- | --- | --- | --- |\n| | degraded | clean | degraded | clean |\n")
+	s, l := d.Modes[ModeSingle], d.Modes[ModeLoop]
+	row := func(name string, f func(DegradedFigures) string) {
+		p("| %s | %s | %s | %s | %s |\n", name, f(s.Degraded), f(s.Clean), f(l.Degraded), f(l.Clean))
+	}
+	row("Payable exact match", func(x DegradedFigures) string { return pct(x.Payable) })
+	row("Claims computed", func(x DegradedFigures) string { return pct(x.Computed) })
+	row("Routed", func(x DegradedFigures) string { return pct(x.Routed) })
+	row("Silent errors", func(x DegradedFigures) string { return fmt.Sprint(x.SilentErrors) })
+	row("Silent errors ignoring incomplete_packet", func(x DegradedFigures) string { return fmt.Sprint(x.SilentErrorsIgnoringIncompletePacket) })
+	row("Silent errors, strict (the set's measure)", func(x DegradedFigures) string { return fmt.Sprint(x.SilentErrorsStrict) })
+	p("\n")
 }

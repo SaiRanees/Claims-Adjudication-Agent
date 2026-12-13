@@ -29,6 +29,7 @@ func endtoendCommand(ctx context.Context, args []string, stdout, stderr io.Write
 	cassettes := flags.String("cassettes", filepath.Join("evals", "extraction", "cassettes"), "the cassette directory")
 	fixtures := flags.String("fixture-cassettes", filepath.Join("evals", "extraction", "fixtures", "cassettes"), "the fixtures' cassette directory")
 	adversarial := flags.String("adversarial-cassettes", filepath.Join("evals", "extraction", "adversarial", "cassettes"), "the adversarial set's cassette directory")
+	degraded := flags.String("degraded-cassettes", filepath.Join("evals", "extraction", "degraded", "cassettes"), "the degraded set's cassette directory")
 	out := flags.String("out", endtoend.ReportDir, "where reports are written and the latest is read")
 	thresholds := flags.String("thresholds", endtoend.ThresholdsPath, "the thresholds --check holds the replay to")
 	if err := flags.Parse(args); err != nil {
@@ -58,7 +59,7 @@ func endtoendCommand(ctx context.Context, args []string, stdout, stderr io.Write
 		return false, err
 	}
 	defer func() { _ = pdfium.Close() }()
-	res, err := endtoend.Run(ctx, *cassettes, *fixtures, *adversarial, packets, pdfium)
+	res, err := endtoend.Run(ctx, *cassettes, *fixtures, *adversarial, *degraded, packets, pdfium)
 	if err != nil {
 		return false, err
 	}
@@ -169,6 +170,20 @@ func summarizeEndToEnd(w io.Writer, r endtoend.Report) {
 				mode, x.Caught.N, x.Caught.Of, x.Payable.N, x.Payable.Of, x.SilentErrors, x.SilentErrorsStrict)
 		}
 		fmt.Fprintf(w, "adversarial cassette misses: %d\n", a.MissCount)
+	}
+	if d := m.Degraded; d != nil {
+		fmt.Fprintf(w, "degraded: page types %d/%d, parts %d/%d, line recall %d/%d, amounts exact %d/%d, wrong amounts %d (%d agreed by both passes, %d flagged, %d not reread)\n",
+			d.Pages.N, d.Pages.Of, d.Parts.N, d.Parts.Of, d.LineRecall.N, d.LineRecall.Of, d.AmountExact.N, d.AmountExact.Of,
+			d.WrongAmounts, d.WrongAmountsAgreed, d.WrongAmountsDisagreed, d.WrongAmountsNotReread)
+		fmt.Fprintf(w, "degraded second passes: %d ranges, %d agreed, %d differed, %d unconfirmed; %d answer pairs, %d byte-identical\n",
+			d.SecondPass.Ranges, d.SecondPass.Agreed, d.SecondPass.Differed, d.SecondPass.Unconfirmed, d.SecondPass.Pairs, d.SecondPass.ByteIdentical)
+		for _, mode := range endtoend.Modes {
+			x := d.Modes[mode]
+			fmt.Fprintf(w, "degraded %-6s payable exact %d/%d (clean %d/%d), computed %d/%d (clean %d/%d), silent errors strict %d (clean %d)\n",
+				mode, x.Degraded.Payable.N, x.Degraded.Payable.Of, x.Clean.Payable.N, x.Clean.Payable.Of, x.Degraded.Computed.N, x.Degraded.Computed.Of,
+				x.Clean.Computed.N, x.Clean.Computed.Of, x.Degraded.SilentErrorsStrict, x.Clean.SilentErrorsStrict)
+		}
+		fmt.Fprintf(w, "degraded cassette misses: %d\n", d.MissCount)
 	}
 	fmt.Fprintf(w, "verdict: AGENT_MODE=%s (%s)\n", r.Verdict.Default, r.Verdict.Why)
 }
