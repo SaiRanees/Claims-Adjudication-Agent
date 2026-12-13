@@ -616,7 +616,7 @@ func TestManifestHoldsAResumeToTheReleaseCommit(t *testing.T) {
 				tc.mutate()
 			}
 			err := m.CheckResume(t.Context(), gg, root, cfg)
-			if !errors.Is(err, tc.want) && !(tc.want == nil && err == nil) {
+			if !errors.Is(err, tc.want) { // errors.Is(nil, nil) is true
 				t.Errorf("CheckResume = %v, want %v", err, tc.want)
 			}
 		})
