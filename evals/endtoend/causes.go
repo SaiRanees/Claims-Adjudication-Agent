@@ -113,7 +113,7 @@ var (
 	discountReasons    = []string{string(rules.FlagBillDiscount)}
 	// extractionReasons are the reasons an extraction cause is related to,
 	// on its line or its bill.
-	extractionReasons = []string{review.ReasonExtractionCheckFailed, review.ReasonTotalsMismatch, review.ReasonUngrounded, review.ReasonPartNotExtracted}
+	extractionReasons = []string{review.ReasonExtractionCheckFailed, review.ReasonTotalsMismatch, review.ReasonUngrounded, review.ReasonPartNotExtracted, review.ReasonPassesDisagree}
 	// duplicateReasons are related, besides, to a draft line with no truth
 	// line that carries one: a repeat kept in the facts (week 7, item 10).
 	duplicateReasons = []string{review.ReasonDuplicateLine, review.ReasonPossibleDuplicate}

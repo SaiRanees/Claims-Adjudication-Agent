@@ -112,6 +112,9 @@ type ExtractedBill struct {
 	Attempts             []Attempt        `json:"attempts"`
 	// Reextraction is set when the totals didn't add up the first time.
 	Reextraction *Reextraction `json:"reextraction,omitempty"`
+	// SecondPass is set when a range of the bill includes a page with no text layer: the
+	// second reading and how it compared (ADR 0028).
+	SecondPass *SecondPass `json:"second_pass,omitempty"`
 }
 
 // Figures are what the totals checks compare.
@@ -314,7 +317,7 @@ func Assemble(in BillInput, answers []RangeAnswer) ExtractedBill {
 				case g.v == nil:
 					c.Outcome, c.Detail = NotChecked, "no value"
 				case !pg.HasTextLayer:
-					// Week 4 adds two-pass agreement for pages like this.
+					// The second pass over the range (ADR 0028) is the only agreement such a page gets.
 					c.Outcome, c.Detail = NotChecked, fmt.Sprintf("page %d has no text layer", page)
 				case numbers[page][g.v.Paise]:
 					c.Outcome = Pass

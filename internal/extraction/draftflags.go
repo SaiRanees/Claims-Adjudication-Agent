@@ -23,7 +23,7 @@ func DraftFlags() []string {
 		FlagNoTextLayer, FlagUndatedInMultiSegmentStay, FlagLineValueMissing, FlagFractionalQuantity,
 		FlagAmountOverflow, FlagTreatmentEyeUnknown, FlagDuplicateLine, FlagPossibleDuplicate, FlagPatientMismatch,
 		FlagTotalsMismatch,
-		FlagUnknownStayLabel, FlagAccidentUnrecognised, FlagStayNotTiled, FlagUngrounded,
+		FlagUnknownStayLabel, FlagAccidentUnrecognised, FlagStayNotTiled, FlagUngrounded, FlagPassesDisagree,
 	}
 	for _, c := range CheckNames() {
 		out = append(out, checkFlag(Check{Name: c}))

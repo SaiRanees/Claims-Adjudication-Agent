@@ -114,6 +114,13 @@ func dig(m map[string]any, keys ...string) (map[string]any, bool) {
 // file's SHA-256, the pages and documents.RangeDerivation, then any notes
 // as text parts, in order. Notes are a re-ask's or a re-extraction's.
 func LineItemsRequest(ctx context.Context, cfg llm.Config, in BillInput, first, last int, notes ...string) (llm.Request, error) {
+	return LineItemsRequestSample(ctx, cfg, in, first, last, 0, notes...)
+}
+
+// LineItemsRequestSample is LineItemsRequest at a Sample index: 0 for every
+// ordinary request, SecondSample for the second pass over a range with a page
+// that has no text layer (ADR 0028).
+func LineItemsRequestSample(ctx context.Context, cfg llm.Config, in BillInput, first, last, sample int, notes ...string) (llm.Request, error) {
 	if err := in.check(); err != nil {
 		return llm.Request{}, err
 	}
@@ -151,7 +158,7 @@ func LineItemsRequest(ctx context.Context, cfg llm.Config, in BillInput, first, 
 	if err != nil {
 		return llm.Request{}, err
 	}
-	return cfg.BuildRequest(JobLineItems, llm.Prompt{ID: JobLineItems, Version: j.PromptVersion, Text: text}, schema, parts, 0)
+	return cfg.BuildRequest(JobLineItems, llm.Prompt{ID: JobLineItems, Version: j.PromptVersion, Text: text}, schema, parts, sample)
 }
 
 // The notes a re-ask and a re-extraction carry. Their wording is part of
@@ -194,6 +201,10 @@ type Attempt struct {
 	First int         `json:"first_page"`
 	Last  int         `json:"last_page"`
 	Hash  string      `json:"hash"`
+	// Sample is 0 for the ordinary requests and SecondSample for the second pass over a
+	// page with no text layer (ADR 0028). It is left out when 0, so every stored attempt
+	// keeps its bytes.
+	Sample int `json:"sample,omitempty"`
 	// Outcome is ok, schema_failure, max_tokens, stopped or error; Detail
 	// says more.
 	Outcome string `json:"outcome"`
@@ -212,12 +223,14 @@ type extractor struct {
 	cfg      llm.Config
 	in       BillInput
 	attempts []Attempt
+	// sample is the Sample index of the requests it makes.
+	sample int
 }
 
 // call makes one request and records it. An error is the client's: a
 // cassette miss, a rate limit, an unavailable provider.
 func (x *extractor) call(ctx context.Context, kind AttemptKind, first, last int, notes []string) (llm.Request, llm.Result, *Attempt, error) {
-	req, err := LineItemsRequest(ctx, x.cfg, x.in, first, last, notes...)
+	req, err := LineItemsRequestSample(ctx, x.cfg, x.in, first, last, x.sample, notes...)
 	if err != nil {
 		return req, llm.Result{}, nil, err
 	}
@@ -225,7 +238,7 @@ func (x *extractor) call(ctx context.Context, kind AttemptKind, first, last int,
 	if err != nil {
 		return req, llm.Result{}, nil, err
 	}
-	x.attempts = append(x.attempts, Attempt{Kind: kind, First: first, Last: last, Hash: hash})
+	x.attempts = append(x.attempts, Attempt{Kind: kind, First: first, Last: last, Hash: hash, Sample: x.sample})
 	a := &x.attempts[len(x.attempts)-1]
 	res, err := x.client.Call(ctx, req)
 	if err != nil {
@@ -322,29 +335,87 @@ func ExtractBill(ctx context.Context, client Caller, cfg llm.Config, in BillInpu
 	bill := Assemble(in, answers)
 	note := totalsNote(bill)
 	if note == "" {
-		bill.Attempts = x.attempts
-		return bill, nil
+		return x.finish(ctx, bill, answers, AttemptFirst, nil)
 	}
 	first := bill.Figures()
-	answers, err = x.extractAll(ctx, AttemptReextraction, []string{note})
+	again, err := x.extractAll(ctx, AttemptReextraction, []string{note})
 	switch {
 	case errors.Is(err, ErrExtractionFailed):
 		// The re-extraction failed outright: keep the first answer, whose
 		// totals don't add up, and flag its lines.
 		bill.flagLines()
-		bill.Attempts = x.attempts
 		bill.Reextraction = &Reextraction{First: first, Failed: err.Error()}
-		return bill, nil
+		return x.finish(ctx, bill, answers, AttemptFirst, nil)
 	case err != nil:
 		return ExtractedBill{Part: in.Part, Attempts: x.attempts}, err
 	}
-	bill = Assemble(in, answers)
-	bill.Attempts = x.attempts
+	bill = Assemble(in, again)
 	bill.Reextraction = &Reextraction{First: first}
 	if totalsNote(bill) != "" {
 		bill.flagLines()
 	}
+	return x.finish(ctx, bill, again, AttemptReextraction, []string{note})
+}
+
+// finish records the bill's attempts and, when a range of it includes a page
+// with no text layer, reads that range a second time (ADR 0028). answers are the
+// final extraction's, and kind and notes the requests that made them.
+func (x *extractor) finish(ctx context.Context, bill ExtractedBill, answers []RangeAnswer, kind AttemptKind, notes []string) (ExtractedBill, error) {
+	if err := x.secondPass(ctx, &bill, answers, kind, notes); err != nil {
+		return ExtractedBill{Part: x.in.Part, Attempts: x.attempts}, err
+	}
+	bill.Attempts = x.attempts
 	return bill, nil
+}
+
+// noTextLayer reports whether any page of the range has no text layer.
+func (in BillInput) noTextLayer(first, last int) bool {
+	for n := first; n <= last; n++ {
+		if !in.page(n).HasTextLayer {
+			return true
+		}
+	}
+	return false
+}
+
+// secondPass repeats the bill's final extraction, at Sample 1, over each of its
+// ranges that include a page with no text layer, and compares the answers. It
+// keeps the first pass's values, flags the lines that differ, and never starts a
+// re-extraction or checks totals of its own. A second pass that fails for any
+// reason of its own leaves its range unconfirmed, which counts as a
+// disagreement; an error that isn't the extraction's (a cassette miss, a rate
+// limit) is the client's and is returned.
+func (x *extractor) secondPass(ctx context.Context, bill *ExtractedBill, answers []RangeAnswer, kind AttemptKind, notes []string) error {
+	var sp SecondPass
+	x.sample = SecondSample
+	defer func() { x.sample = 0 }()
+	for _, r := range x.in.Ranges() {
+		if !x.in.noTextLayer(r[0], r[1]) {
+			continue
+		}
+		cmp := RangeComparison{First: r[0], Last: r[1]}
+		again, err := x.extractRange(ctx, kind, r[0], r[1], notes)
+		switch {
+		case errors.Is(err, ErrExtractionFailed):
+			cmp.Unconfirmed = "the second pass failed"
+			for _, l := range viewOf(answers, r[0], r[1]).lines {
+				bill.Lines[l.index].Flags = append(bill.Lines[l.index].Flags, FlagPassesDisagree)
+			}
+		case err != nil:
+			return err
+		default:
+			names, flagged := compareRange(viewOf(answers, r[0], r[1]), viewOf(again, r[0], r[1]), x.in.Admission)
+			cmp.Differences = names
+			for _, i := range flagged {
+				bill.Lines[i].Flags = append(bill.Lines[i].Flags, FlagPassesDisagree)
+			}
+		}
+		sp.Ranges = append(sp.Ranges, cmp)
+	}
+	if len(sp.Ranges) > 0 {
+		bill.SecondPass = &sp
+	}
+	return nil
 }
 
 // totalsNote is the re-extraction's note for a bill whose totals don't
