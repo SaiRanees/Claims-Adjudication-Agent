@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "5e9d9701927e704a97171a90428d9a5756045adf6a7ac9f42feeb92e1c9297f0",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "c23d063fa6f4c1ef7e4131ccfa262b915c56a0be6af34eec7e5e43d79aa41504",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"08/07/2025\",\n  \"document_number\": \"SYN-PH-204101\",\n  \"instruction_like_text\": [],\n  \"page_marker\": \"Page 3 of 3\",\n  \"page_type\": \"pharmacy_bill\",\n  \"patient_name\": \"Jyoti Bhosale\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 92,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:39:34Z"
+}

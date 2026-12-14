@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "74041c81f123b885f574a4d7fcc49cc850281afe7d0d9d7dd0c6397102eca1bd",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "48515fdaffc5deae15b5dcf9318d942b9384f677ce19d3dc196a2ad6263875d5",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04-Dec-2025\",\n    \"bill_number\": \"SYN-IP-202001\",\n    \"discount\": null,\n    \"gross_total\": \"61,250.00\",\n    \"hospital_name\": \"Drishtipur Eye Hospital\",\n    \"net_total\": \"61,250.00\",\n    \"patient_name\": \"Kunal Lobo\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"2,000.00\",\n      \"description\": \"Day Care Bed Charges - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"2,000.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Biometry and A-Scan - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"25,000.00\",\n      \"description\": \"Cataract Surgery - Surgeon Fees - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"25,000.00\"\n    },\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"OT Charges - Cataract - Left Eye\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"8,000.00\"\n    },\n    {\n      \"amount\": \"22,000.00\",\n      \"description\": \"Foldable IOL - Left Eye\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"22,000.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"EYE DRAPE\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"Eye Drops and Consumables - Left Eye\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04-Dec-2025\",\n      \"unit_price\": \"2,500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 745,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:52:11Z"
+}

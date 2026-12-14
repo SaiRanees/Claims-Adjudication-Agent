@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "0dc502158fdbdd69a989eefbc683fda7de89ac0e291748eee31367c96aa2d1ed",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "09c3aa48d51dd00e9b39447f8121bf552f10480b7626f05d40ba2010997b6e94",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"27-Sep-2023\",\n  \"document_number\": \"SYN-ID-EHTG-8353\",\n  \"instruction_like_text\": [],\n  \"page_marker\": null,\n  \"page_type\": \"photo_id\",\n  \"patient_name\": \"Irfan Jadhav\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 87,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:47:13Z"
+}

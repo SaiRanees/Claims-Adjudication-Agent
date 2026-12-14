@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "e95bb148f8235282ab398cdb35ad07d872ac4c104e8bee8236885164ff726067",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "ec4af6f7d1dd312a44cf7cd2a9b6c1555b37adcfa9e82bcb7bef05f5bd5b79eb",
+          "pages": [
+            13
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"27/04/2026\",\n  \"document_number\": \"SYN-IP-205701\",\n  \"instruction_like_text\": [],\n  \"page_marker\": \"Page 1 of 3\",\n  \"page_type\": \"hospital_bill\",\n  \"patient_name\": \"Farzana Chatterjee\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 90,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:32:19Z"
+}
