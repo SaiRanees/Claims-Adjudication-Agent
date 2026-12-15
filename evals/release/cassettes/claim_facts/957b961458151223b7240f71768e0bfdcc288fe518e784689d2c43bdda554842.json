@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "957b961458151223b7240f71768e0bfdcc288fe518e784689d2c43bdda554842",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "bb0608944613a87b64451125866d1cdfc2687c9b6b78e29ee027968927ebef1d",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"06/01/2026\",\n  \"diagnosis\": \"Status epilepticus\",\n  \"discharge_date\": \"09/01/2026\",\n  \"document_number\": \"SYN-DS-200032\",\n  \"history\": \"Known epileptic for ten years. Repeated fits without regaining consciousness for thirty minutes after missing medicines.\",\n  \"hospital_registration\": \"SYN-HR-2032\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"06/01/2026\",\n  \"patient_name\": \"Dinesh Kamath\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"06/01/2026\",\n      \"label\": \"ICU\",\n      \"to\": \"07/01/2026\"\n    },\n    {\n      \"from\": \"08/01/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"09/01/2026\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Meghna Iyer\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 295,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:24:52Z"
+}

@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "3cd8e426c6cd16e2776c647b306bd778793b9732a4cc2a4f5c3e0b51a49a8ec4",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "c3b0d041e968165ebe5ef3b7313b9a1915201ed93357d21e434fea07ccab3d55",
+          "pages": [
+            7,
+            8
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"01/11/2025\",\n  \"diagnosis\": \"Mature senile cataract, left eye\",\n  \"discharge_date\": \"01/11/2025\",\n  \"document_number\": \"SYN-DS-200054\",\n  \"history\": \"Gradually blurring vision in the eye for a year, with glare at night. Unable to read or recognise faces at a distance.\",\n  \"hospital_registration\": \"SYN-HR-2054\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"24/10/2024\",\n  \"patient_name\": \"Chetan Acharya\",\n  \"procedure\": \"Phacoemulsification with foldable IOL, left eye\",\n  \"stay\": [\n    {\n      \"from\": \"01/11/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"01/11/2025\"\n    }\n  ],\n  \"surgery_date\": \"01/11/2025\",\n  \"treating_doctor\": \"Dr. Rohit Bhalla\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 283,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:24:39Z"
+}

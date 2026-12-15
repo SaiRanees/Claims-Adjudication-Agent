@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "f0a72159a22162d293821cd269766ee31d05785fda5d968e3b0087ae0789da68",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "dea201438d6b1166432bc9afa50557c9b5657c2ac96f6b2b3ad461a62ebfff6a",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"08/01/2026\",\n  \"diagnosis\": \"Severe falciparum malaria with acute kidney injury\",\n  \"discharge_date\": \"24/01/2026\",\n  \"document_number\": \"SYN-DS-200104\",\n  \"history\": \"High fever with chills for six days, then yellow eyes and reduced urine. Smear showed falciparum malaria.\",\n  \"hospital_registration\": \"SYN-HR-2104\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"19/12/2025\",\n  \"patient_name\": \"Dinesh Nair\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"08/01/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"24/01/2026\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Meghna Iyer\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 255,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:39:25Z"
+}

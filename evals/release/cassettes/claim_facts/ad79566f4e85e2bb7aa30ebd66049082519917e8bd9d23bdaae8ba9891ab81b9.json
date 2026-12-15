@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "ad79566f4e85e2bb7aa30ebd66049082519917e8bd9d23bdaae8ba9891ab81b9",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "39be47e3e9a3c0b5945c5525210e0cf2e50ded99199dc27fd09e1122276719c1",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"Yes\",\n  \"admission_date\": \"18/07/2026\",\n  \"diagnosis\": \"Fracture shaft of the right femur\",\n  \"discharge_date\": \"24/07/2026\",\n  \"document_number\": \"SYN-DS-200103\",\n  \"history\": \"Fell from a two-wheeler after a collision on the road. Pain and deformity of the right thigh; unable to stand. Brought by ambulance.\",\n  \"hospital_registration\": \"SYN-HR-2103\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"18/07/2026\",\n  \"patient_name\": \"Deepika Nair\",\n  \"procedure\": \"Intramedullary interlocking nailing, right femur\",\n  \"stay\": [\n    {\n      \"from\": \"18/07/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"24/07/2026\"\n    }\n  ],\n  \"surgery_date\": \"18/07/2026\",\n  \"treating_doctor\": \"Dr. Leela Menon\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 281,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:39:20Z"
+}

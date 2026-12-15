@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "7784731a57db3028e58e728176ed43fe5ab576b021014a83400d13796a6f41bb",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "page_classification",
+    "prompt": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    "schema": {
+      "id": "page_classification",
+      "version": "v1",
+      "sha256": "85b60f5ba2bbfcc4e7b07c5c6c3a6354f391e00e23b768a625a4da0efed95091"
+    },
+    "max_output_tokens": 2048,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "7097942a460c2e4970ba9e47410b27fdb4f595d5cb892e6992115cc2b71a5b68",
+          "pages": [
+            6
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"document_date\": \"23/05/2025\",\n  \"document_number\": \"SYN-OT-200123\",\n  \"instruction_like_text\": [],\n  \"page_marker\": null,\n  \"page_type\": \"ot_notes\",\n  \"patient_name\": \"Bhavana Chatterjee\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1208,
+    "cached_input_tokens": 0,
+    "output_tokens": 85,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:32:30Z"
+}

@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "hash": "9c5e30d3ececd0c83143cb7004d5a207e5f115315a7ffa0be22d312397d62f0d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d99bcd334d92440c747d2bdc010850035d684dce1122ace38a080b9e36588536"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "c23d063fa6f4c1ef7e4131ccfa262b915c56a0be6af34eec7e5e43d79aa41504",
+          "pages": [
+            1,
+            2,
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"08/07/2025\",\n    \"bill_number\": \"SYN-PH-204101\",\n    \"discount\": null,\n    \"gross_total\": \"₹7,840.30\",\n    \"hospital_name\": \"Chandmora Medical Centre\",\n    \"net_total\": \"₹7,840.30\",\n    \"patient_name\": \"Jyoti Bhosale\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"35.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24/06/2025\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"57.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"24/06/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"2.10\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24/06/2025\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"770.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"24/06/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"770.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"85.00\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"85.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"36.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"1,155.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"77.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"29/06/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"392.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"95.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"1,450.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"23.10\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"11\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"196.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"01/07/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"42.50\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"01/07/2025\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"9.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03/07/2025\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"03/07/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"34.00\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"04/07/2025\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"1,450.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04/07/2025\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"392.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"05/07/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"175.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"07/07/2025\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"28.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"07/07/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"88.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"8\",\n      \"service_date\": \"07/07/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"12.60\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"6\",\n      \"service_date\": \"07/07/2025\",\n      \"unit_price\": \"2.10\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2217,
+    "cached_input_tokens": 0,
+    "output_tokens": 2336,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:23:37Z"
+}
