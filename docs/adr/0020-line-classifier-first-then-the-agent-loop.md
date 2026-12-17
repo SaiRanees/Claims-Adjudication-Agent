@@ -147,3 +147,30 @@ The single call's two strict errors are `seeded-cataract-day-care-02` and `-05`:
 - **Cost.** The loop's own step takes about 3.7 requests a claim against 1.0, so a claim is 13.7 requests over the whole path against 11.0. That is still well inside 500 a day for a demo.
 - **Routing.** The loop routes four claims fewer (52 of 57 against 56), so five claims carry no routing reason (the single call has one). They still reach a person as an empty review task. A person still sees every claim (ADR 0022), and a denial is always a person's.
 - **Dev half only.** The routing thresholds and the prompts were tuned on this half, so these figures are the best case. The honest comparison is a `--release` run on the test half, with Sai's go-ahead, and the verdict is revisited then.
+
+## Addendum, 17 December 2026 (week 8, session 5): the test half's verdict, and the default stays the loop
+
+**Why.** The paragraph above says the verdict is revisited on the test half. The release run (ADR 0029) sent it once, on Sai's written go-ahead in #77, and wrote one report: `evals/reports/release/2026-12-17-e9ab6c467de5`. Its 954 stored answers replay with no key and reproduce it. No fix was made after the run started, and nothing was tuned on this half.
+
+**Result.** On the 55 test claims (30 of them golden packets), both modes on the same drafts, the dev half's figure beside each:
+
+| | single call, test | single call, dev | agent loop, test | agent loop, dev |
+| --- | --- | --- | --- | --- |
+| Payable exact match | 41 of 55 | 48 of 57 | 42 of 55 | 49 of 57 |
+| Golden packets / seeded claims | 18 of 30 / 23 of 25 | 15 of 22 / 33 of 35 | 18 of 30 / 24 of 25 | 15 of 22 / 34 of 35 |
+| Silent errors, every reason / ignoring `incomplete_packet` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Silent errors, strict | 2 | 2 | 2 | 0 |
+| Deductions citing a clause the pack has | 826 of 828 | 1005 of 1005 | 815 of 817 | 1011 of 1011 |
+| Claims computed / routed | 52 / 55 | 54 / 56 | 51 / 53 | 54 / 52 |
+| Requests per claim, whole path | 9.8 | 11.0 | 12.6 | 13.7 |
+| Input tokens per claim, whole path | 18,260 | 19,711 | 42,129 | 43,495 |
+
+**Decision.** The rule written before the loop ran, applied as written: the loop has no more silent errors than the single call on any of the three counts (0 and 0, and 2 against 2 strict) and a higher payable exact match (42 against 41), so it is the default. It already is, so `compose.yaml`, `.env.example` and the worker's own default are unchanged. Because the default didn't move, this half chose nothing and the figure isn't flattered by the choice.
+
+**What the figures say, stated plainly.**
+
+- **The margin is one claim.** The loop's lead rests on 42 against 41, and the dev half's strict advantage (0 against 2) did not hold: both modes have 2 strict silent errors on the test half. The loop costs about 2.3 times the input tokens a claim and 12.6 requests against 9.8.
+- **The 95% payable target isn't met** in either mode (74.5% and 76.4%), nor is the 100% clause-reference target (99.8% in both: two deductions in each mode cite a clause the pack lacks). Categories meet their 92% target (98.9% and 96.4%).
+- **Both modes' wrong payables are listed in the report with their causes.** Six of the loop's nine are condition cases (a listed group or an onset the draft reads differently from the truth), each routed with `condition_judgment`; the other three are `golden-06` (differential billing, routed), `golden-30` (two treatment lines with no reason related to them) and `golden-31` (three item-list lines, no related reason). `golden-30` and `golden-31` are the loop's two strict silent errors; the single call's are `golden-31` and `seeded-cataract-day-care-08`.
+- **Every claim still goes to a person.** A silent error here is a wrong payable with no reason to look at it; none occurred on the first two counts.
+- **What might improve these figures** is open work for the dev half after week 8, not for this half.
