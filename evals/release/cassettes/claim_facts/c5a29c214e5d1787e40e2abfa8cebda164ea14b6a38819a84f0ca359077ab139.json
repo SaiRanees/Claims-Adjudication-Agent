@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "c5a29c214e5d1787e40e2abfa8cebda164ea14b6a38819a84f0ca359077ab139",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "8b9c1f4f58006dbf3a9bca3b9d19379e5db3e8e4f786ef669dfc151de31f00f0",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"09/04/2025\",\n  \"diagnosis\": \"Right inguinal hernia\",\n  \"discharge_date\": \"12/04/2025\",\n  \"document_number\": \"SYN-DS-200010\",\n  \"history\": \"Swelling in the right groin for eight months, increasing on standing and coughing, with a dragging pain.\",\n  \"hospital_registration\": \"SYN-HR-2010\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"03/12/2024\",\n  \"patient_name\": \"Farhan Gill\",\n  \"procedure\": \"Open mesh hernioplasty\",\n  \"stay\": [\n    {\n      \"from\": \"09/04/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"12/04/2025\"\n    }\n  ],\n  \"surgery_date\": \"09/04/2025\",\n  \"treating_doctor\": \"Dr. Sarita Gokhale\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 266,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:21:57Z"
+}

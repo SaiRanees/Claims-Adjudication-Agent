@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "eace62b1348b24969d2bfc6c1f6ac7aeda27d8d562c67dfffc6cc04b4e2fd21d",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "00a4e1f7765e6120381a3a546c050390d04f22d2d49679f75b0b760f426b048c",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"12/08/2026\",\n    \"bill_number\": \"SYN-PH-205001\",\n    \"discount\": null,\n    \"gross_total\": \"₹4,363.30\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"₹4,363.30\",\n    \"patient_name\": \"Anil Mistry\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"08/08/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"08/08/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"143.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"08/08/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"192.00\",\n      \"description\": \"Inj. Hydrocortisone 100 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"08/08/2026\",\n      \"unit_price\": \"48.00\"\n    },\n    {\n      \"amount\": \"48.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/08/2026\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"31.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"10/08/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"11/08/2026\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"28.80\",\n      \"description\": \"Tab. Metformin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"16\",\n      \"service_date\": \"11/08/2026\",\n      \"unit_price\": \"1.80\"\n    },\n    {\n      \"amount\": \"1,095.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/08/2026\",\n      \"unit_price\": \"365.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 918,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:21:37Z"
+}
