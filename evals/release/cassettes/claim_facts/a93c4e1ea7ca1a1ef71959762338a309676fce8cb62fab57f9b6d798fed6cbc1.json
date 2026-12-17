@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "a93c4e1ea7ca1a1ef71959762338a309676fce8cb62fab57f9b6d798fed6cbc1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d3f25986c0756ab9ec27768bd53a039125dcf494e19922cfa00f863474d8267c",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"24/06/2025\",\n  \"diagnosis\": \"Tuberculous meningitis\",\n  \"discharge_date\": \"08/07/2025\",\n  \"document_number\": \"SYN-DS-200041\",\n  \"history\": \"Headache and fever for three weeks, with vomiting and confusion for four days. Neck stiffness on examination.\",\n  \"hospital_registration\": \"SYN-HR-2041\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"06/06/2025\",\n  \"patient_name\": \"Jyoti Bhosale\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"24/06/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"08/07/2025\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Sameer Joshi\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 252,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:45:24Z"
+}

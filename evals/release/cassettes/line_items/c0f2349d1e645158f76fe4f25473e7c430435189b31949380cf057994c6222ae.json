@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "c0f2349d1e645158f76fe4f25473e7c430435189b31949380cf057994c6222ae",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d16b9e941be578c3bb816778bac14915a38498511d7dcfefb7a5e70434cb5154",
+          "pages": [
+            4
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"10/06/2026\",\n    \"bill_number\": \"SYN-PH-205201\",\n    \"discount\": null,\n    \"gross_total\": \"₹4,359.90\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"₹4,359.90\",\n    \"patient_name\": \"Bharat Nair\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"8.40\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"07/06/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"88.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"07/06/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"45.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"07/06/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"2,900.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"08/06/2026\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09/06/2026\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"33.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/06/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"1,095.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/06/2026\",\n      \"unit_price\": \"365.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 738,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:44:51Z"
+}

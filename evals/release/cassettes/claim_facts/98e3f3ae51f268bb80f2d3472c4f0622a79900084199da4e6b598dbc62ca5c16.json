@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "98e3f3ae51f268bb80f2d3472c4f0622a79900084199da4e6b598dbc62ca5c16",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "bd6a393941f27bfef9a6aecced8a364b0d968cb3a4695fc87dfb29b7da7dde1d",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"26/03/2026\",\n  \"diagnosis\": \"Diabetic foot infection with osteomyelitis\",\n  \"discharge_date\": \"08/04/2026\",\n  \"document_number\": \"SYN-DS-200043\",\n  \"history\": \"Known diabetic for fifteen years. A non-healing ulcer on the right foot for a month, now swollen with pus and fever.\",\n  \"hospital_registration\": \"SYN-HR-2043\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"06/03/2026\",\n  \"patient_name\": \"Kiran Chatterjee\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"26/03/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"08/04/2026\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Arvind Saxena\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 259,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:45:27Z"
+}

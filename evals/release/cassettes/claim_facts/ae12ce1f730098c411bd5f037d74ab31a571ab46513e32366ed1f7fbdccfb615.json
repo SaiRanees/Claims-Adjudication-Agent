@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "ae12ce1f730098c411bd5f037d74ab31a571ab46513e32366ed1f7fbdccfb615",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "ec4af6f7d1dd312a44cf7cd2a9b6c1555b37adcfa9e82bcb7bef05f5bd5b79eb",
+          "pages": [
+            7,
+            8
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"Yes\",\n  \"admission_date\": \"22/04/2026\",\n  \"diagnosis\": \"Fracture shaft of the right femur\",\n  \"discharge_date\": \"27/04/2026\",\n  \"document_number\": \"SYN-DS-200057\",\n  \"history\": \"Fell from a two-wheeler after a collision on the road. Pain and deformity of the right thigh; unable to stand. Brought by ambulance.\",\n  \"hospital_registration\": \"SYN-HR-2057\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"22/04/2026\",\n  \"patient_name\": \"Farzana Chatterjee\",\n  \"procedure\": \"Intramedullary interlocking nailing, right femur\",\n  \"stay\": [\n    {\n      \"from\": \"22/04/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"27/04/2026\"\n    }\n  ],\n  \"surgery_date\": \"22/04/2026\",\n  \"treating_doctor\": \"Dr. Vivek Rathore\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 281,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:45:09Z"
+}

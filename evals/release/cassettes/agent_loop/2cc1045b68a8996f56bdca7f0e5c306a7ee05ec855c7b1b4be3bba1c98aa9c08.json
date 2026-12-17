@@ -1,0 +1,388 @@
+{
+  "format": 1,
+  "hash": "2cc1045b68a8996f56bdca7f0e5c306a7ee05ec855c7b1b4be3bba1c98aa9c08",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v1",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "619f2db5a069be66d3f243cd68e74d274e86c9c9b5a299a8e6381a86451ad2cf"
+      },
+      {
+        "role": "tool",
+        "sha256": "81282b1348b2630ac9fd4c10eb50ca2d2f4291d5c43838e16a4e7009a5191ec6"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 9247,
+    "cached_input_tokens": 2476,
+    "output_tokens": 1596,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:49:10Z",
+  "calls": [
+    {
+      "id": "call_10934477199818996283",
+      "name": "submit_adjudication",
+      "arguments": {
+        "condition": {
+          "accident": "no",
+          "confidence": 95,
+          "item_id": null,
+          "pre_existing": "no"
+        },
+        "instruction_like_text": [],
+        "lines": [
+          {
+            "category": "icu-charges",
+            "clause_ids": [
+              "C.I.1(ii)",
+              "Definition 24"
+            ],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L001",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "professional-fees",
+            "clause_ids": [
+              "C.I.1(ii)"
+            ],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L002",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "icu-charges",
+            "clause_ids": [
+              "C.I.1(ii)"
+            ],
+            "confidence": 90,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L003",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "room-rent",
+            "clause_ids": [
+              "C.I.1(i)",
+              "Definition 40"
+            ],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L004",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "nursing",
+            "clause_ids": [
+              "C.I.1(i)"
+            ],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L005",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "patient-diet",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L006",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "professional-fees",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L007",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "diagnostics",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L008",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "diagnostics",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L009",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "diagnostics",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L010",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "diagnostics",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L011",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "diagnostics",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L012",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "operation-theatre",
+            "clause_ids": [],
+            "confidence": 90,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L013",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "other-hospital-charges",
+            "clause_ids": [],
+            "confidence": 90,
+            "eye": "none",
+            "item_id": null,
+            "label": "B1-L014",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "other-hospital-charges",
+            "clause_ids": [
+              "C.I.7"
+            ],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": "list-i/14",
+            "label": "B1-L015",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L001",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L002",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L003",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L004",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L005",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L006",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L007",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L008",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L009",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          },
+          {
+            "category": "pharmacy-consumables",
+            "clause_ids": [],
+            "confidence": 95,
+            "eye": "none",
+            "item_id": null,
+            "label": "B2-L010",
+            "package_rate": false,
+            "review": false,
+            "treatment": "none"
+          }
+        ]
+      },
+      "signature": "EqMBCqABAVjVB3vKMSJATSPR58fX83m/1aOrw3sVUEwG7k855zTJ07AlR86Y/W6HPrDaznRFRAvnbIg1TLqmW/rICJok9ex7hFG4jq8BCi9atlyjXb6tjB7CuGzWfJ/rru9fD5rQI5LpbPc3Z9haLu0DmLeZ6j6ZMErS5JNHYCB+1qqTO4B7Fe7p9hIuzDR7qpZDgV60kGKOzZrfkzQ3lQIBwQXtQg=="
+    }
+  ]
+}

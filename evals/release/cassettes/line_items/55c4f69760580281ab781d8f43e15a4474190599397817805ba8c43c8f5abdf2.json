@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "55c4f69760580281ab781d8f43e15a4474190599397817805ba8c43c8f5abdf2",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "eade426579b7f366018f5b9f049ac3a5076cdf33f70b7e9173a9954bca881b7e",
+          "pages": [
+            4
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"09/06/2026\",\n    \"bill_number\": \"SYN-PH-201601\",\n    \"discount\": null,\n    \"gross_total\": \"₹1,529.00\",\n    \"hospital_name\": \"Nayakhet Multispeciality Hospital\",\n    \"net_total\": \"₹1,529.00\",\n    \"patient_name\": \"Irfan Jadhav\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"730.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"07/06/2026\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"143.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"07/06/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"98.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/06/2026\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"205.50\",\n      \"description\": \"Inj. Ceftriaxone 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"08/06/2026\",\n      \"unit_price\": \"68.50\"\n    },\n    {\n      \"amount\": \"217.50\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"15\",\n      \"service_date\": \"08/06/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"78.00\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"12\",\n      \"service_date\": \"08/06/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"57.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"08/06/2026\",\n      \"unit_price\": \"9.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 742,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:44:48Z"
+}

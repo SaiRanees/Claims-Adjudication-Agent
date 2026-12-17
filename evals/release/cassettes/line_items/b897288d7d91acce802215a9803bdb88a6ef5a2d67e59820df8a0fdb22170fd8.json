@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "b897288d7d91acce802215a9803bdb88a6ef5a2d67e59820df8a0fdb22170fd8",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "355e9be58f801700ff37133c8cf8dd46f034ebf95ffc0d3f12d8f3e22d6f7f63",
+          "pages": [
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"08/04/2026\",\n    \"bill_number\": \"SYN-PH-204302\",\n    \"discount\": null,\n    \"gross_total\": \"₹911.30\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"₹911.30\",\n    \"patient_name\": \"Kiran Chatterjee\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"294.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"08/04/2026\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"27.30\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"13\",\n      \"service_date\": \"08/04/2026\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"590.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/04/2026\",\n      \"unit_price\": \"590.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 388,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:44:06Z"
+}

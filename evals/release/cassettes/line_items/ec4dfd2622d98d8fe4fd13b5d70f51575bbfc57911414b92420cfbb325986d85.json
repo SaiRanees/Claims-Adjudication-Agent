@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "hash": "ec4dfd2622d98d8fe4fd13b5d70f51575bbfc57911414b92420cfbb325986d85",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d99bcd334d92440c747d2bdc010850035d684dce1122ace38a080b9e36588536"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "40fcb5c8aee9796e8057b2ffe1402335e7a49b18af8bc36cec6b5e9a9d86f741",
+          "pages": [
+            1,
+            2,
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"04-Dec-2025\",\n    \"bill_number\": \"SYN-IP-003001\",\n    \"discount\": null,\n    \"gross_total\": \"1,40,000.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"1,40,000.00\",\n    \"patient_name\": \"Imran Qadri\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"01-Dec-2025\",\n      \"unit_price\": \"4,000.00\"\n    },\n    {\n      \"amount\": \"80,000.00\",\n      \"description\": \"Robotic Surgery - Surgeon Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02-Dec-2025\",\n      \"unit_price\": \"80,000.00\"\n    },\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"Robotic Surgery - OT Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02-Dec-2025\",\n      \"unit_price\": \"30,000.00\"\n    },\n    {\n      \"amount\": \"10,000.00\",\n      \"description\": \"Robotic Surgery - Consumables\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02-Dec-2025\",\n      \"unit_price\": \"10,000.00\"\n    },\n    {\n      \"amount\": \"8,000.00\",\n      \"description\": \"Drugs and Disposables\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03-Dec-2025\",\n      \"unit_price\": \"8,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2217,
+    "cached_input_tokens": 0,
+    "output_tokens": 575,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:42:48Z"
+}

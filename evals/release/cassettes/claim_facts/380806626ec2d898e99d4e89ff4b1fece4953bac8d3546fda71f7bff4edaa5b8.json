@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "380806626ec2d898e99d4e89ff4b1fece4953bac8d3546fda71f7bff4edaa5b8",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d3615cb8219e3fa2a282055c6e6dcdb6aa40654e14427a4c7a1acd5afc21edad",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"07/06/2026\",\n  \"diagnosis\": \"Umbilical hernia\",\n  \"discharge_date\": \"09/06/2026\",\n  \"document_number\": \"SYN-DS-200016\",\n  \"history\": \"Swelling at the navel for a year, increasing in size, with discomfort after meals.\",\n  \"hospital_registration\": \"SYN-HR-2016\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"19/01/2026\",\n  \"patient_name\": \"Irfan Jadhav\",\n  \"procedure\": \"Open mesh repair of umbilical hernia\",\n  \"stay\": [\n    {\n      \"from\": \"07/06/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"09/06/2026\"\n    }\n  ],\n  \"surgery_date\": \"07/06/2026\",\n  \"treating_doctor\": \"Dr. Sarita Gokhale\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 269,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:45:38Z"
+}
