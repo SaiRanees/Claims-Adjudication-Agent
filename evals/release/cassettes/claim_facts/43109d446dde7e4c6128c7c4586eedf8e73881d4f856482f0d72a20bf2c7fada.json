@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "43109d446dde7e4c6128c7c4586eedf8e73881d4f856482f0d72a20bf2c7fada",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "36ec3d7bb39ff5aff628cee31f6096d9f79ebddd1166b86c4bdee9236976bbd9",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"10/02/2026\",\n  \"diagnosis\": \"Acute gastroenteritis with severe dehydration\",\n  \"discharge_date\": \"13/02/2026\",\n  \"document_number\": \"SYN-DS-200129\",\n  \"history\": \"Loose stools more than ten times a day with vomiting for two days, unable to keep fluids down. Dizzy on standing.\",\n  \"hospital_registration\": \"SYN-HR-2129\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"05/02/2026\",\n  \"patient_name\": \"Farzana Hegde\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"10/02/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"13/02/2026\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Sameer Joshi\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 258,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:35:34Z"
+}
