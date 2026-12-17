@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "c2020a27d75731581affe60c1ce1c0af98caea50e597386cc149db84523251ed",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "fce6bd56ddfedcbb16e3fb2ace1361be6155cd7247d3b6bde3172d459ac1c971",
+          "pages": [
+            8,
+            9
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"26/10/2025\",\n    \"bill_number\": \"SYN-PH-204801\",\n    \"discount\": null,\n    \"gross_total\": \"₹43,651.50\",\n    \"hospital_name\": \"Nayakhet Multispeciality Hospital\",\n    \"net_total\": \"₹43,651.50\",\n    \"patient_name\": \"Naveen Gill\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,450.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15/10/2025\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"12.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15/10/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"16/10/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"1,095.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"16/10/2025\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"66.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"17/10/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"1,155.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"18/10/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"2,900.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"18/10/2025\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"245.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"19/10/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"430.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"19/10/2025\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"980.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"20/10/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"114.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"12\",\n      \"service_date\": \"20/10/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"74.00\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"20/10/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"365.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20/10/2025\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"12.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20/10/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"770.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"21/10/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"38.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"21/10/2025\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"21/10/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"74.00\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"22/10/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"12.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22/10/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"23/10/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"1,155.00\",\n      \"description\": \"Inj. Enoxaparin 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"24/10/2025\",\n      \"unit_price\": \"385.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24/10/2025\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"980.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"25/10/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25/10/2025\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"92.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"25/10/2025\",\n      \"unit_price\": \"18.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 2323,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:47:13Z"
+}
