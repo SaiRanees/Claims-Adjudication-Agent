@@ -331,9 +331,9 @@ Done when:
 
 The budget's table uses dev averages, and 30 of the 55 test claims are golden packets, which are small. `--estimate`'s figures replace it before the go-ahead.
 
-- [ ] **Before the first call:** a draft PR with the manifest and `--estimate`'s output; the day's count at zero; the worker stopped; one checkout for the whole run; and **Sai's go-ahead in the PR** (item 13).
-- [ ] **The run,** day after day until nothing is missing, committing each day's answers.
-- [ ] **The honest report,** written once by the run, with for each mode:
+- [x] **Before the first call:** a draft PR with the manifest and `--estimate`'s output; the day's count at zero; the worker stopped; one checkout for the whole run; and **Sai's go-ahead in the PR** (item 13).
+- [x] **The run,** day after day until nothing is missing, committing each day's answers.
+- [x] **The honest report,** written once by the run, with for each mode:
   - payable exact on all 55, and seeded and golden apart, against the 95% target;
   - silent errors on all three counts, strict first;
   - lines, categories against the 92% target, page types, fields and the checklist;
@@ -342,15 +342,15 @@ The budget's table uses dev averages, and 30 of the 55 test claims are golden pa
   - the adversarial test half: caught, payable exact, silent errors, and each plant missed;
   - the dev half's figure beside every test figure;
   - **every wrong payable listed,** with its amount and cause.
-- [ ] **What the report must say about itself:**
+- [x] **What the report must say about itself:**
   - 55 claims with no silent error would show a true rate probably under about 5% (the rule of three), not zero;
   - the 30 golden packets are not held out from the engine, which was built against all 52 golden cases;
   - the seeded claims come from the same generator and templates as the dev half;
   - the four test ICU specs' truth was corrected on 6 December, before any model saw them;
   - every claim still goes to a person; nothing is auto-finalized;
   - the model versions that answered, and the days it ran.
-- [ ] **The verdict rule applied** (item 12), and recorded.
-- [ ] **The check:** a replay from `evals/release/`, with no key, reproduces the report.
+- [x] **The verdict rule applied** (item 12), and recorded: ADR 0020's addendum of 17 December. The loop, which is already the default, so nothing else changed.
+- [x] **The check:** a replay from `evals/release/`, with no key, reproduces the report (`endtoend --release --check`: 954 stored answers, exit 0).
 
 Done when:
 
@@ -359,6 +359,13 @@ Done when:
 - nothing frozen changed, and the PR lists any fix made under item 11 (none is the aim).
 
 **Never re-run to improve a number.** A poor figure is the result. It goes in the report and the README, and what might fix it goes under open items, to be tried on the dev half after week 8.
+
+**Session 5, done (17 December).** The test half ran once, on Sai's written go-ahead in #77 (confirmed by Sai on 14 December), and the report is `evals/reports/release/2026-12-17-e9ab6c467de5`:
+
+- **The run.** 954 answers stored under `evals/release/`, on 13, 14, 15 and 17 December (103, 394, 251 and 206), committed each day on `week-8-session-5` (draft PR #78; #77 had been merged before the first call, carrying only the empty opening commit). The release commit is `70bb28e`, so #78 is merged with a merge commit and nothing that touches code or dependencies goes into `main` before it. No fix was made after the run started, and no amendment. The keyless replay reproduces the report.
+- **Stops along the way.** The 13th and 14th ended at the day's limit. On the 15th and the 17th the run stopped incomplete again and again with quota left, because many requests got an error instead of an answer (a 503 or a timeout is not stored): from about a third of a stretch's requests on the 15th to three quarters late on the 17th. One resume died on a network error and one on a local PDF-reading deadline (`pdf is unreadable: deadline`, on a machine with under 1 GB of free memory); neither stored a wrong answer, and each was resumed. No quota day was run on 16 December.
+- **The figures** are in ADR 0020's addendum of 17 December and the report: payable exact 41 of 55 (single call) and 42 of 55 (loop) against the 95% target, not met; silent errors 0 and 0 on the first two counts and 2 strict in both modes; clause references 99.8% in both against 100%; categories 98.9% and 96.4% against 92%; the adversarial test half caught 15 of 15 (single) and 14 of 15 (loop), payable exact 11 of 15 in both. The verdict rule names the loop, the default already, by one claim.
+- **Open items, for the dev half after week 8** (none tried on the test half): the two deductions in each mode that cite a clause the pack lacks; the loop's two strict silent errors (`golden-30`'s treatment lines, `golden-31`'s item-list lines) and the single call's (`golden-31`, `seeded-cataract-day-care-08`'s eye lines); and the six condition cases in which a listed group or an onset is read differently from the truth, caught only by `condition_judgment`.
 
 ## Session 6: the wrap-up
 

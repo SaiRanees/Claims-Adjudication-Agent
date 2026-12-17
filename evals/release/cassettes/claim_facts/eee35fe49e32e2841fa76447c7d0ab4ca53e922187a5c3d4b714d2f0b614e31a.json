@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "eee35fe49e32e2841fa76447c7d0ab4ca53e922187a5c3d4b714d2f0b614e31a",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "aad079662a1eadb071de6da34fb918bc14c55b9cbb1d38cf8446140a5967ebcc",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"25/06/2025\",\n  \"diagnosis\": \"Infective endocarditis\",\n  \"discharge_date\": \"08/07/2025\",\n  \"document_number\": \"SYN-DS-200130\",\n  \"history\": \"Fever for three weeks with tiredness and breathlessness. A new heart murmur was heard at a clinic.\",\n  \"hospital_registration\": \"SYN-HR-2130\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"20/06/2025\",\n  \"patient_name\": \"Farhan Hegde\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"25/06/2025\",\n      \"label\": \"Ward\",\n      \"to\": \"08/07/2025\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Pooja Venkatesh\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 254,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:35:37Z"
+}

@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "commit": "70bb28e79b20097dc8519c42709cb1e010c5b805",
+  "tree": "df7f9e84be43da121d429e2ed5ad5edb1ed052b1",
+  "started_at": "2026-12-13T18:03:36Z",
+  "generator_version": "4",
+  "files": [
+    {
+      "path": "evals/extraction/adversarial/split.csv",
+      "sha256": "22faa5aa18068293739e4488265f01ce2c2e121dee7a0efed61696ba9230fd4b"
+    },
+    {
+      "path": "evals/extraction/split.csv",
+      "sha256": "4d69b4fbc93879fdff4009947c6a20d6ef47466152a7c6b0b616f6031aafde66"
+    },
+    {
+      "path": "internal/agent/looptools.go",
+      "sha256": "0619a89d5333465f65658c6bee6e0d09546c7e15858f26fa793f16b7448a929e"
+    },
+    {
+      "path": "internal/agent/tools.go",
+      "sha256": "1574da21e3bbe746d7eab93df7e79fa8c1aff541d35d19a5414689240dfa77af"
+    },
+    {
+      "path": "internal/extraction/schemas/claim_facts.v1.json",
+      "sha256": "9b7e7754790aebc1d0d4a1a151d7b9980f38f74a0368d4a77eb355f41241fc71"
+    },
+    {
+      "path": "internal/extraction/schemas/line_classifier.v1.json",
+      "sha256": "ee19d1953a7765d774b4ab524a6090a58f5b47622b69156a57d1769c479d5b04"
+    },
+    {
+      "path": "internal/extraction/schemas/line_items.v1.json",
+      "sha256": "a14643270540823778897bc78e6e6f1e1d751bcba234ea4aa027d8a37325bfc7"
+    },
+    {
+      "path": "internal/extraction/schemas/page_classification.v1.json",
+      "sha256": "f90ca3cdcfb95ffed55eac08cc043a08cc47fd7d996ab299689ab6fd24341e83"
+    },
+    {
+      "path": "internal/llm/models.yaml",
+      "sha256": "737a0fd4e05f4e61ab6d0c0422ee9ba94845bb4d6756a410c25d6caaf30ae81b"
+    },
+    {
+      "path": "internal/review/routing.yaml",
+      "sha256": "33d9479fc9147f1ac8279ee57d9f1fb7ab916fd4f1f8bd6155ab64b23a9e664e"
+    },
+    {
+      "path": "prompts/agent_loop/gemini/v1.md",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    {
+      "path": "prompts/claim_facts/gemini/v1.md",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    {
+      "path": "prompts/line_classifier/gemini/v1.md",
+      "sha256": "16d0329e35a5b09a2866b975c8183ec4a3ff6c230375569a465a494649e0c300"
+    },
+    {
+      "path": "prompts/line_items/gemini/v1.md",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    {
+      "path": "prompts/page_classification/gemini/v1.md",
+      "sha256": "9730ab505fdb91187deaa4b294daebcfd2eb1700a8b46dbbfc78f9a92b715d4a"
+    },
+    {
+      "path": "rulepacks/arogya-sanjeevani/godigit-2024-documents.yaml",
+      "sha256": "c0fe229094c4904bf016a7fc35f858433919c674fe71e52f963ebbfb722d50c9"
+    },
+    {
+      "path": "rulepacks/arogya-sanjeevani/godigit-2024-lists.yaml",
+      "sha256": "2a7183f293a6d4864ad81eb4ee63894730f8a2bea8a6650c340c2905ef9762e4"
+    },
+    {
+      "path": "rulepacks/arogya-sanjeevani/godigit-2024.yaml",
+      "sha256": "731dbeb1ea9e3c14cb79b5707d8dfb09fc9f1ca02eee051008f98034c39295eb"
+    }
+  ],
+  "amendments": []
+}

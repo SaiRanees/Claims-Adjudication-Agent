@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "a73fde65010abf870d26c4a135d9beca926a6a2a60c4fc81b8cbc5c425695588",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "c5a33c4c7c77ea3d1a3e783486572e863210780d20597fcdb88f1e811bee49bd",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"30-May-2026\",\n    \"bill_number\": \"SYN-IP-211901\",\n    \"discount\": null,\n    \"gross_total\": \"87,750.00\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"87,750.00\",\n    \"patient_name\": \"Madhavi Jadhav\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"36,000.00\",\n      \"description\": \"ICU Bed Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"9,000.00\"\n    },\n    {\n      \"amount\": \"10,000.00\",\n      \"description\": \"Intensivist Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"2,500.00\"\n    },\n    {\n      \"amount\": \"6,000.00\",\n      \"description\": \"Equipment Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"9,000.00\",\n      \"description\": \"Ward Charges - General Ward\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28-May-2026\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"1,800.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28-May-2026\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"600.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28-May-2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"7,200.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"1,200.00\"\n    },\n    {\n      \"amount\": \"3,500.00\",\n      \"description\": \"CT Brain Plain\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"27-May-2026\",\n      \"unit_price\": \"3,500.00\"\n    },\n    {\n      \"amount\": \"7,500.00\",\n      \"description\": \"MRI Brain\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"7,500.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"ECG\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"2D Echocardiography\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26-May-2026\",\n      \"unit_price\": \"2,500.00\"\n    },\n    {\n      \"amount\": \"950.00\",\n      \"description\": \"Coagulation Profile\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"24-May-2026\",\n      \"unit_price\": \"950.00\"\n    },\n    {\n      \"amount\": \"1,000.00\",\n      \"description\": \"Physiotherapy Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"28-May-2026\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"400.00\",\n      \"description\": \"LAUNDRY CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28-May-2026\",\n      \"unit_price\": \"400.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 1277,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:35:09Z"
+}

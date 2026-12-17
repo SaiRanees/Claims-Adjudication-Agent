@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "0866150b3ccdd5ad7843b578beadbdceded4307a468ea954fbcf9321830538fd",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "36ec3d7bb39ff5aff628cee31f6096d9f79ebddd1166b86c4bdee9236976bbd9",
+          "pages": [
+            6,
+            7
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"13/02/2026\",\n    \"bill_number\": \"SYN-IP-212901\",\n    \"discount\": null,\n    \"gross_total\": \"₹24,550.00\",\n    \"hospital_name\": \"Chandmora Medical Centre\",\n    \"net_total\": \"₹24,550.00\",\n    \"patient_name\": \"Farzana Hegde\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"15,300.00\",\n      \"description\": \"Room Rent - Deluxe Single\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"5,100.00\"\n    },\n    {\n      \"amount\": \"1,800.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"600.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Patient Diet Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"2,400.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"450.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"11/02/2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"11/02/2026\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Physiotherapy Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"500.00\"\n    },\n    {\n      \"amount\": \"400.00\",\n      \"description\": \"LAUNDRY CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/02/2026\",\n      \"unit_price\": \"400.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 949,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:27:55Z"
+}

@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "3058fa061da0c9fcf9e265553ba9e098a7ef92cce175ea1bea609d1c6ac4e70f",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "1ba8fd151d62fd8e42d0e319a1b6b869f0f3dac9cc0d66cfed3b5df570f16aca",
+          "pages": [
+            8,
+            9
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"01/07/2025\",\n    \"bill_number\": \"SYN-PH-211101\",\n    \"discount\": null,\n    \"gross_total\": \"₹30,130.50\",\n    \"hospital_name\": \"Kesarvan Heart and General Hospital\",\n    \"net_total\": \"₹30,130.50\",\n    \"patient_name\": \"Ishita Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"20/06/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"1.50\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20/06/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"32.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"20/06/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"145.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"21/06/2025\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"21/06/2025\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"21/06/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"75.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"21/06/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22/06/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"1,770.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"22/06/2025\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"195.00\",\n      \"description\": \"IV Fluid Dextrose Saline 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"22/06/2025\",\n      \"unit_price\": \"39.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23/06/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"37.00\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"23/06/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"44.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"24/06/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"116.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"18.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"12.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"29.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"25.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"234.00\",\n      \"description\": \"IV Fluid Dextrose Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"6\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"39.00\"\n    },\n    {\n      \"amount\": \"16.50\",\n      \"description\": \"Tab. Aspirin 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"11\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"1.50\"\n    },\n    {\n      \"amount\": \"10,400.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"485.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"64.00\",\n      \"description\": \"Inj. Dexamethasone 8 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"16.00\"\n    },\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"117.00\",\n      \"description\": \"IV Fluid Dextrose Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"28/06/2025\",\n      \"unit_price\": \"39.00\"\n    },\n    {\n      \"amount\": \"92.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"970.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"424.00\",\n      \"description\": \"Vial Uro-Sample Sterile 30 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"212.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 2553,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:48:36Z"
+}

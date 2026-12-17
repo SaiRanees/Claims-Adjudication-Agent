@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "hash": "62f809f0f04068d0e2197040eafa7d793fd117756d58193080536df1e30b4e93",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "agent_loop",
+    "prompt": {
+      "id": "agent_loop",
+      "version": "v1",
+      "sha256": "8df37fed0746665bfc5aa5141e9d6f754c6c4deeeadaa93035db68c235973675"
+    },
+    "schema": {
+      "id": "",
+      "version": "",
+      "sha256": ""
+    },
+    "max_output_tokens": 8192,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7ac9b7336a04661afbe8c1b3ceec8618a828c75025d20b8cc58210f89c9e78b9",
+        "origin": null
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "7248ba2c55cb32c86a731ce29d189e4791b8d3edb0505a9803a3ce353a8890a2",
+        "origin": null
+      }
+    ],
+    "sample": 0,
+    "tools": [
+      {
+        "name": "get_claim_facts",
+        "sha256": "bc078fd8adb061b5f0b54fe85d8334092144b48051d2442eb02410b4d026f97c"
+      },
+      {
+        "name": "lookup_item_list",
+        "sha256": "3d9e1bc115c1ec218c8ea8d23b4a78899c29592cc637aa96e2c05ced504b27f3"
+      },
+      {
+        "name": "check_waiting_period",
+        "sha256": "9265a97254a200b1287fe5c59c911ad583ec169443c059efcc2492ccab39e254"
+      },
+      {
+        "name": "flag_for_review",
+        "sha256": "85ff81121969564bc8a9b99b3d2979e9eb2511b443890a3f748be82b6fa33075"
+      },
+      {
+        "name": "submit_adjudication",
+        "sha256": "e0341e890c1fdebb5d79a98607e3fb1d99a4f5bf238c4285fc55caef279696e7"
+      }
+    ],
+    "tool_choice": "required",
+    "turns": [
+      {
+        "role": "model",
+        "sha256": "619f2db5a069be66d3f243cd68e74d274e86c9c9b5a299a8e6381a86451ad2cf"
+      },
+      {
+        "role": "tool",
+        "sha256": "e07e82701b91c66ce94bf99dec2bede888c48c9978947de4fb4f83f7c144f2de"
+      },
+      {
+        "role": "model",
+        "sha256": "46f2710a097eed7e80e4f7f56a6f9e28f246bb5481230149f91e836150ccbc57"
+      },
+      {
+        "role": "tool",
+        "sha256": "0477e0208a7b4401135f0c885c67504e0990667639956da7ca9e683016260649"
+      }
+    ]
+  },
+  "output": "",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 8991,
+    "cached_input_tokens": 6737,
+    "output_tokens": 32,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:49:41Z",
+  "calls": [
+    {
+      "id": "call_17201269879636210040",
+      "name": "lookup_item_list",
+      "arguments": {
+        "list": "annexure-a",
+        "text": "LAUNDRY CHARGES"
+      },
+      "signature": "EqMBCqABAVjVB3siGjniwLJ2z5Qt5OP3wGmJqgW3mT0Qk8e9gW1pjDvWy7ASEKvquV1xhwwUs7/i1Ac7qlDP8XbHEbiGXL32x3vGS2KG8T8Ow8fiTEQP4Sy0yHU7kzZAGAgKO0ajx7iB98f8+/l1aQUs7tDBiZupXMzpLONFhdwo3s6p+MI6aQkzeDw07Eof0+SE2gDEwio9PbL5dumIy7ORGCipHw=="
+    }
+  ]
+}

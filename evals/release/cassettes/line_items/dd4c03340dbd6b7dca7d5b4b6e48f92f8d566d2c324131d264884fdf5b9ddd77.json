@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "hash": "dd4c03340dbd6b7dca7d5b4b6e48f92f8d566d2c324131d264884fdf5b9ddd77",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d99bcd334d92440c747d2bdc010850035d684dce1122ace38a080b9e36588536"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "3e06e4a83eb2cb7bfb06c397cf4a8f1476fef0a66fe9303c52a92963511b836f",
+          "pages": [
+            3,
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"08/07/2025\",\n    \"bill_number\": \"SYN-PH-213001\",\n    \"discount\": null,\n    \"gross_total\": \"₹17,472.50\",\n    \"hospital_name\": \"Pallavigram City Hospital\",\n    \"net_total\": \"₹17,472.50\",\n    \"patient_name\": \"Farhan Hegde\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"37.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"36.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"730.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"98.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"75.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"26/06/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"10.80\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"1,400.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"27/06/2025\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"28/06/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"18.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"29/06/2025\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"248.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"29/06/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"210.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"29/06/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"29/06/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"350.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"29/06/2025\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"392.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"30/06/2025\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"01/07/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"124.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"02/07/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"730.00\",\n      \"description\": \"Inj. Cefoperazone-Sulbactam 1.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"02/07/2025\",\n      \"unit_price\": \"365.00\"\n    },\n    {\n      \"amount\": \"168.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"02/07/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"3.60\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"02/07/2025\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"336.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"8\",\n      \"service_date\": \"03/07/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"15.60\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"13\",\n      \"service_date\": \"05/07/2025\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"1,050.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"05/07/2025\",\n      \"unit_price\": \"350.00\"\n    },\n    {\n      \"amount\": \"18.90\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"9\",\n      \"service_date\": \"05/07/2025\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"392.00\",\n      \"description\": \"Inj. Heparin 5000 IU\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"06/07/2025\",\n      \"unit_price\": \"98.00\"\n    },\n    {\n      \"amount\": \"95.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06/07/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"52.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06/07/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"2.10\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"1\",\n      \"service_date\": \"06/07/2025\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"186.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"3\",\n      \"service_date\": \"07/07/2025\",\n      \"unit_price\": \"62.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2217,
+    "cached_input_tokens": 0,
+    "output_tokens": 2699,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:40:29Z"
+}

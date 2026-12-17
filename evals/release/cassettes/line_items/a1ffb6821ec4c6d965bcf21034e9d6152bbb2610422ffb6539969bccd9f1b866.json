@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "hash": "a1ffb6821ec4c6d965bcf21034e9d6152bbb2610422ffb6539969bccd9f1b866",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d99bcd334d92440c747d2bdc010850035d684dce1122ace38a080b9e36588536"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "a4455331bcb8566714ab6fc5bb5f50f508f43ce5a549ecbada5f9d4d18217aa0",
+          "pages": [
+            8,
+            9,
+            10
+          ],
+          "derivation": 1
+        }
+      },
+      {
+        "mime_type": "text/plain",
+        "text_sha256": "f1c48afb5279146aee3521e47c83fe8a967c646f3dee773b6d1db36262833f27",
+        "origin": null
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"15/02/2025\",\n    \"bill_number\": \"SYN-PH-212001\",\n    \"discount\": null,\n    \"gross_total\": \"₹4,515.50\",\n    \"hospital_name\": \"Nayakhet Multispeciality Hospital\",\n    \"net_total\": \"₹4,515.50\",\n    \"patient_name\": \"Naveen Jadhav\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"186.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"04/02/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"29.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/02/2025\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"210.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"05/02/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"14.50\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/02/2025\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"55.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"06/02/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"06/02/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"06/02/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"32.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"06/02/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"490.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"06/02/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"26.00\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"07/02/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"18.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/02/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"19.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"08/02/2025\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"29.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/02/2025\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"37.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"08/02/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"104.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"08/02/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"105.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/02/2025\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"35.00\",\n      \"description\": \"IV Fluid Normal Saline 500 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"10/02/2025\",\n      \"unit_price\": \"35.00\"\n    },\n    {\n      \"amount\": \"132.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"12\",\n      \"service_date\": \"10/02/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"62.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"10/02/2025\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"18.50\",\n      \"description\": \"Inj. Ondansetron 4 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"11/02/2025\",\n      \"unit_price\": \"18.50\"\n    },\n    {\n      \"amount\": \"124.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"11/02/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"43.50\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/02/2025\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"156.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/02/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"95.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"12/02/2025\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"126.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"3\",\n      \"quantity\": \"3\",\n      \"service_date\": \"12/02/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"104.00\",\n      \"description\": \"Inj. Pantoprazole 40 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12/02/2025\",\n      \"unit_price\": \"52.00\"\n    },\n    {\n      \"amount\": \"980.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"4\",\n      \"service_date\": \"12/02/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"121.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"11\",\n      \"service_date\": \"13/02/2025\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"168.00\",\n      \"description\": \"IV Fluid Ringer Lactate 500 ml\",\n      \"page\": \"3\",\n      \"quantity\": \"4\",\n      \"service_date\": \"13/02/2025\",\n      \"unit_price\": \"42.00\"\n    },\n    {\n      \"amount\": \"490.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"2\",\n      \"service_date\": \"13/02/2025\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"248.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"4\",\n      \"service_date\": \"14/02/2025\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"25.00\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"2\",\n      \"service_date\": \"14/02/2025\",\n      \"unit_price\": \"12.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2292,
+    "cached_input_tokens": 0,
+    "output_tokens": 2844,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:40:37Z"
+}

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "f359c86aba68c99a4278fbaef6a58ec28188f9a2da4d83b840477d3e32b25095",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "56fd3697489fd9d0f63204fdd83e06d62efcee4ca3b2cb004cbe8382ee8379de",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"17-Dec-2025\",\n    \"bill_number\": \"SYN-IP-002401\",\n    \"discount\": null,\n    \"gross_total\": \"28,000.00\",\n    \"hospital_name\": \"Sundervan Care Centre\",\n    \"net_total\": \"28,000.00\",\n    \"patient_name\": \"Vikram Sodhi\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"6,000.00\",\n      \"description\": \"Room Rent - Deluxe Single\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"15-Dec-2025\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"2,500.00\",\n      \"description\": \"ADMISSION KIT\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15-Dec-2025\",\n      \"unit_price\": \"2,500.00\"\n    },\n    {\n      \"amount\": \"15,000.00\",\n      \"description\": \"Anaesthetist Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16-Dec-2025\",\n      \"unit_price\": \"15,000.00\"\n    },\n    {\n      \"amount\": \"4,500.00\",\n      \"description\": \"Drugs and Disposables\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16-Dec-2025\",\n      \"unit_price\": \"4,500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 474,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:50:23Z"
+}

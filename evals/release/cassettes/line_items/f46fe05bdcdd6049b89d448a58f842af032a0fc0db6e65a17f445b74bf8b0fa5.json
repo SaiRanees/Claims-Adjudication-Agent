@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "f46fe05bdcdd6049b89d448a58f842af032a0fc0db6e65a17f445b74bf8b0fa5",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "af83695aed02f6bb3ea1c29e2ea519aa78f53e56a2d834aed8832e339fd65bd9",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"03-Dec-2025\",\n    \"bill_number\": \"SYN-IP-000601\",\n    \"discount\": null,\n    \"gross_total\": \"46,000.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"46,000.00\",\n    \"patient_name\": \"Imran Qadri\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"14,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"01-Dec-2025\",\n      \"unit_price\": \"7,000.00\"\n    },\n    {\n      \"amount\": \"25,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02-Dec-2025\",\n      \"unit_price\": \"25,000.00\"\n    },\n    {\n      \"amount\": \"3,000.00\",\n      \"description\": \"Ambulance Transfer Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01-Dec-2025\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"4,000.00\",\n      \"description\": \"Drugs and Disposables\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02-Dec-2025\",\n      \"unit_price\": \"4,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 478,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:49:45Z"
+}

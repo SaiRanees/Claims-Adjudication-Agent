@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "0d4d3b778df586081568c32c88d123162e4c06d799d58c9180504a7a060e08ec",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "1d6c580be6b1592fadbdfa810b28d0494e2ab9d26fa6d3d2970185987db94caf",
+          "pages": [
+            11
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"21/07/2026\",\n    \"bill_number\": \"SYN-PH-204502\",\n    \"discount\": null,\n    \"gross_total\": \"₹150.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹150.00\",\n    \"patient_name\": \"Lata Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"37.50\",\n      \"description\": \"Inj. Tramadol 50 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"21/07/2026\",\n      \"unit_price\": \"12.50\"\n    },\n    {\n      \"amount\": \"54.00\",\n      \"description\": \"Inj. Diclofenac 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"21/07/2026\",\n      \"unit_price\": \"9.00\"\n    },\n    {\n      \"amount\": \"58.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"9\",\n      \"service_date\": \"21/07/2026\",\n      \"unit_price\": \"6.50\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 386,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:21:04Z"
+}

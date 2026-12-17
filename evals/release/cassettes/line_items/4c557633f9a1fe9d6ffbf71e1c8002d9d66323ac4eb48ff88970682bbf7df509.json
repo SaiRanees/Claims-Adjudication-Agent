@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "4c557633f9a1fe9d6ffbf71e1c8002d9d66323ac4eb48ff88970682bbf7df509",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "fab76ec157360f956bb1069c66f9c6b1262703dead0a4926c73916d8fed2cc48",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"06/11/2025\",\n    \"bill_number\": \"SYN-IP-000401\",\n    \"discount\": null,\n    \"gross_total\": \"₹51,500.00\",\n    \"hospital_name\": \"Sundervan Care Centre\",\n    \"net_total\": \"₹51,500.00\",\n    \"patient_name\": \"Sanjay Kulkarni\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"13,500.00\",\n      \"description\": \"Room Rent - Deluxe Single\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"03/11/2025\",\n      \"unit_price\": \"4,500.00\"\n    },\n    {\n      \"amount\": \"3,000.00\",\n      \"description\": \"Nursing Care Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"03/11/2025\",\n      \"unit_price\": \"1,000.00\"\n    },\n    {\n      \"amount\": \"30,000.00\",\n      \"description\": \"Anaesthetist Fees\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"04/11/2025\",\n      \"unit_price\": \"30,000.00\"\n    },\n    {\n      \"amount\": \"5,000.00\",\n      \"description\": \"Ultrasound Abdomen\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03/11/2025\",\n      \"unit_price\": \"5,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 482,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:49:24Z"
+}

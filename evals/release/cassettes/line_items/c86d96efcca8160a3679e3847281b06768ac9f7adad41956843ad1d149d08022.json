@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "hash": "c86d96efcca8160a3679e3847281b06768ac9f7adad41956843ad1d149d08022",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d99bcd334d92440c747d2bdc010850035d684dce1122ace38a080b9e36588536"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "1d6c580be6b1592fadbdfa810b28d0494e2ab9d26fa6d3d2970185987db94caf",
+          "pages": [
+            8,
+            9,
+            10
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"21/07/2026\",\n    \"bill_number\": \"SYN-PH-204501\",\n    \"discount\": null,\n    \"gross_total\": \"₹21,552.00\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹21,552.00\",\n    \"patient_name\": \"Lata Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"735.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"08/07/2026\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"08/07/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"08/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"68.00\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"09/07/2026\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"33.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"09/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"970.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"09/07/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"10/07/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"66.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"11/07/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"11/07/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"5,200.00\",\n      \"description\": \"Inj. Human Albumin 20% 100 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"11/07/2026\",\n      \"unit_price\": \"5,200.00\"\n    },\n    {\n      \"amount\": \"186.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"11/07/2026\",\n      \"unit_price\": \"62.00\"\n    },\n    {\n      \"amount\": \"1,180.00\",\n      \"description\": \"Inj. Vancomycin 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"590.00\"\n    },\n    {\n      \"amount\": \"980.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"4\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"145.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"12/07/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"114.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"12\",\n      \"service_date\": \"13/07/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"87.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"13/07/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"735.00\",\n      \"description\": \"Inj. Levetiracetam 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"245.00\"\n    },\n    {\n      \"amount\": \"22.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"16/07/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"17.00\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"2\",\n      \"service_date\": \"17/07/2026\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"76.50\",\n      \"description\": \"Salbutamol Respules 2.5 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"9\",\n      \"service_date\": \"18/07/2026\",\n      \"unit_price\": \"8.50\"\n    },\n    {\n      \"amount\": \"145.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"5\",\n      \"service_date\": \"19/07/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"1,455.00\",\n      \"description\": \"Inj. Piperacillin-Tazobactam 4.5 g\",\n      \"page\": \"2\",\n      \"quantity\": \"3\",\n      \"service_date\": \"19/07/2026\",\n      \"unit_price\": \"485.00\"\n    },\n    {\n      \"amount\": \"114.00\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"2\",\n      \"quantity\": \"12\",\n      \"service_date\": \"20/07/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"186.00\",\n      \"description\": \"Inj. Amikacin 500 mg\",\n      \"page\": \"3\",\n      \"quantity\": \"3\",\n      \"service_date\": \"20/07/2026\",\n      \"unit_price\": \"62.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 2217,
+    "cached_input_tokens": 0,
+    "output_tokens": 2312,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:21:01Z"
+}

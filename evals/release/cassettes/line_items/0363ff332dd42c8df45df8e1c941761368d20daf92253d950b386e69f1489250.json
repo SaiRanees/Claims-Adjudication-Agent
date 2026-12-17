@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "0363ff332dd42c8df45df8e1c941761368d20daf92253d950b386e69f1489250",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "9ad504da6707332636145212b7c2e76bbdece27a882b6b2b944df5f4dddf253d",
+          "pages": [
+            1
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"23-Oct-2025\",\n    \"bill_number\": \"SYN-IP-002301\",\n    \"discount\": null,\n    \"gross_total\": \"Rs. 45,000.00\",\n    \"hospital_name\": \"Tarangpur City Hospital\",\n    \"net_total\": \"Rs. 45,000.00\",\n    \"patient_name\": \"Lalitha Venugopal\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"12,000.00\",\n      \"description\": \"Ward Charges - General Ward\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"20-Oct-2025\",\n      \"unit_price\": \"4,000.00\"\n    },\n    {\n      \"amount\": \"28,000.00\",\n      \"description\": \"Physician Consultation\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"21-Oct-2025\",\n      \"unit_price\": \"28,000.00\"\n    },\n    {\n      \"amount\": \"5,000.00\",\n      \"description\": \"X-Ray Chest PA View\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23-Oct-2025\",\n      \"unit_price\": \"5,000.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 400,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:50:13Z"
+}

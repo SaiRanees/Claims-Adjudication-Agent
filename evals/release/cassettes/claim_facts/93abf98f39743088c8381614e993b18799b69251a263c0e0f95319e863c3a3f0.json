@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "93abf98f39743088c8381614e993b18799b69251a263c0e0f95319e863c3a3f0",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "1d6c580be6b1592fadbdfa810b28d0494e2ab9d26fa6d3d2970185987db94caf",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"No\",\n  \"admission_date\": \"08/07/2026\",\n  \"diagnosis\": \"Infective endocarditis\",\n  \"discharge_date\": \"21/07/2026\",\n  \"document_number\": \"SYN-DS-200045\",\n  \"history\": \"Fever for three weeks with tiredness and breathlessness. A new heart murmur was heard at a clinic.\",\n  \"hospital_registration\": \"SYN-HR-2045\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"27/06/2026\",\n  \"patient_name\": \"Lata Dsouza\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"08/07/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"21/07/2026\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Tanvir Ahmed\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 255,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:38:54Z"
+}

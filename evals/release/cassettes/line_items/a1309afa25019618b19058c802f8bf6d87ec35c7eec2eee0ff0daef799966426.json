@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "a1309afa25019618b19058c802f8bf6d87ec35c7eec2eee0ff0daef799966426",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "07259a769c9aab24ff96bb91924e2b9c205967010b1d8eee39de1b7b8fddd2e2",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"18-Jun-2026\",\n    \"bill_number\": \"SYN-IP-200401\",\n    \"discount\": null,\n    \"gross_total\": \"Rs. 29,450.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"Rs. 29,450.00\",\n    \"patient_name\": \"Bharat Bhosale\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"14,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"14-Jun-2026\",\n      \"unit_price\": \"3,500.00\"\n    },\n    {\n      \"amount\": \"3,600.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"14-Jun-2026\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"6,000.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"14-Jun-2026\",\n      \"unit_price\": \"1,500.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"15-Jun-2026\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"17-Jun-2026\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"1,800.00\",\n      \"description\": \"Ultrasound Abdomen\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14-Jun-2026\",\n      \"unit_price\": \"1,800.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"15-Jun-2026\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"1,200.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"16-Jun-2026\",\n      \"unit_price\": \"1,200.00\"\n    },\n    {\n      \"amount\": \"400.00\",\n      \"description\": \"LAUNDRY CHARGES\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"14-Jun-2026\",\n      \"unit_price\": \"400.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 873,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-15T17:44:24Z"
+}

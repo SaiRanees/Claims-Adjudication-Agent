@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "4c10a23391751a17eb8e3f34edee5dd004f06348a7f67c2d7bd27d98ed93c7e1",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "42ba52ae67232bc2fef56c861210d4bc42cf842ce51d6c85a5419e842be629d3"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "d5335a66f28ea6e5cf9b16b98c831103eccdce39b57e508f3111b8fb871047ad",
+          "pages": [
+            12,
+            13
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"06/07/2025\",\n    \"bill_number\": \"SYN-IP-206001\",\n    \"discount\": \"₹2,822.00\",\n    \"gross_total\": \"₹56,450.00\",\n    \"hospital_name\": \"Amberpur General Hospital\",\n    \"net_total\": \"₹53,628.00\",\n    \"patient_name\": \"Gopal Dsouza\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"33,000.00\",\n      \"description\": \"Room Charges - Private Room\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"3,000.00\"\n    },\n    {\n      \"amount\": \"8,800.00\",\n      \"description\": \"Nursing Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"8,800.00\",\n      \"description\": \"Consultant Visit Charges\",\n      \"page\": \"1\",\n      \"quantity\": \"11\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"800.00\"\n    },\n    {\n      \"amount\": \"300.00\",\n      \"description\": \"Peripheral Smear for Malaria\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"25/06/2025\",\n      \"unit_price\": \"300.00\"\n    },\n    {\n      \"amount\": \"1,350.00\",\n      \"description\": \"Complete Blood Count\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"01/07/2025\",\n      \"unit_price\": \"450.00\"\n    },\n    {\n      \"amount\": \"850.00\",\n      \"description\": \"Renal Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02/07/2025\",\n      \"unit_price\": \"850.00\"\n    },\n    {\n      \"amount\": \"900.00\",\n      \"description\": \"Liver Function Test\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"01/07/2025\",\n      \"unit_price\": \"900.00\"\n    },\n    {\n      \"amount\": \"700.00\",\n      \"description\": \"Serum Electrolytes\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"05/07/2025\",\n      \"unit_price\": \"700.00\"\n    },\n    {\n      \"amount\": \"250.00\",\n      \"description\": \"Urine Routine Examination\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"03/07/2025\",\n      \"unit_price\": \"250.00\"\n    },\n    {\n      \"amount\": \"1,500.00\",\n      \"description\": \"Bedside Procedure Charges\",\n      \"page\": \"2\",\n      \"quantity\": \"1\",\n      \"service_date\": \"02/07/2025\",\n      \"unit_price\": \"1,500.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1685,
+    "cached_input_tokens": 0,
+    "output_tokens": 965,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:21:15Z"
+}

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "3ddc4c74a329e179cc7e0717e1ad68e101a76c7001571ba3d01ad43f979250b3",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "91b2777159f7afdbb08fd800227c1bca7aea03a4afd2f1134ce7b82af73b1f79",
+          "pages": [
+            4
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"23/03/2026\",\n    \"bill_number\": \"SYN-PH-211501\",\n    \"discount\": null,\n    \"gross_total\": \"₹6,608.70\",\n    \"hospital_name\": \"Sitarkund Care Hospital\",\n    \"net_total\": \"₹6,608.70\",\n    \"patient_name\": \"Kiran Hegde\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"190.00\",\n      \"description\": \"Syp. Potassium Chloride 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"2\",\n      \"service_date\": \"20/03/2026\",\n      \"unit_price\": \"95.00\"\n    },\n    {\n      \"amount\": \"4,350.00\",\n      \"description\": \"Inj. Meropenem 1 g\",\n      \"page\": \"1\",\n      \"quantity\": \"3\",\n      \"service_date\": \"20/03/2026\",\n      \"unit_price\": \"1,450.00\"\n    },\n    {\n      \"amount\": \"165.00\",\n      \"description\": \"Inj. Human Insulin 40 IU/ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"20/03/2026\",\n      \"unit_price\": \"165.00\"\n    },\n    {\n      \"amount\": \"7.20\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"6\",\n      \"service_date\": \"20/03/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"42.00\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"20\",\n      \"service_date\": \"21/03/2026\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"24.50\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"21/03/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"116.00\",\n      \"description\": \"Inj. Metronidazole 500 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"21/03/2026\",\n      \"unit_price\": \"29.00\"\n    },\n    {\n      \"amount\": \"32.50\",\n      \"description\": \"Tab. Pantoprazole 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"22/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"66.50\",\n      \"description\": \"Tab. Clopidogrel 75 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"7\",\n      \"service_date\": \"22/03/2026\",\n      \"unit_price\": \"9.50\"\n    },\n    {\n      \"amount\": \"215.00\",\n      \"description\": \"Syp. Lactulose 200 ml\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"22/03/2026\",\n      \"unit_price\": \"215.00\"\n    },\n    {\n      \"amount\": \"1,400.00\",\n      \"description\": \"Inj. Artesunate 60 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"4\",\n      \"service_date\": \"22/03/2026\",\n      \"unit_price\": \"350.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 1068,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-17T10:27:03Z"
+}

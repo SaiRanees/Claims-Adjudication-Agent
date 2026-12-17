@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "b687ee895a2a39a763951fbbba8ea0c17a4bc4b968c10a31033869850688bc33",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "2fbc2973692677690741985f69f9104178dd2aef4558ee5959a36ff7eedb69a5",
+          "pages": [
+            4,
+            5
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"Yes\",\n  \"admission_date\": \"17/07/2026\",\n  \"diagnosis\": \"Fracture shaft of the right femur\",\n  \"discharge_date\": \"23/07/2026\",\n  \"document_number\": \"SYN-DS-200033\",\n  \"history\": \"Fell from a two-wheeler after a collision on the road. Pain and deformity of the right thigh; unable to stand. Brought by ambulance.\",\n  \"hospital_registration\": \"SYN-HR-2033\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"17/07/2026\",\n  \"patient_name\": \"Farzana Lobo\",\n  \"procedure\": \"Intramedullary interlocking nailing, right femur\",\n  \"stay\": [\n    {\n      \"from\": \"17/07/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"23/07/2026\"\n    }\n  ],\n  \"surgery_date\": \"18/07/2026\",\n  \"treating_doctor\": \"Dr. Vivek Rathore\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 281,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:52:24Z"
+}

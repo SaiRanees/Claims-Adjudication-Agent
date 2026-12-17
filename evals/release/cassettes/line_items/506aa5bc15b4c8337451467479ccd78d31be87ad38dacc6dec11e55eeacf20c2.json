@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "hash": "506aa5bc15b4c8337451467479ccd78d31be87ad38dacc6dec11e55eeacf20c2",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "line_items",
+    "prompt": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "d5cb18bf84171aae3d64cbffe6f08d87405a1ea932bea8093837c08cff73db1e"
+    },
+    "schema": {
+      "id": "line_items",
+      "version": "v1",
+      "sha256": "67ee20c627dd48324cc83cde3f2b0172fdf7a12ef48eb309c0706469f8940888"
+    },
+    "max_output_tokens": 16384,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "e9f136b6732453aa766c04b81a67f9edce4d68b7d0851890a9275b0e791aef13",
+          "pages": [
+            3
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"bill\": {\n    \"bill_date\": \"27/03/2026\",\n    \"bill_number\": \"SYN-PH-203701\",\n    \"discount\": null,\n    \"gross_total\": \"₹284.90\",\n    \"hospital_name\": \"Ravikund Multispeciality Hospital\",\n    \"net_total\": \"₹284.90\",\n    \"patient_name\": \"Hema Nair\"\n  },\n  \"instruction_like_text\": [],\n  \"lines\": [\n    {\n      \"amount\": \"11.00\",\n      \"description\": \"Inj. Furosemide 20 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"1\",\n      \"service_date\": \"23/03/2026\",\n      \"unit_price\": \"11.00\"\n    },\n    {\n      \"amount\": \"72.50\",\n      \"description\": \"Tab. Atorvastatin 40 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"23/03/2026\",\n      \"unit_price\": \"14.50\"\n    },\n    {\n      \"amount\": \"32.50\",\n      \"description\": \"Tab. Rifampicin 450 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"24/03/2026\",\n      \"unit_price\": \"6.50\"\n    },\n    {\n      \"amount\": \"35.00\",\n      \"description\": \"Tab. Amlodipine 5 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"10\",\n      \"service_date\": \"24/03/2026\",\n      \"unit_price\": \"3.50\"\n    },\n    {\n      \"amount\": \"39.90\",\n      \"description\": \"Tab. Paracetamol 650 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"19\",\n      \"service_date\": \"24/03/2026\",\n      \"unit_price\": \"2.10\"\n    },\n    {\n      \"amount\": \"6.00\",\n      \"description\": \"Tab. Isoniazid 300 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"5\",\n      \"service_date\": \"25/03/2026\",\n      \"unit_price\": \"1.20\"\n    },\n    {\n      \"amount\": \"88.00\",\n      \"description\": \"Tab. Cefixime 200 mg\",\n      \"page\": \"1\",\n      \"quantity\": \"8\",\n      \"service_date\": \"26/03/2026\",\n      \"unit_price\": \"11.00\"\n    }\n  ]\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1153,
+    "cached_input_tokens": 0,
+    "output_tokens": 720,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:52:07Z"
+}

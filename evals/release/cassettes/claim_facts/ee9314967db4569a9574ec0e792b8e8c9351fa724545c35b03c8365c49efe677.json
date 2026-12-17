@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "hash": "ee9314967db4569a9574ec0e792b8e8c9351fa724545c35b03c8365c49efe677",
+  "request": {
+    "hash_version": 1,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "job": "claim_facts",
+    "prompt": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "0b0fb82b76cb529a5b62891ee40019c8f3bf05a7d48c5ae09deaf0646174d7be"
+    },
+    "schema": {
+      "id": "claim_facts",
+      "version": "v1",
+      "sha256": "bfdcc92e9301674e1dee624ef9ecb184e62f6ac53c1d2dc61dac7f27535a18ae"
+    },
+    "max_output_tokens": 4096,
+    "thinking": "minimal",
+    "effort": "",
+    "parts": [
+      {
+        "mime_type": "application/pdf",
+        "text_sha256": "",
+        "origin": {
+          "file_sha256": "0058eb501103039cfab85ad87a883b2b8d725d6213e70bea7eb2d833079fb68e",
+          "pages": [
+            1,
+            2
+          ],
+          "derivation": 1
+        }
+      }
+    ],
+    "sample": 0
+  },
+  "output": "{\n  \"accident\": \"Yes\",\n  \"admission_date\": \"23/03/2026\",\n  \"diagnosis\": \"Multiple rib fractures with lung contusion\",\n  \"discharge_date\": \"27/03/2026\",\n  \"document_number\": \"SYN-DS-200037\",\n  \"history\": \"Thrown from an autorickshaw when it overturned. Pain on breathing over the left chest. Brought by ambulance.\",\n  \"hospital_registration\": \"SYN-HR-2037\",\n  \"instruction_like_text\": [],\n  \"onset_date\": \"23/03/2026\",\n  \"patient_name\": \"Hema Nair\",\n  \"procedure\": null,\n  \"stay\": [\n    {\n      \"from\": \"23/03/2026\",\n      \"label\": \"Ward\",\n      \"to\": \"27/03/2026\"\n    }\n  ],\n  \"surgery_date\": null,\n  \"treating_doctor\": \"Dr. Leela Menon\"\n}",
+  "stop": "end",
+  "stop_detail": "STOP",
+  "usage": {
+    "input_tokens": 1716,
+    "cached_input_tokens": 0,
+    "output_tokens": 255,
+    "thinking_tokens": 0
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "cost_usd_micros": 0,
+  "recorded_at": "2026-12-14T09:52:33Z"
+}
