@@ -371,10 +371,10 @@ Done when:
 
 **Files:** `README.md`, `docs/plan/architecture.md`, `docs/demo.md`, CLAUDE.md's status, and this plan's results. No code on the claim's path.
 
-- [ ] **The README's results section,** from the release report: the headline table for both modes, test beside dev, the adversarial set, the caveats above, and a link to the report. Every figure is the report's; none is rounded kinder. The Status section is brought up to date.
-- [ ] **architecture.md, "As built":** a table of what changed from the plan, why, and the ADR (the model provider, PDF handling, record and replay, the classifier before the loop, the one-page web app, routing, versioning, the ledger, the ask, dashboards, scans, the release run). Then what was planned and not built, and each success target met or explained (M5's gate). The "This week's tasks" line goes.
-- [ ] **The runbook,** followed from a fresh clone (item 14) and corrected where it is wrong: the timeline, the status line, the default mode, the dashboard.
-- [ ] **The video,** re-recorded live with `dev demo` on the release candidate and the default mode of item 12, after `demo -replay` passes. Checked frame by frame: the status line is visible through to `in_review`, and no token, key or signed URL appears. About 25 calls. A live answer that differs from the eval's is shown as it is. It is recorded again only for a fault in the recording itself, never for a better-looking figure, and the plan's result says if it was.
+- [x] **The README's results section,** from the release report: the headline table for both modes, test beside dev, the adversarial set, the caveats above, and a link to the report. Every figure is the report's; none is rounded kinder. The Status section is brought up to date.
+- [x] **architecture.md, "As built":** a table of what changed from the plan, why, and the ADR (the model provider, PDF handling, record and replay, the classifier before the loop, the one-page web app, routing, versioning, the ledger, the ask, dashboards, scans, the release run). Then what was planned and not built, and each success target met or explained (M5's gate). The "This week's tasks" line goes.
+- [x] **The runbook,** followed from a fresh clone (item 14) and corrected where it is wrong: the timeline, the status line, the default mode, the dashboard.
+- [x] **The video,** re-recorded live with `dev demo` on the release candidate and the default mode of item 12, after `demo -replay` passes. Checked frame by frame: the status line is visible through to `in_review`, and no token, key or signed URL appears. About 25 calls. A live answer that differs from the eval's is shown as it is. It is recorded again only for a fault in the recording itself, never for a better-looking figure, and the plan's result says if it was.
 
 Done when:
 
@@ -382,6 +382,13 @@ Done when:
 - the runbook works from a fresh clone to `in_review`;
 - the video shows the status line, and Sai has it;
 - `dev check` and `dev db-check` pass.
+
+**Session 6, done (20 December), except that Sai doesn't yet have the video.** It is in `out/demo/` on this machine, which git ignores, and item 14 has Sai attach it to a release.
+
+- **The README and "As built"** are written from the release report `2026-12-17-e9ab6c467de5`, with the dev half's `2026-12-13-ec6c14e518c0` beside it. The README shows the seeded and golden split, states that the 95% target (76.4% for the loop, 74.5% for the single call) and the clause target (99.8%) were not met, and gives the strict silent errors as 2 in both modes, on different claims. Two points about the sources, neither edited, since a report changes only by a run (rule 9): the release report's adversarial section says "the set's dev half" but holds the test half's packets (`-03` and `-04`), and commit `040e141`'s subject says 953 stored answers where the report says 954 (the report is quoted).
+- **The runbook** was followed from a fresh clone of `main` at `a183d2b`, in `fresh-s6` beside this checkout, **with no `dev reset`**: Sai chose to keep the stack's data, so `migrate` reported no change at version 10, and the fresh-from-empty-volume path wasn't exercised. Steps 1 to 3, the token, `dev app`, `demo -replay`, the live `dev demo`, `db-check` and the dashboard all ran. Faults found, all in the runbook and now corrected there: the first `dev app` build died with `error reading from server: EOF` on this 8 GB machine (rerun with `COMPOSE_PARALLEL_LIMIT=1`), the first `dev demo` failed on a registry timeout before any model call, the timeline and audit-event text was out of date (19 events, not 18), and the dashboard wasn't covered. **On the kept data, "Review tasks past their target" fires,** as it should for claims in review past 10 days; the other three alerts were Normal.
+- **The video** is the live run at the second attempt, in loop mode: `seeded-medical-09` to `in_review` in 1 minute 48 seconds with 22 model calls (the day's count rose by 24), a payable of ₹44,288.90, exactly the truth's, and no reason for review, which matches the end-to-end replay for the loop. It was recorded once successfully and not again. Twelve of 25 frames, one every six seconds, were looked at: the status line is in view through `in_review`, then the page scrolls to the result and its full timeline; the token is dots in every frame, and no key or signed URL appears. This was a sampled check, not every one of its 3,480 frames.
+- **`dev check`** passed on this branch and **`dev db-check`** passed 188 of 188. No cassette, report, threshold, history or golden file changed, and no part of the test half was sent to a model.
 
 ## Not this week
 
@@ -402,9 +409,9 @@ Done when:
 
 - [x] An operator sees review tasks past their target, failed and stuck workflows, and overdue asks, and is alerted to each.
 - [x] Whether `checklist_v2` gates the ask is decided, and the floor's boundary is written down as open.
-- [ ] Degraded scans are read twice, grounded by agreement and scored on the dev half, or the README says they were cut.
-- [ ] The test half ran once, and its report is committed, replayable and quoted as it came out.
-- [ ] The README, the architecture's "as built" section, the runbook and the video describe the system that was measured.
+- [x] Degraded scans are read twice, grounded by agreement and scored on the dev half, or the README says they were cut.
+- [x] The test half ran once, and its report is committed, replayable and quoted as it came out.
+- [x] The README, the architecture's "as built" section, the runbook and the video describe the system that was measured.
 
 ## Review notes, 8 December
 
