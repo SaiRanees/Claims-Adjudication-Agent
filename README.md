@@ -154,6 +154,8 @@ go run ./cmd/dev db-check                                    # the claim's audit
 
 `go run ./cmd/dev demo` drives the same steps with Playwright and writes a video to `out/demo/`; `go run ./cmd/dev demo -replay` rehearses it with no live model call. The worker runs live (about 25 requests of the free tier's 500 a day) and classifies lines with the agent loop by default, or the single call with `AGENT_MODE=single` (ADR 0020's addenda).
 
+**The video** is a live run recorded on 20 December 2026 from the release candidate, in loop mode: `seeded-medical-09` from the page's form to `in_review` in 1 minute 48 seconds, 22 model calls, a proposed payable of ₹44,288.90 (the truth's figure) and no reason for review. The status line is in view until `in_review`, and the token shows only as dots. The file is in `out/demo/`, which git ignores, so it is attached to the repository's [Releases](https://github.com/SaiRanees/Claims-Adjudication-Agent/releases) page by the maintainer once published; this repository doesn't hold it.
+
 ### Calling the API
 
 Every operation except `/healthz` needs a bearer token ([ADR 0008](docs/adr/0008-hs256-bearer-tokens.md)). `go run ./cmd/dev token` prints a 12-hour token signed with the secret in `.env`; give it a role and a subject for someone else, such as `go run ./cmd/dev token reviewer rev-1`.
