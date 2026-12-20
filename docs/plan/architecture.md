@@ -537,7 +537,88 @@ Each gate is a demo you can record. If a gate slips, cut scope from the next mil
 
 From 29 November the order changes: weeks 4 and 5 build a working end-to-end demo first, taking the parts of M2 to M4 it needs, and the rest of the milestones follow it. The milestones' contents and gates are unchanged; [week-4.md](week-4.md) sets out the demo's scope and what waits until after it.
 
-This week's tasks are in [week-8.md](week-8.md): dashboards and alerts, degraded scans, the freeze, one run of the test half and the wrap-up. [week-6.md](week-6.md) proposed the order of the work postponed until after the demo.
+## As built
+
+Written on 20 December 2026, at the end of week 8. The sections above are the design as planned and are kept as they were, so this one says where the system differs, why, and where each difference is decided. Where a figure is quoted it is the test half's, from the release report [2026-12-17-e9ab6c467de5](../../evals/reports/release/2026-12-17-e9ab6c467de5.md); the README has the full results.
+
+### What changed from the plan
+
+| Area | Planned | Built | Why | ADR |
+| --- | --- | --- | --- | --- |
+| Model provider | Claude first, a second provider as a stretch | Gemini's free tier for every job (`gemini-3.5-flash-lite`, one quota of 500 requests a day); the Claude adapter waits for a budget; one `Provider` interface in `internal/llm` | The project spends no money. The free tier's limits set how long any run takes | [0016](../adr/0016-gemini-free-tier-for-development.md) |
+| PDF handling | PDFium reads, pdfcpu splits and writes | The same, with PDFium in WebAssembly on wazero, and gopdf drawing the synthetic packets | The worker is a static `CGO_ENABLED=0` binary and development is native Windows with nothing but Go and Docker, and a crafted upload must not reach the worker's memory, files or network | [0013](../adr/0013-pdfium-reads-pdfcpu-writes-gopdf-draws.md) |
+| Record and replay | Cassettes keyed by request hash; a 30-claim smoke set run three times | Cassettes for every job, committed, replayed in CI with no key; editing a prompt, schema or model setting invalidates its cassettes and fails CI's replay. The smoke set and its variance runs weren't built | Replay gives the same answer every time, which the gates need; the free tier's quota doesn't allow three runs of anything | [0014](../adr/0014-record-and-replay-model-calls.md) |
+| Extraction | The model copies and code converts; one activity per document | The same, as per-file and per-part activities whose requests name content, never rows | A crash resumes at the part, and no document text passes through Temporal | [0015](../adr/0015-model-copies-printed-values-code-converts.md), [0017](../adr/0017-extraction-activities-in-the-claim-workflow.md) |
+| The wording's lists | Matching in code against Annexure A | Hand-checked transcriptions of Annexure A's five lists, Excl02's two groups and C.I.6's 12 treatments, pinned by SHA-256 beside the rule pack | A model must never be the only reader of a list | [0018](../adr/0018-hand-checked-wording-lists.md) |
+| Facts no page prints | Not specified | Differential billing comes from a hospital register; a listed condition or a pre-existing status is the agent's call, and a reviewer confirms it | No synthetic page prints them, and a model must not invent them | [0019](../adr/0019-reference-data-for-facts-no-page-prints.md) |
+| Line classification | An agent loop, with the single call as the baseline | The single call first, then the loop on native function calling; `AGENT_MODE` picks one. The loop has **five** tools (`get_claim_facts`, `lookup_item_list`, `check_waiting_period`, `flag_for_review`, `submit_adjudication`), 12 turns and 65,000 input tokens a run. A rule written before the loop ran sets the default, and the release run named **the loop** | The loop had to earn its extra requests, and the baseline measured whether it did | [0020](../adr/0020-line-classifier-first-then-the-agent-loop.md) |
+| Clause references | A clause table built at onboarding, with `get_clause` and `search_clauses` | Each adjustment's clause ID comes from the rule pack, which cites a clause and page for every limit. No clause table, no clause tools | Every adjustment is the engine's, so its clause comes from the pack that cites the wording | [0005](../adr/0005-pure-rules-engine-and-paise.md), [0018](../adr/0018-hand-checked-wording-lists.md) |
+| Rules engine | The six steps in the plan | The same steps, with four rulings: the cap before the co-payment, ICU charges capped and never scaled, a segment cap's cut taken from the lines held to both caps first, and the road-ambulance limit before the treatment limits | Each was a place the wording is silent or a property test found a flaw | [0009](../adr/0009-cap-before-co-payment.md), [0010](../adr/0010-cap-icu-charges-flag-icu-scaling.md), [0011](../adr/0011-cut-lines-held-to-both-caps-first.md), [0012](../adr/0012-road-ambulance-limit-before-treatment-limits.md) |
+| Review routing | A list of triggers | A closed set of reason codes, decided in code from the draft, the classification and the engine, with the thresholds in one embedded file (floor 90, high value ₹1,50,000). Confidence never clears a claim, and every claim goes to a person, even one with no reason | A silent error needs a definition that a test can count | [0022](../adr/0022-review-routing-reasons-and-thresholds.md) |
+| Workflow versioning | Temporal versioning and replay tests | `workflow.GetVersion` markers on every change to the workflow's commands, and replay tests on 21 committed histories | A change that breaks an in-flight claim must fail CI | [0023](../adr/0023-version-workflow-changes-with-the-patching-api.md) |
+| Review and the ledger | Overrides recompute; a ledger per policy year | A decision changes inputs and never totals, with the model's value kept beside it; version N + 1 is computed by the engine; finalize writes an insert-only ledger under an advisory lock on the policy year, and a changed payable goes back to a person (`balance_changed`) | Two claims on one cover must not both spend it | [0024](../adr/0024-review-decisions-and-the-ledger.md) |
+| Missing documents | Ask, wait for an upload or the deadline | After grouping, a claim missing a gating document (claim form, discharge summary, hospital bill, payment receipt, and KYC above ₹1 lakh) is asked once and waits (`DOCUMENTS_WAIT`, 15 days by default). The longer `checklist_v2` is scored and doesn't gate the ask | All 47 of its misses are requirements not known when the ask is made | [0025](../adr/0025-asking-for-missing-documents.md) |
+| The web app | React, TanStack Query, generated client, server-sent events | One page for the submitter and, for a reviewer's token, the review desk. React, TypeScript, Vite and TanStack Query, with types generated from the contract, built only in a pinned Node image. **Status is polled every two seconds**, not streamed | A browser's `EventSource` can't send the bearer header, and the events endpoint was never built, so the page polls | [0021](../adr/0021-web-app-built-in-a-pinned-node-container.md) |
+| Test claims on a long-lived stack | Not specified | The relay and the review queue ignore claims whose creator starts `test-`, under a setting that is off by default | One long-lived stack held 910 running test workflows and 1,404 unpublished test rows | [0026](../adr/0026-skip-test-claims-on-the-dev-stack.md) |
+| Dashboards and alerts | OpenTelemetry metrics through a collector to Prometheus, Loki and Tempo | Traces go to Tempo as planned. The dashboard and **four alerts** read Postgres views through a role that can read nothing else, provisioned from `deploy/grafana/`; nothing is sent anywhere | The services emit no metrics, and metrics would need two new modules | [0027](../adr/0027-dashboards-read-postgres-views.md) |
+| Scanned pages | Two independent extraction passes that must agree | The same request twice (a `Sample` index), compared as the code reads values, the first pass kept and a difference flagged `passes_disagree`. This measures the model's own variance, not an independent reading | An independent second reading needs a second input path to build and get right, and no temperature is set | [0028](../adr/0028-reading-a-page-with-no-text-layer-twice.md) |
+| The test run | The test half run once per release candidate | `endtoend --release`: every answer stored under `evals/release/` before it is used, a manifest of everything frozen, nothing scored until nothing is missing, one report that is never written twice | A run over four quota days needed its answers kept, and a result seen midway invites a change | [0029](../adr/0029-the-release-run.md) |
+| Development environment | Not specified | Native Windows, with every task in a Go program (`cmd/dev`) and no Make, no shell scripts on the host | The machine has no Linux distribution, and none is to be installed | [0007](../adr/0007-go-task-runner.md) |
+| Tables | `policy_versions`, `clauses`, `rule_packs`, `stay_segments` | None of these. Rule packs are embedded YAML pinned by SHA-256. Added: `document_pages`, `document_parts`, `claim_drafts`, `line_classifications`, `adjudication_lines`, `review_decisions`, `input_changes`, `document_requests`, `hospitals`, `idempotency_keys`, `policy_periods` | The claim path needed the drafts and per-request records; the pack never needed a table | none |
+
+Unchanged from the plan: the outbox for every message to a workflow (ADR 0003), only IDs through Temporal (ADR 0004), money as `int64` paise and a pure engine (ADR 0005), synthetic data only (ADR 0006), HS256 bearer tokens with three roles (ADR 0008), and a per-claim audit chain that no role can update or delete. A reviewer leases and decides, an admin can list the queue and does neither, and a submitter does neither, so the maker-checker split is by role.
+
+### Datasets, planned and built
+
+| Set | Planned | Built | Run |
+| --- | --- | --- | --- |
+| Engine golden cases | 40 | 52, each checked by hand | All pass |
+| Synthetic packets | 200 | 112 specs (52 golden, 60 seeded): 57 dev and 55 test claims | Dev for tuning; the test half's 55 once |
+| Degraded scans | 50 | 50 packets (25 dev, 25 test) | The dev half only |
+| Adversarial packets | 30 | 30 (15 dev, 15 test) | Both halves; the test half once |
+| The test half | 100 synthetic, 25 degraded, 15 adversarial | 55 synthetic, 0 degraded, 15 adversarial | One run |
+
+None of the 52 golden specs prints a discharge summary, so a golden claim's condition can't be read from any page. That is why the README shows the seeded and golden split beside the all-claims figure.
+
+### Planned and not built
+
+- **From earlier weeks, and listed as such in week 8's plan:**
+  - the document viewer beside the lines;
+  - `streamClaimEvents`, the one operation that still answers 501, and server-sent events in the page;
+  - `decided` to `closed`, with the settlement letter and citations;
+  - the 15-day settlement timer and its escalation;
+  - the clause table, `get_clause`, `search_clauses` and the MCP server;
+  - the "payable within a margin of a limit" reason for review;
+  - the Claude adapter and a second provider.
+- **Observability and operations:** metrics through Prometheus and Loki (the dashboard reads Postgres instead); a scheduled job that re-walks the audit chains (`dev db-check` and the database's foreign keys check them); a per-claim cost budget (the loop's turn and token limits are enforced, and the price is $0); tracking the override rate per reason code.
+- **Delivery:** demo hosting, a VM or k3s, which stays undecided; notifications; a second ask for documents.
+- **Evaluation:** the Batch API, the 30-claim smoke set run three times, the degraded test half, and a model-graded check that a cited clause supports the deduction.
+- **The reviewer's admin screens:** policy onboarding, rule-pack versions and eval results.
+- **Left off on purpose:** auto-finalizing. Every claim goes to a person, and the test-set numbers don't justify turning it on.
+
+### The success targets
+
+The test half's figures. `single` is the single call and `loop` the agent loop, the default.
+
+| Target | Result | Met? | Why |
+| --- | --- | --- | --- |
+| Payable exactly the truth's on 95% or more of held-out claims | single 41/55 (74.5%), loop 42/55 (76.4%); dev 48/57 and 49/57 | **Not met** | The mix: seeded claims were 23/25 (92.0%) and 24/25 (96.0%), golden packets 18/30 (60.0%) in both modes. A golden packet prints no discharge summary, so its condition can't be read and only a person can catch it. The loop's 96.0% on 25 seeded claims is above the target, but one claim there is four points |
+| Deductions carrying a valid clause reference: 100% | single 826/828 (99.8%), loop 815/817 (99.8%); dev 100.0% | **Not met** | Two deductions in each mode cite a clause the pack lacks, an open item. The measure is "a clause the pack has", not the plan's model-graded check that the clause supports the deduction |
+| Silent errors, a wrong payable never flagged: 0 | 0 in both modes counting every reason, and again ignoring `incomplete_packet`. **Strict: 2 in both modes** | **Met on the plan's measure; not met on the strict one** | The plan's definition assumed auto-finalizing, which is off, so every wrong payable reached a person. The count used is a computed claim with a wrong payable and no reason. The strict count asks that each cause have a related reason: it found golden-31 and seeded-cataract-day-care-08 (single), golden-30 and golden-31 (loop). 55 claims with none show a true rate probably under about 5%, where the plan's 140 would have given 2% |
+| Line category accuracy: 92% or more | single 625/632 (98.9%), loop 609/632 (96.4%) | **Met** | |
+| p95 time for a 30-page packet: 5 minutes or less | Not measured | **Unmeasured** | The free tier's rate limits set the time, so a figure would measure the limiter |
+| Model cost per claim under a budget | Not measured; the budget was never set | **Unmeasured** | Every price is $0. Tokens per claim are reported: 18260.2 input and 3061.1 output (single), 42129.1 and 2865.7 (loop) |
+
+### The milestone gates
+
+| Milestone | Gate | Result |
+| --- | --- | --- |
+| M0 · Foundations | One command starts it | Met: `dev up` |
+| M1 · Rules engine | All golden cases pass | Met: 52 of 52 |
+| M2 · Intake and extraction | Extraction baseline set | Met: the thresholds file holds the dev half's baseline |
+| M3 · Agent and workflow | 50 claims end to end | Met: 57 of 57 dev claims through the API, relay and workflow, in both modes |
+| M4 · Review UI and ops | A reviewer can override | Met: an override takes a claim to version 2 and `decided`, through the page; the dashboard and alerts followed in week 8 |
+| M5 · Hardening and launch | Goals met or explained | Explained, as above: two targets not met, one met on the plan's count and not on the strict one, two unmeasured, one met |
 
 ## Risks and open decisions
 

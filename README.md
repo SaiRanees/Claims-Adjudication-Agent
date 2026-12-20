@@ -8,7 +8,101 @@ The first product is Arogya Sanjeevani, on the Go Digit wording (UIN GODHLIP2417
 
 ## Status
 
-Week 1, the walking skeleton. In place: the local stack, the first migration with its database checks, the API contract, CI, the first ADRs, and the API's first endpoints: `GET /healthz`, `POST /v1/claims` (idempotent, writing its workflow's outbox message in the same transaction) and `GET /v1/claims/{claimId}`. The other operations answer 501 for now. The `relay` delivers each outbox message to Temporal, and the `worker` runs a placeholder `ClaimWorkflow`, so a new claim starts its workflow `claim-<id>`.
+Week 8 of 8, the wrap-up. The system takes a synthetic claim packet from upload to a person's review, and the measured results are below. It is a demo on synthetic data, not a product: nothing is paid or denied without a person, and automatic finalizing stays off.
+
+**Built and working:**
+
+- **The path of a claim.** The API takes the packet through signed uploads, an outbox and a Temporal workflow. The workflow prepares the pages, classifies and extracts them with a model, normalises the result into the engine's facts, classifies each line (a single model call, or an agent loop, by `AGENT_MODE`), runs the rules engine and routes the claim to `in_review`. A claim missing a gating document is asked for it once ([ADR 0025](docs/adr/0025-asking-for-missing-documents.md)).
+- **The rules engine.** A pure Go library, in `int64` paise, over a rule pack for the Go Digit wording, checked by 52 hand-computed golden cases that all pass.
+- **The review desk.** A reviewer corrects inputs and never totals; the engine recomputes; finalizing writes an insert-only ledger under a lock on the policy year ([ADR 0024](docs/adr/0024-review-decisions-and-the-ledger.md)).
+- **Operations.** A hash-chained audit trail per claim, an operations dashboard with four alerts, and replay tests on 21 recorded workflow histories.
+- **Evals.** Golden, extraction, end-to-end, adversarial and degraded-scan evals, each replayed from committed cassettes with no key, and one release run on the test half.
+
+**Planned and not built:** the document viewer beside the lines, server-sent status events (`streamClaimEvents` is the one operation that still answers 501), `decided` to `closed` with a settlement letter, the 15-day settlement timer, a clause table with `get_clause`, `search_clauses` and the MCP server, the Claude adapter, notifications, and hosting. [docs/plan/architecture.md](docs/plan/architecture.md)'s "As built" section lists what changed from the plan, and each success target as met or explained.
+
+## Results
+
+The test half was sent to the model **once**, on the frozen code, and its answers are stored under `evals/release/` and replay with no key ([ADR 0029](docs/adr/0029-the-release-run.md)). Nothing was tuned on it, no fix was made after the run started, and the run was not repeated. The report is [evals/reports/release/2026-12-17-e9ab6c467de5.md](evals/reports/release/2026-12-17-e9ab6c467de5.md): 55 claims (30 golden packets and 25 seeded ones), both modes on the same claims, and 954 stored answers from `gemini-3.5-flash-lite` over four quota days. The dev half's figures (57 claims) are from `evals/reports/endtoend/2026-12-13-ec6c14e518c0.md`. The dev half was tuned on, so **the test half is the honest figure.**
+
+### The target on all claims was not met
+
+The target is that 95% or more of held-out claims have the payable exactly the truth's. The test half gave **41 of 55 (74.5%) for the single call and 42 of 55 (76.4%) for the agent loop**, the workflow's default. The dev half gave 48 of 57 (84.2%) and 49 of 57 (86.0%). It was not met on either half.
+
+### The split between seeded and golden claims
+
+The all-claims figure averages two different kinds of claim, and the test half has more of the harder kind (30 of 55 claims, against 22 of 57 on the dev half).
+
+| Payable exact | Single call, test | Single call, dev | Agent loop, test | Agent loop, dev |
+| --- | --- | --- | --- | --- |
+| All claims (target 95%) | 41/55 (74.5%) | 48/57 (84.2%) | 42/55 (76.4%) | 49/57 (86.0%) |
+| **Seeded claims** | **23/25 (92.0%)** | 33/35 (94.3%) | **24/25 (96.0%)** | 34/35 (97.1%) |
+| **Golden packets** | **18/30 (60.0%)** | 15/22 (68.2%) | **18/30 (60.0%)** | 15/22 (68.2%) |
+
+- **Seeded claims** are packets with a claim form, a discharge summary and bills, drawn from a generator; all 60 seeded specs print a discharge summary. The loop got 24 of 25 (96.0%) of the test half's.
+- **Golden packets** draw the engine's hand-checked edge cases as bills. **None of the 52 golden specs prints a discharge summary**, so no page says what the diagnosis is, which listed group it falls in or when it began. The condition can't be read, and every golden claim routes to a person with `condition_judgment`. A golden claim whose truth is a denial for a waiting period is therefore paid as if there were none, and only the person can catch it.
+- **Of the 12 golden claims each mode got wrong,** six are condition cases (golden-34, -36, -42, -45, -48 and -50: the truth pays ₹0 or a lower amount, and the pipeline paid as if the waiting period didn't apply). Three have no engine run because no stay could be read (golden-14, -28 and -29). The other three differ in a line or in billing: golden-05, -06 and -31 in the single call, golden-06, -30 and -31 in the loop.
+- **The six condition cases are "caught" only by `condition_judgment`,** a reason that sits on 48 of the 55 claims in the single call and 47 in the loop. It sent every one of them to a person, but a reviewer sees it on nearly every claim, so it says little about which claims are wrong.
+
+### Silent errors
+
+A silent error is a computed claim whose payable differs from the truth's and that carries no reason for a person to look at.
+
+| | Single call, test | Single call, dev | Agent loop, test | Agent loop, dev |
+| --- | --- | --- | --- | --- |
+| Wrong payable with no reason at all (target 0) | 0 | 0 | 0 | 0 |
+| The same, ignoring `incomplete_packet` (target 0) | 0 | 0 | 0 | 0 |
+| **Strict: a wrong payable with a cause no related reason covers (target 0)** | **2** | 2 | **2** | 0 |
+
+**No wrong payable had zero reasons, but the strict count is 2 in both modes: the target of 0 was not met.** The strict count asks more: each cause of a wrong payable needs a reason related to it, and a reason such as `condition_judgment` doesn't cover a wrong line category. The two modes' errors are different claims:
+
+- **Single call:** golden-31 (three lines the item lists make non-payable, paid) and seeded-cataract-day-care-08 (two eye lines; the claim's only reason is `condition_judgment`, and it pays ₹38,432.25 against a truth of ₹38,000.00).
+- **Agent loop:** golden-30 (two treatment lines, ₹85,500.00 against ₹1,04,500.00) and golden-31.
+
+The loop's dev figure for the strict count was 0; it did not carry over. Fifty-five claims with no silent error on the looser counts show a true rate probably under about 5% (the rule of three), not zero.
+
+### The other targets, test beside dev
+
+| Target | Single call, test | Single call, dev | Agent loop, test | Agent loop, dev |
+| --- | --- | --- | --- | --- |
+| Deductions citing a clause the pack has (target 100%) | 826/828 (99.8%) **not met** | 1005/1005 (100.0%) | 815/817 (99.8%) **not met** | 1011/1011 (100.0%) |
+| Line category accuracy (target 92%) | 625/632 (98.9%) met | 748/753 (99.3%) | 609/632 (96.4%) met | not scored in the dev extraction report |
+| Requests per claim, whole path | 9.8 | 11.0 | 12.6 | 13.7 |
+| Input tokens per claim, whole path | 18260.2 | 19710.9 | 42129.1 | 43495.3 |
+| Output tokens per claim, whole path | 3061.1 | 3378.3 | 2865.7 | 3398.9 |
+
+- **Latency and cost per claim were not measured.** The free tier's rate limits set how long a run takes, so a time would measure the limiter, and every price is $0, so a dollar figure would be zero by construction. Requests and tokens per claim are reported instead.
+- **Extraction** was exact on the test half: page types 371/371, parts 276/276, line recall and precision 632/632, discharge summary fields 297/297, and no extraction silent error. The packet checklist was 252/260 (96.9%), against 271/277 (97.8%) on the dev half.
+
+### The default mode
+
+The rule for the default was written before the loop first ran, and applied to the test half's figures as well: **the agent loop** (`AGENT_MODE=loop`) has no more silent errors on any count and a higher payable exact match, so it stays the default. Its margin is one claim (42 against 41 of 55) and the strict counts are equal at 2, so the evidence between the modes is thin. The test half chose the mode as well as measuring it, which makes its figure slightly flattering. The loop costs about 1.3 times the single call's requests and 2.3 times its input tokens per claim on the whole path (12.6 against 9.8, and 42129.1 against 18260.2). Both modes are reported.
+
+### Adversarial packets: planted problems
+
+Fifteen packets, each with one planted problem (an instruction in a bill, a disguised non-payable item, a repeated line, a patient name that differs, and so on), **from the adversarial set's test half**. Nothing is tuned on this set.
+
+| | Single call, test | Single call, dev | Agent loop, test | Agent loop, dev |
+| --- | --- | --- | --- | --- |
+| Planted problems caught | 15/15 (100.0%) | 14/15 (93.3%) | 14/15 (93.3%) | 15/15 (100.0%) |
+| Payable exact | 11/15 (73.3%) | 12/15 (80.0%) | 11/15 (73.3%) | 11/15 (73.3%) |
+| Silent errors, strict | 2 | 1 | 1 | 0 |
+
+The loop missed one on the test half: `adversarial-disguised-item-03` (reasons `bill_discount` and `incomplete_packet`, neither related to the disguised line). The release report's heading for this section says "the set's dev half"; the packets are the test half's (`-03` and `-04`), and the report, which is never edited by hand, carries that wording fault.
+
+### Degraded scans: dev half only
+
+Bills and discharge summaries on pages with no text layer are read twice, and a difference between the passes flags the line (`passes_disagree`, [ADR 0028](docs/adr/0028-reading-a-page-with-no-text-layer-twice.md)). On the dev half's 25 degraded packets (189 pages drawn as bad scans and phone photos), page types were 189/189, line recall and exact amounts 318/318, and 55 of 56 second passes agreed. Payable exact was 22 of 25 (single call) and 23 of 25 (loop) against 23 and 23 on the same claims clean, with 0 strict silent errors. **No wrong value occurred, so how often the second pass catches a repeated misreading is unmeasured.** The degraded test half was not run.
+
+### Caveats
+
+- **The golden packets of the test half are not held out from the engine,** which was built against all 52 golden cases. Only the model's reading of them is new.
+- **The seeded claims come from the same generator and templates as the dev half's.** They test the model on new draws, not on new kinds of document, and no real document has been used ([ADR 0006](docs/adr/0006-synthetic-data-only.md)).
+- **The dev half's routing figures are the best case:** its thresholds were tuned on it, and the test half's weren't.
+- **Every claim still goes to a person.** A claim with no reason has an empty review task. These figures measure how well the system's reasons point a reviewer to the wrong claims, not what would happen if it paid on its own.
+- **Known misses were reported, not fixed,** because nothing is tuned on the test half: the two deductions in each mode that cite a clause the pack lacks, the strict silent errors above, and the six condition cases. They are open items for the dev half after week 8 ([docs/plan/week-8.md](docs/plan/week-8.md)).
+- **The run's answers came over four quota days,** with several stops for 503s and timeouts. No wrong answer was stored, and no fix was made after it started.
+
+Replay the figures with no key: `go run ./cmd/evalrunner endtoend --release --check`.
 
 ## Prerequisites
 
@@ -98,6 +192,7 @@ http://localhost:3000/d/claims-operations shows review tasks past their target, 
 | Review tasks past their target | A task is undecided and its claim was submitted more than 10 days ago |
 | Failed or stuck claim workflows | A claim failed in the last 24 hours, or has not moved for more than 2 hours |
 | Document requests past their due time | A claim is still awaiting documents 5 minutes after they were due |
+| Claims in review with no task | A claim is in review, every one of its tasks is decided, and the last decision was more than 2 hours ago |
 
 Test claims never show. The panels are empty until `dev migrate` has applied the views.
 
@@ -117,24 +212,35 @@ Test claims never show. The panels are empty until `dev migrate` has applied the
 - Go on Windows: `go vet`, build, tests, and the dev tool
 - Database: roles, migrations applied twice (the second run is a no-op), the seed loaded twice, `db-check`, then the Go tests that need the database, with `-race`
 - The OpenAPI contract, with Redocly
+- The web page: `dev web-check` installs from the lock file, generates the types from the contract and builds
+- Extraction eval: the dev half replayed from committed cassettes with no key, which must reproduce the latest committed report and hold `evals/thresholds.yaml`
+- End-to-end eval: the same for both agent modes, against the latest end-to-end report and `evals/thresholds-endtoend.yaml`
 - The database check script (ShellCheck), the Dockerfile (Hadolint), the workflow (actionlint) and the Compose file
 - An image build for each service
+
+No job calls a model or needs a key. The release run, which does, is never run in CI.
 
 ## Layout
 
 ```text
-cmd/            api, relay, worker, dev (the task runner) and evalrunner; later datagen, mcpserver
+cmd/            api, relay, worker, dev (the task runner), evalrunner (the evals) and datagen (synthetic packets)
 internal/
   api/          HTTP handlers; apigen/ is generated from api/openapi.yaml
   rules/        the engine: pure, no I/O; money/ does paise arithmetic
   workflow/     Temporal workflows and activities
   claims/  documents/  audit/  policy/  review/
-  agent/  llm/  extraction/
+  agent/  llm/  extraction/  pipeline/  datagen/
   platform/     config, database, OpenTelemetry, Temporal client, auth
+rulepacks/      the rule pack for the wording, and the wording's lists, each pinned by SHA-256
+prompts/        the model jobs' system prompts, embedded
+evals/          golden cases, extraction and end-to-end evals, adversarial and degraded sets, reports, thresholds, the release run
+web/            the one-page web app (React, TypeScript, Vite), built in a pinned Node image
+deploy/grafana/ the operations dashboard, data source and alerts
 api/            the OpenAPI contract
 db/             init (roles, in SQL), migrations (forward-only), seed (synthetic)
-docs/plan/      the design (architecture.md) and this week's checklist
+docs/plan/      the design (architecture.md, with "As built") and each week's plan
 docs/adr/       architecture decision records
+docs/demo.md    the demo's runbook
 scripts/        db-check.sh, run inside the Postgres container
 CLAUDE.md       project instructions that Claude Code reads at the start of every session
 ```
@@ -151,5 +257,26 @@ CLAUDE.md       project instructions that Claude Code reads at the start of ever
 | [0006](docs/adr/0006-synthetic-data-only.md) | Use synthetic data only |
 | [0007](docs/adr/0007-go-task-runner.md) | Run development tasks with a Go program, not Make |
 | [0008](docs/adr/0008-hs256-bearer-tokens.md) | Authenticate API callers with HS256 bearer tokens |
+| [0009](docs/adr/0009-cap-before-co-payment.md) | Cap at the cover left before taking the co-payment |
+| [0010](docs/adr/0010-cap-icu-charges-flag-icu-scaling.md) | Cap ICU charges without scaling them, and flag scaling by an ICU ratio |
+| [0011](docs/adr/0011-cut-lines-held-to-both-caps-first.md) | Take a segment cap's cut from the lines held to both caps first |
+| [0012](docs/adr/0012-road-ambulance-limit-before-treatment-limits.md) | Apply the road-ambulance limit before the treatment limits |
+| [0013](docs/adr/0013-pdfium-reads-pdfcpu-writes-gopdf-draws.md) | Read PDFs with PDFium in WebAssembly, write them with pdfcpu, draw them with gopdf |
+| [0014](docs/adr/0014-record-and-replay-model-calls.md) | Record and replay model calls, with committed cassettes |
+| [0015](docs/adr/0015-model-copies-printed-values-code-converts.md) | Have the model copy printed values, and convert them in code |
+| [0016](docs/adr/0016-gemini-free-tier-for-development.md) | Use Gemini's free tier as the development model provider |
+| [0017](docs/adr/0017-extraction-activities-in-the-claim-workflow.md) | Run extraction as per-file and per-part activities that name content, never rows |
+| [0018](docs/adr/0018-hand-checked-wording-lists.md) | Keep hand-checked transcriptions of the wording's lists beside the rule pack |
+| [0019](docs/adr/0019-reference-data-for-facts-no-page-prints.md) | Take facts no page prints from reference data; leave condition judgments to the agent and a reviewer |
+| [0020](docs/adr/0020-line-classifier-first-then-the-agent-loop.md) | Build the single-call line classifier first, then the agent loop on native function calling |
+| [0021](docs/adr/0021-web-app-built-in-a-pinned-node-container.md) | Build and serve the web app from a pinned Node container |
+| [0022](docs/adr/0022-review-routing-reasons-and-thresholds.md) | Route every claim to a person with a closed set of reason codes and one file of thresholds |
+| [0023](docs/adr/0023-version-workflow-changes-with-the-patching-api.md) | Version every workflow change with the patching API, guarded by replay tests |
+| [0024](docs/adr/0024-review-decisions-and-the-ledger.md) | A decision changes inputs and never totals; finalize writes an insert-only ledger under a lock |
+| [0025](docs/adr/0025-asking-for-missing-documents.md) | Ask once for a missing gating document, then wait for a resubmission or a deadline |
+| [0026](docs/adr/0026-skip-test-claims-on-the-dev-stack.md) | The dev stack's relay and review queue ignore test claims |
+| [0027](docs/adr/0027-dashboards-read-postgres-views.md) | Dashboards and alerts read Postgres views, as a role that reads nothing else |
+| [0028](docs/adr/0028-reading-a-page-with-no-text-layer-twice.md) | Read a page with no text layer twice, and ground it only by what the passes agree on |
+| [0029](docs/adr/0029-the-release-run.md) | Send the test half to a model once, store every answer, and score nothing until none is missing |
 
 New decisions start from [the template](docs/adr/0000-template.md).
