@@ -32,8 +32,26 @@ button {
   font-weight: 600;
   min-height: 1.5em;
 }
+/* Contrast against the page background, by WCAG's formula: #c62828 on white is 5.6:1, and #ff8a80
+   on a dark canvas (#121212) is 8.2:1. #c62828 alone was 3.3:1 on that canvas. */
 .error {
   color: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  .error {
+    color: #ff8a80;
+  }
+}
+/* A field's label, its input and, below them, its hint (Field.tsx). */
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  max-width: 32rem;
+}
+.field label {
+  margin-top: 0;
+  max-width: none;
 }
 table {
   border-collapse: collapse;

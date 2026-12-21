@@ -100,9 +100,17 @@ Bills and discharge summaries on pages with no text layer are read twice, and a 
 - **The dev half's routing figures are the best case:** its thresholds were tuned on it, and the test half's weren't.
 - **Every claim still goes to a person.** A claim with no reason has an empty review task. These figures measure how well the system's reasons point a reviewer to the wrong claims, not what would happen if it paid on its own.
 - **Known misses were reported, not fixed,** because nothing is tuned on the test half: the two deductions in each mode that cite a clause the pack lacks, the strict silent errors above, and the six condition cases. They are open items for the dev half after week 8 ([docs/plan/week-8.md](docs/plan/week-8.md)).
-- **The run's answers came over four quota days,** with several stops for 503s and timeouts. No wrong answer was stored, and no fix was made after it started.
+- **The run's answers came over four quota days,** with several stops for 503s and timeouts. No fix was made after it started.
 
 Replay the figures with no key: `go run ./cmd/evalrunner endtoend --release --check`.
+
+## Disclaimer
+
+This is a demonstration project that uses synthetic data only: every name, number and document is invented, and no real claim, patient or policyholder is involved. It is not affiliated with, endorsed by or connected to Go Digit General Insurance or IRDAI. Arogya Sanjeevani, Go Digit and IRDAI are names of their owners and are used only to identify the policy wording the rules were written against. Excerpts and transcriptions of the wording are included for reference; the wording itself is not redistributed and remains the insurer's. Nothing here is insurance, legal or medical advice, and the software must not be used to decide a real claim.
+
+## Licence and third-party notices
+
+The project's own code is under the [MIT licence](LICENSE). The libraries, the embedded PDF engine, the font and the container images it uses keep their own licences; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them. The repository ships no binaries or images.
 
 ## Prerequisites
 

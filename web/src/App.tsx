@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getAdjudication,
@@ -24,9 +24,14 @@ export function App() {
   const [token, setTokenText] = useState("");
   const role = roleOf(token);
   const reviewing = role === "reviewer" || role === "admin";
+  const heading = reviewing ? "Review claims" : "Submit a claim";
+  // The tab's title is the page's heading, so it follows the mode the token picks.
+  useEffect(() => {
+    document.title = heading;
+  }, [heading]);
   return (
     <main>
-      <h1>{reviewing ? "Review claims" : "Submit a claim"}</h1>
+      <h1>{heading}</h1>
       <fieldset>
         <legend>Access</legend>
         <Field
@@ -167,7 +172,13 @@ function SubmitClaim({ token }: { token: string }) {
         </button>
       </form>
 
-      <p ref={statusLine} tabIndex={-1} role="status" aria-live="polite" className={phase.kind === "error" ? "status error" : "status"}>
+      <p
+        ref={statusLine}
+        tabIndex={-1}
+        role={phase.kind === "error" ? "alert" : "status"}
+        aria-live={phase.kind === "error" ? undefined : "polite"}
+        className={phase.kind === "error" ? "status error" : "status"}
+      >
         {live}
       </p>
 
@@ -304,8 +315,9 @@ function AskedForDocuments({ claim, request }: { claim: Claim; request: Document
           Add and submit again
         </button>
       </form>
-      {/* Not role="status": the page's one status line is the claim's, which the tests and a screen reader follow. */}
-      <p aria-live="polite" className={failed ? "status error" : "status"}>
+      {/* Not role="status" while it works: the page's one status line is the claim's, which the tests and a
+          screen reader follow. A failure is an alert. */}
+      <p role={failed ? "alert" : undefined} aria-live={failed ? undefined : "polite"} className={failed ? "status error" : "status"}>
         {message}
       </p>
     </section>

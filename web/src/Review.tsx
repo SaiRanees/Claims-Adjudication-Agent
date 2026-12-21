@@ -133,7 +133,13 @@ export function ReviewDesk({ canDecide }: { canDecide: boolean }) {
         <Queue claimId={claimFilter} canTake={canDecide} onTake={take} />
       </section>
 
-      <p ref={statusLine} tabIndex={-1} role="status" aria-live="polite" className={failed ? "status error" : "status"}>
+      <p
+        ref={statusLine}
+        tabIndex={-1}
+        role={failed ? "alert" : "status"}
+        aria-live={failed ? undefined : "polite"}
+        className={failed ? "status error" : "status"}
+      >
         {live}
       </p>
 
@@ -172,7 +178,7 @@ function Queue({ claimId, canTake, onTake }: { claimId: string; canTake: boolean
     getNextPageParam: (last) => last.nextCursor,
   });
   if (queue.isPending) return <p>Reading the queue…</p>;
-  if (queue.isError) return <p className="error">{queue.error.message}</p>;
+  if (queue.isError) return <p role="alert" className="error">{queue.error.message}</p>;
   const tasks = queue.data.pages.flatMap((p) => p.items);
   if (tasks.length === 0) return <p>{claimId ? "No undecided task on that claim." : "The queue is empty."}</p>;
   const now = Date.now();
@@ -263,11 +269,11 @@ function TaskView({
       )}
       {claim.data?.totals && <Totals claim={claim.data} />}
       {adjudication.isPending && <p>Reading the adjudication…</p>}
-      {adjudication.isError && <p className="error">{adjudication.error.message}</p>}
+      {adjudication.isError && <p role="alert" className="error">{adjudication.error.message}</p>}
       {adjudication.isSuccess && !adjudication.data && <p>No adjudication: the rules engine couldn't run this claim. The reasons say why.</p>}
       {adjudication.data && <ReviewLines a={adjudication.data} />}
       {trail.data && <AuditTrail events={trail.data} />}
-      {trail.isError && <p className="error">{trail.error.message}</p>}
+      {trail.isError && <p role="alert" className="error">{trail.error.message}</p>}
       {claim.data && (
         <DecisionForm
           task={task}
