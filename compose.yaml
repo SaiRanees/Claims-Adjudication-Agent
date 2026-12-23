@@ -83,7 +83,7 @@ services:
       start_period: 10s
 
   temporal:
-    image: temporalio/temporal:1.10.1
+    image: temporalio/temporal:1.11.0
     command:
       - server
       - start-dev
