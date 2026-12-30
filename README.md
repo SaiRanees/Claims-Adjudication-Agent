@@ -108,7 +108,7 @@ Replay the figures with no key: `go run ./cmd/evalrunner endtoend --release --ch
 
 I directed the design, made the decisions recorded in the [ADRs](docs/adr/), and approved and merged every change. I used AI tools throughout: Claude helped me plan and review, and Claude Code wrote most of the code, under the rules in [CLAUDE.md](CLAUDE.md).
 
-Each change had to pass the checks in this repository before it was merged: the tests, the 52 golden cases, and eval floors that can only go up.
+CI checks each change against the tests, the 52 golden cases, and eval floors that can only go up.
 
 ## Disclaimer
 
