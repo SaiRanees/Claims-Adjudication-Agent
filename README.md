@@ -104,6 +104,12 @@ Bills and discharge summaries on pages with no text layer are read twice, and a 
 
 Replay the figures with no key: `go run ./cmd/evalrunner endtoend --release --check`.
 
+## How it was built
+
+I directed the design, made the decisions recorded in the [ADRs](docs/adr/), and approved and merged every change. I used AI tools throughout: Claude helped me plan and review, and Claude Code wrote most of the code, under the rules in [CLAUDE.md](CLAUDE.md).
+
+CI checks each change against the tests, the 52 golden cases, and eval floors that can only go up.
+
 ## Disclaimer
 
 This is a demonstration project that uses synthetic data only: every name, number and document is invented, and no real claim, patient or policyholder is involved. It is not affiliated with, endorsed by or connected to Go Digit General Insurance or IRDAI. Arogya Sanjeevani, Go Digit and IRDAI are names of their owners and are used only to identify the policy wording the rules were written against. Excerpts and transcriptions of the wording are included for reference; the wording itself is not redistributed and remains the insurer's. Nothing here is insurance, legal or medical advice, and the software must not be used to decide a real claim.
