@@ -57,6 +57,10 @@ The WebAssembly file is a compiled build of PDFium and the libraries PDFium bund
 
 The synthetic-packet generator embeds `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` (copyright 2022 The Noto Project Authors, https://github.com/notofonts/latin-greek-cyrillic) and draws them into the generated PDFs. They are under the SIL Open Font License, Version 1.1. The licence text is [internal/datagen/fonts/OFL.txt](internal/datagen/fonts/OFL.txt) and the source URLs and SHA-256 hashes are in [internal/datagen/fonts/SOURCES.md](internal/datagen/fonts/SOURCES.md). The fonts are not sold on their own and are not renamed.
 
+## Font: Anek Latin
+
+The walkthrough page, `docs/index.html`, uses Anek Latin (copyright 2021 The Anek Project Authors, https://github.com/EkType/Anek) under the SIL Open Font License, Version 1.1. The licence text is [docs/fonts/OFL.txt](docs/fonts/OFL.txt). The two files in `docs/fonts/` were cut down from the npm package `@fontsource-variable/anek-latin` 6.0.2 to the characters the page needs.
+
 ## Web page: npm packages
 
 `web/package-lock.json` pins 93 packages, used to build, type-check and test the page. The page's output bundle is built in a container and is not committed or published; it would contain React, React DOM, TanStack Query and openapi-fetch (all MIT). The licences in the lock file are: MIT (68), MPL-2.0 (12), Apache-2.0 (6), ISC (3), BSD-3-Clause (1), 0BSD (1), `(MIT OR CC0-1.0)` (1) and Python-2.0 (1).
