@@ -4,6 +4,10 @@ An AI agent that adjudicates Indian health insurance reimbursement claims agains
 
 The first product is Arogya Sanjeevani, on the Go Digit wording (UIN GODHLIP24179V022324).
 
+**[Step through one claim in your browser](https://sairanees.github.io/Claims-Adjudication-Agent/)**, from upload to final amount. It shows a saved run on invented data, with no uploads and no live AI. There is also a [video of the real system](https://github.com/SaiRanees/Claims-Adjudication-Agent/releases/tag/v1.0) on the same claim.
+
+[![The walkthrough's fourth step: a hospital bill with three lines marked, beside the four deductions and the proposed payment of ₹44,288.90](docs/images/walkthrough.png)](https://sairanees.github.io/Claims-Adjudication-Agent/)
+
 > All data in this repository is synthetic. It contains no real claims, patients or policyholders, and no material from any employer or client. See [ADR 0006](docs/adr/0006-synthetic-data-only.md).
 
 ## Status
@@ -102,7 +106,14 @@ Bills and discharge summaries on pages with no text layer are read twice, and a 
 - **Known misses were reported, not fixed,** because nothing is tuned on the test half: the two deductions in each mode that cite a clause the pack lacks, the strict silent errors above, and the six condition cases. They are open items for the dev half after week 8 ([docs/plan/week-8.md](docs/plan/week-8.md)).
 - **The run's answers came over four quota days,** with several stops for 503s and timeouts. No fix was made after it started.
 
-Replay the figures with no key: `go run ./cmd/evalrunner endtoend --release --check`.
+Replay the figures with no key, from the commit that holds the finished run:
+
+```sh
+git checkout a183d2b
+go run ./cmd/evalrunner endtoend --release --check
+```
+
+The check refuses `main` from PR #84 on, and the `v1.0` tag, because that PR changed the web app's files and only documents may change after the freeze. The stored answers and the report are the same there as at `a183d2b`.
 
 ## How it was built
 
@@ -116,7 +127,7 @@ This is a demonstration project that uses synthetic data only: every name, numbe
 
 ## Licence and third-party notices
 
-The project's own code is under the [MIT licence](LICENSE). The libraries, the embedded PDF engine, the font and the container images it uses keep their own licences; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them. The repository ships no binaries or images.
+The project's own code is under the [MIT licence](LICENSE). The libraries, the embedded PDF engine, the fonts and the container images it uses keep their own licences; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them. The repository ships no binaries and no container images.
 
 ## Prerequisites
 
@@ -257,6 +268,7 @@ db/             init (roles, in SQL), migrations (forward-only), seed (synthetic
 docs/plan/      the design (architecture.md, with "As built") and each week's plan
 docs/adr/       architecture decision records
 docs/demo.md    the demo's runbook
+docs/index.html the walkthrough page, served by GitHub Pages from docs/
 scripts/        db-check.sh, run inside the Postgres container
 CLAUDE.md       project instructions that Claude Code reads at the start of every session
 ```

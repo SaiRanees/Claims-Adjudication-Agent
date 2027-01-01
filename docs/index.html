@@ -1,0 +1,514 @@
+<!doctype html>
+<!--
+  The read-only walkthrough of one synthetic claim, seeded-medical-09. It has no backend, uploads
+  nothing and calls no model.
+
+  Where its figures come from:
+  - what the bills print: the committed line_items cassettes a13804a9… and 5243c2f3…;
+  - the diagnosis and dates: the claim_facts cassette 4938ff19…;
+  - the agent's four turns: the agent_loop cassettes 41f8e800…, 14fb405b…, a102f892… and a2639654…;
+  - every amount and deduction: internal/rules (engine 0.1.0) run on those facts with rule pack
+    arogya-sanjeevani-godigit-2024 version 1;
+  - the test figures: evals/reports/release/2026-12-17-e9ab6c467de5.md.
+  The font is Anek Latin (SIL OFL 1.1, fonts/OFL.txt).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One hospital claim, from upload to final amount</title>
+<meta name="description" content="Step through a saved run of an AI system that checks Indian health insurance claims. The AI reads, code works out the amount, and a person decides.">
+<meta property="og:title" content="One hospital claim, from upload to final amount">
+<meta property="og:description" content="The AI reads, code works out the amount, and a person decides. A walkthrough with invented data.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sairanees.github.io/Claims-Adjudication-Agent/">
+<meta property="og:image" content="https://sairanees.github.io/Claims-Adjudication-Agent/images/walkthrough.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='8' width='26' height='16' rx='3' fill='none' stroke='%235a3a9e' stroke-width='3' transform='rotate(-10 16 16)'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: "Anek Latin";
+  src: url("fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anek Latin";
+  src: url("fonts/anek-latin-rupee.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+:root {
+  color-scheme: light;
+  --desk: #d3dfda;
+  --desk-line: #a9bdb5;
+  --paper: #ffffff;
+  --ink: #16243d;
+  --ink-soft: #4b5a72;
+  --rule: #d9dfe6;
+  --read: #ffee8c;
+  --pen: #b01e28;
+  --pen-tint: #fdeceb;
+  --stamp: #5a3a9e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 "Anek Latin", "Noto Sans", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.25rem; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; border-radius: 2px; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Opening */
+.intro { padding-block: 3rem 2rem; }
+.intro h1 {
+  font-size: clamp(2.1rem, 5.2vw, 3.5rem);
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  max-width: 17ch;
+  text-wrap: balance;
+}
+.intro p { max-width: 62ch; margin-top: 1rem; font-size: 1.15rem; }
+.inks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 1.5rem; font-weight: 500; }
+.ink-read { background: var(--read); padding: 0.05em 0.35em; }
+.ink-pen { color: var(--pen); text-decoration: line-through; text-decoration-thickness: 2px; }
+.ink-stamp { color: var(--stamp); border: 2px solid var(--stamp); border-radius: 4px; padding: 0 0.4em; font-weight: 700; transform: rotate(-2deg); display: inline-block; }
+
+/* Steps */
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 2px solid var(--desk-line); }
+.steps button {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.25rem 0.5rem;
+  margin-bottom: -2px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.steps button:hover { color: var(--ink); border-bottom-color: var(--desk-line); }
+.steps button[aria-current="step"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 2.5rem; align-items: start; padding: 1.75rem 0 4rem; }
+
+/* What is happening now */
+.now { grid-column: 2; grid-row: 1; position: sticky; top: 1.25rem; }
+.now h2 { font-size: 1.75rem; line-height: 1.12; font-weight: 700; letter-spacing: -0.012em; outline: none; }
+.now p { margin-top: 0.75rem; }
+.now .list { margin-top: 1rem; display: grid; gap: 0.7rem; }
+.now .list strong { font-weight: 650; display: block; }
+.now .small { color: var(--ink-soft); font-size: 0.95rem; }
+.checks li { display: grid; grid-template-columns: 1.6rem 1fr; }
+.checks li::before { content: "✓"; font-weight: 700; font-family: system-ui, sans-serif; }
+.turns { counter-reset: turn; }
+.turns li { counter-increment: turn; display: grid; grid-template-columns: 1.6rem 1fr; }
+.turns li::before { content: counter(turn) "."; font-weight: 700; font-variant-numeric: tabular-nums; }
+.turns .refused { color: var(--pen); font-weight: 600; }
+.cuts { margin-top: 1rem; border-top: 1px solid var(--desk-line); }
+.cuts li { border-bottom: 1px solid var(--desk-line); }
+.cuts button, .cuts .sum {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  width: 100%;
+  padding: 0.6rem 0.6rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+}
+.cuts button { cursor: pointer; }
+.cuts button:hover { background: #ffffff80; }
+.cuts button[aria-pressed="true"] { background: var(--pen-tint); box-shadow: inset 4px 0 0 var(--pen); }
+.cuts .what { font-weight: 600; }
+.cuts .why { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.95rem; }
+.cuts button .num { color: var(--pen); font-weight: 600; }
+.cuts .sum { font-weight: 700; }
+.go { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.go button {
+  min-height: 2.9rem;
+  padding: 0.45rem 1.1rem 0.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.go button.main { background: var(--ink); color: #fff; }
+.go button.main:hover { background: #24395f; }
+.go button.back:hover { background: #ffffff80; }
+.go button.approve { background: var(--stamp); border-color: var(--stamp); color: #fff; }
+.go button.approve:hover { background: #492d85; }
+
+/* The bill */
+.bill { grid-column: 1; grid-row: 1; background: var(--paper); padding: 1.75rem 2rem 1.5rem; box-shadow: 0 1px 0 var(--desk-line), 0 14px 30px -18px #16243d66; }
+.head { display: grid; grid-template-columns: 1fr 15.5rem; gap: 1.5rem; align-items: start; }
+.head h3 { font-size: 1.45rem; line-height: 1.15; font-weight: 700; }
+.head .addr { color: var(--ink-soft); }
+.who { margin-top: 0.9rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; }
+.who dt { color: var(--ink-soft); }
+.office { position: relative; border: 1px solid var(--ink-soft); padding: 0.55rem 0.8rem 0.6rem; min-height: 8.2rem; }
+.office.done { min-height: 9.6rem; }
+.office .title { font-size: 0.95rem; color: var(--ink-soft); border-bottom: 1px solid var(--rule); padding-bottom: 0.2rem; margin-bottom: 0.35rem; }
+.office .row { display: flex; justify-content: space-between; gap: 1rem; }
+.office .proposed { color: var(--pen); font-weight: 700; }
+.office .wait { color: var(--ink-soft); font-size: 0.95rem; }
+.stamp {
+  position: absolute;
+  right: 0.5rem;
+  bottom: -0.9rem;
+  padding: 0.3rem 0.85rem 0.15rem;
+  border: 4px double var(--stamp);
+  border-radius: 7px;
+  color: var(--stamp);
+  background: #ffffffb8;
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1.05;
+  text-align: center;
+  transform: rotate(-7deg);
+  filter: url(#worn);
+}
+.stamp small { display: block; font-size: 0.9rem; font-weight: 650; line-height: 1.3; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+th, td { padding: 0.36rem 0.5rem 0.28rem; text-align: left; vertical-align: top; font-weight: 400; }
+thead th { color: var(--ink-soft); border-bottom: 2px solid var(--ink); }
+tbody tr { border-bottom: 1px solid var(--rule); }
+tbody .name { font-weight: 700; padding-top: 1rem; }
+th.r, td.r { text-align: right; }
+.sub th, .sub td, tfoot th, tfoot td { font-weight: 700; }
+tfoot tr { border-top: 2px solid var(--ink); font-size: 1.1rem; }
+.cat { display: inline-block; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.35; }
+.qty-in { display: none; color: var(--ink-soft); font-size: 0.95rem; }
+.pay { color: var(--pen); }
+.pay .less { display: block; font-size: 0.95rem; font-weight: 600; }
+tr.hit > * { background: var(--pen-tint); }
+tr.hit > :first-child { box-shadow: inset 4px 0 0 var(--pen); }
+.gone .amt { text-decoration: line-through; text-decoration-color: var(--pen); text-decoration-thickness: 2px; }
+.synthetic { margin-top: 1.1rem; color: var(--ink-soft); font-size: 0.95rem; }
+
+/* Yellow is what the AI read. It sweeps in when its step opens. */
+.hl { background: linear-gradient(var(--read), var(--read)) no-repeat 0 0 / 100% 100%; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.05em 0.2em; margin: 0 -0.2em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hl { animation: sweep 0.45s cubic-bezier(0.3, 0.7, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+  .stamp { animation: press 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes sweep { from { background-size: 0 100%; } }
+  @keyframes press { from { transform: rotate(-3deg) scale(1.7); opacity: 0; } }
+}
+
+/* Results */
+.results { border-top: 2px solid var(--desk-line); padding: 3rem 0 3.5rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem 3.5rem; }
+.results h2 { font-size: 1.75rem; line-height: 1.12; font-weight: 700; letter-spacing: -0.012em; text-wrap: balance; }
+.results p { margin-top: 0.9rem; max-width: 60ch; }
+.tally + .tally { margin-top: 1.5rem; }
+.tally .label { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; }
+.units { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.5rem; }
+.units i { width: 0.9rem; height: 1.3rem; background: var(--ink); }
+.units i.miss { background: none; border: 2px solid var(--pen); }
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 1.5rem; font-weight: 650; }
+footer { border-top: 2px solid var(--desk-line); color: var(--ink-soft); font-size: 0.98rem; }
+footer p { max-width: 78ch; padding-block: 1.5rem 3rem; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 60rem) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .now, .bill { grid-column: 1; grid-row: auto; }
+  .now { position: static; max-width: 40rem; }
+  .results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .wrap { padding-inline: 1rem; }
+  .intro { padding-block: 2rem 1.5rem; }
+  .intro p { font-size: 1.0625rem; }
+  .steps button { font-size: 0.95rem; text-align: center; padding-inline: 0; }
+  .steps .n { display: block; line-height: 1.1; }
+  .bill { padding: 1.1rem 0.9rem 1rem; margin-inline: -0.35rem; }
+  .head { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .qty { display: none; }
+  .qty-in { display: block; }
+  th, td { padding-inline: 0.3rem; }
+  .go button { flex: 1 1 auto; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="worn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></svg>
+
+<header class="wrap intro">
+  <h1>Follow one hospital claim from upload to final amount</h1>
+  <p>This is a saved run of an AI system I built to check Indian health insurance claims. The patient, hospital and bills are invented. Nothing is uploaded, and no AI runs on this page.</p>
+  <ul class="inks" aria-label="What the colours on the bill mean">
+    <li><span class="ink-read">Yellow</span> the AI read it</li>
+    <li><span class="ink-pen">Red</span> code deducted it</li>
+    <li><span class="ink-stamp">Violet</span> a person decided it</li>
+  </ul>
+</header>
+
+<main class="wrap">
+  <noscript><p>This walkthrough needs JavaScript. The <a href="https://github.com/SaiRanees/Claims-Adjudication-Agent">code and results are on GitHub</a>.</p></noscript>
+  <nav aria-label="Steps of the claim"><ol class="steps" id="steps"></ol></nav>
+  <div class="stage">
+    <section class="now" id="now" aria-label="What happens at this step"></section>
+    <section class="bill" id="bill" aria-label="The claim's bills"></section>
+  </div>
+
+  <section class="results" aria-labelledby="results-title">
+    <div>
+      <h2 id="results-title">How often does it get the exact amount?</h2>
+      <p>I tested it once, on 55 claims the AI had never seen. The rules code had been built using 30 of them. It got 42 exactly right (76%). My target was 95%, so it missed.</p>
+      <p>Of the 13 it got wrong, 12 had bills but no discharge summary. In six of those, a waiting period should have cut the payment, but nothing in the files said what the illness was.</p>
+      <p>Every wrong amount carried a flag for the reviewer. But so did almost every claim (53 of 55), so a flag alone says little. In two claims, it didn’t point to the real mistake.</p>
+      <p>The sample claim above is from the set I built the system on, not from this test.</p>
+    </div>
+    <div>
+      <div class="tally">
+        <p class="label"><span>Claims with a discharge summary</span> <span class="num">24 of 25 exact</span></p>
+        <div class="units" aria-hidden="true" data-hit="24" data-of="25"></div>
+      </div>
+      <div class="tally">
+        <p class="label"><span>Claims without one</span> <span class="num">18 of 30 exact</span></p>
+        <div class="units" aria-hidden="true" data-hit="18" data-of="30"></div>
+      </div>
+      <div class="links">
+        <a href="https://github.com/SaiRanees/Claims-Adjudication-Agent/releases/tag/v1.0">Watch the live run</a>
+        <a href="https://github.com/SaiRanees/Claims-Adjudication-Agent">Read the code</a>
+        <a href="https://github.com/SaiRanees/Claims-Adjudication-Agent/blob/main/evals/reports/release/2026-12-17-e9ab6c467de5.md">Read the test report</a>
+        <a href="https://github.com/SaiRanees/Claims-Adjudication-Agent#how-it-was-built">See how it was built</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><p>A demonstration by Sai Mohan Ranees. All data is invented, and it must not be used to decide a real claim. The rules come from the published Arogya Sanjeevani policy wording of Go Digit General Insurance. This project isn’t affiliated with or endorsed by Go Digit or IRDAI.</p></div>
+</footer>
+
+<script>
+"use strict";
+const BILLS = [
+  { number: "SYN-IP-204901", lines: [
+    {"text": "Room Rent - Semi Private", "qty": 5, "rate": 450000, "amount": 2250000, "cat": "Room", "cut": {"room": 293478, "copay": 97826}, "pay": 1858696},
+    {"text": "Nursing Charges", "qty": 5, "rate": 90000, "amount": 450000, "cat": "Nursing", "cut": {"room": 58696, "copay": 19565}, "pay": 371739},
+    {"text": "Patient Diet Charges", "qty": 5, "rate": 35000, "amount": 175000, "cat": "Food", "cut": {"room": 22826, "copay": 7609}, "pay": 144565},
+    {"text": "Consultant Visit Charges", "qty": 5, "rate": 120000, "amount": 600000, "cat": "Doctor’s fees", "cut": {"prop": 78261, "copay": 26087}, "pay": 495652},
+    {"text": "Complete Blood Count", "qty": 3, "rate": 45000, "amount": 135000, "cat": "Tests", "cut": {"copay": 6750}, "pay": 128250},
+    {"text": "Dengue NS1 Antigen", "qty": 1, "rate": 90000, "amount": 90000, "cat": "Tests", "cut": {"copay": 4500}, "pay": 85500},
+    {"text": "Liver Function Test", "qty": 1, "rate": 90000, "amount": 90000, "cat": "Tests", "cut": {"copay": 4500}, "pay": 85500},
+    {"text": "Ultrasound Abdomen", "qty": 1, "rate": 180000, "amount": 180000, "cat": "Tests", "cut": {"copay": 9000}, "pay": 171000},
+    {"text": "DISCHARGE PROCEDURE CHARGES", "qty": 1, "rate": 50000, "amount": 50000, "cat": "Other hospital charge", "cut": {"list": 50000}, "pay": 0}
+  ] },
+  { number: "SYN-PH-204901", lines: [
+    {"text": "Inj. Piperacillin-Tazobactam 4.5 g", "qty": 1, "rate": 48500, "amount": 48500, "cat": "Medicine", "cut": {"copay": 2425}, "pay": 46075},
+    {"text": "Tab. Amlodipine 5 mg", "qty": 15, "rate": 350, "amount": 5250, "cat": "Medicine", "cut": {"copay": 262}, "pay": 4988},
+    {"text": "Inj. Human Albumin 20% 100 ml", "qty": 2, "rate": 520000, "amount": 1040000, "cat": "Medicine", "cut": {"copay": 52000}, "pay": 988000},
+    {"text": "IV Fluid Normal Saline 500 ml", "qty": 3, "rate": 3500, "amount": 10500, "cat": "Medicine", "cut": {"copay": 525}, "pay": 9975},
+    {"text": "Inj. Heparin 5000 IU", "qty": 4, "rate": 9800, "amount": 39200, "cat": "Medicine", "cut": {"copay": 1960}, "pay": 37240},
+    {"text": "Tab. Isoniazid 300 mg", "qty": 15, "rate": 120, "amount": 1800, "cat": "Medicine", "cut": {"copay": 90}, "pay": 1710}
+  ] }
+];
+const NAMES = ["Hospital bill", "Pharmacy bill"];
+const STEPS = ["Upload", "Read", "Sort", "Calculate", "Decide"];
+const LINES = BILLS.flatMap((b) => b.lines);
+const sum = (f) => LINES.reduce((t, l) => t + f(l), 0);
+const CLAIMED = sum((l) => l.amount);
+const PAYABLE = sum((l) => l.pay);
+const CUTS = [
+  { key: "list", what: "Discharge procedure charges", why: "The policy counts this as part of the room, so it isn’t paid separately. Annexure A, List II." },
+  { key: "room", what: "Room over the daily limit", why: "Room, nursing and food came to ₹5,750 a day. The policy allows ₹5,000. Clause C.I.1(i)." },
+  { key: "prop", what: "Doctor’s visits, reduced to match", why: "A room above the limit also cuts the doctor’s fees in the same proportion. Clause C.I.1, Note 2." },
+  { key: "copay", what: "The patient’s 5% share", why: "Taken from every line that is left. Clause E.II.28(c)." },
+];
+
+let step = 0;
+let picked = null;
+let approved = false;
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+// Paise to rupees with Indian digit grouping, in whole numbers only.
+function rupees(paise, sign = true) {
+  const whole = Math.floor(paise / 100).toLocaleString("en-IN");
+  return (sign ? "₹" : "") + whole + "." + String(paise % 100).padStart(2, "0");
+}
+const num = (html) => `<span class="num">${html}</span>`;
+
+const PANELS = [
+  () => `
+    <h2 tabindex="-1">A patient uploads her claim</h2>
+    <p>Asha Mistry was in hospital from 18 to 23 January 2026 with dengue fever. She asks for ${num(rupees(CLAIMED))} and uploads three files.</p>
+    <ul class="list">
+      <li><strong>claim-form.pdf</strong> <span class="small">Claim form, photo ID, KYC form, bank details</span></li>
+      <li><strong>hospital-records.pdf</strong> <span class="small">Admission advice, discharge summary, test report, prescription, visitor information</span></li>
+      <li><strong>bills.pdf</strong> <span class="small">Hospital bill, pharmacy bill, payment receipt</span></li>
+    </ul>
+    <p>Code checks that each file opens. Once the pages are sorted, it also checks that no key document is missing. Here, nothing is.</p>`,
+  () => `
+    <h2 tabindex="-1">The AI reads the bills</h2>
+    <p>It copies ${LINES.length} lines from the two bills, and the diagnosis and dates from the discharge summary. It copies only what is printed and does no maths.</p>
+    <p>Code then checks the copy:</p>
+    <ul class="list checks">
+      <li>Quantity × rate equals the amount on every line.</li>
+      <li>The lines add up to each bill’s printed total.</li>
+      <li>Each amount is on the same printed row as its item.</li>
+    </ul>`,
+  () => `
+    <h2 tabindex="-1">The agent sorts every line</h2>
+    <p>An AI agent gives each line a category, and can look items up on the policy’s lists. This claim took four turns.</p>
+    <ol class="list turns">
+      <li><span>It read the claim’s facts.</span></li>
+      <li><span>It looked up “Discharge procedure charges” and found it on a list of items that aren’t paid separately.</span></li>
+      <li><span>It sent its answer, citing two clauses that aren’t in the rules. <span class="refused">Code refused it.</span></span></li>
+      <li><span>It corrected the clauses, and code accepted the answer.</span></li>
+    </ol>`,
+  () => `
+    <h2 tabindex="-1">Code works out the amount</h2>
+    <p>Fixed rules written from the policy make four deductions. Choose one to see the lines it changes.</p>
+    <ul class="cuts">${CUTS.map((c) => `
+      <li><button type="button" data-cut="${c.key}" aria-pressed="${picked === c.key}">
+        <span class="what">${c.what}</span> ${num("−" + rupees(sum((l) => l.cut[c.key] || 0)))}
+        <span class="why">${c.why}</span>
+      </button></li>`).join("")}
+      <li><div class="sum"><span>Proposed payment</span> ${num(rupees(PAYABLE))}</div></li>
+    </ul>`,
+  () => approved ? `
+    <h2 tabindex="-1">Approved</h2>
+    <p>The real system would now check how much cover the patient has left this year, then record ${num(rupees(PAYABLE))} in a ledger whose entries can’t be edited.</p>
+    <p class="small">The saved run stops with the claim waiting for a reviewer. Your click only changed this page.</p>` : `
+    <h2 tabindex="-1">A person decides</h2>
+    <p>No step found a reason to question this claim. It still goes to a reviewer, because nothing is paid or refused without a person.</p>
+    <p>A reviewer can also correct a line. Code then works out a new amount, which needs its own approval.</p>
+    <p>You’re the reviewer now.</p>`,
+];
+
+function drawSteps() {
+  document.getElementById("steps").innerHTML = STEPS.map((s, i) =>
+    `<li><button type="button" data-step="${i}"${i === step ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span> ${s}</button></li>`).join("");
+}
+
+function drawPanel() {
+  const last = step === STEPS.length - 1;
+  const back = step > 0 && !approved ? `<button type="button" class="back" data-step="${step - 1}">Back</button>` : "";
+  const next = !last ? `<button type="button" class="main" data-step="${step + 1}">Next: ${STEPS[step + 1]}</button>`
+    : approved ? `<button type="button" class="main" data-restart>Start again</button>`
+    : `<button type="button" class="approve" data-approve>Approve ${rupees(PAYABLE)}</button>`;
+  document.getElementById("now").innerHTML = PANELS[step]() + `<div class="go">${next}${back}</div>`;
+}
+
+function drawBill() {
+  const read = step === 1, sorted = step >= 2, priced = step >= 3;
+  let i = 0;
+  const hl = (html, on) => on ? `<span class="hl" style="--i:${i}">${html}</span>` : html;
+  const row = (l) => {
+    const hit = priced && step === 3 && picked && l.cut[picked];
+    const qty = `${l.qty} × ${rupees(l.rate, false)}`;
+    const html = `<tr class="${hit ? "hit " : ""}${priced && l.pay === 0 ? "gone" : ""}">
+      <th scope="row">${hl(l.text, read)}${sorted ? `<br><span class="cat">${hl(l.cat, step === 2)}</span>` : ""}<span class="qty-in num">${hl(qty, read)}</span></th>
+      <td class="qty r num">${hl(qty, read)}</td>
+      <td class="r num amt">${hl(rupees(l.amount, false), read)}</td>
+      ${priced ? `<td class="r num pay">${rupees(l.pay, false)}${hit ? `<span class="less">−${rupees(l.cut[picked], false)}</span>` : ""}</td>` : ""}
+    </tr>`;
+    i++;
+    return html;
+  };
+  const cols = priced ? 4 : 3;
+  const body = BILLS.map((b, k) => `<tbody>
+      <tr><th class="name" scope="rowgroup" colspan="${cols}">${NAMES[k]} ${b.number}</th></tr>
+      ${b.lines.map(row).join("")}
+      <tr class="sub"><th scope="row">Bill total</th><td class="qty"></td><td class="r num">${rupees(b.lines.reduce((t, l) => t + l.amount, 0), false)}</td>${priced ? `<td class="r num pay">${rupees(b.lines.reduce((t, l) => t + l.pay, 0), false)}</td>` : ""}</tr>
+    </tbody>`).join("");
+  document.getElementById("bill").innerHTML = `
+    <div class="head">
+      <div>
+        <h3>Chandmora Medical Centre</h3>
+        <p class="addr">Plot 4, Ring Road, Chandmora</p>
+        <dl class="who">
+          <dt>Patient</dt><dd>${hl("Asha Mistry", read)}</dd>
+          <dt>Stay</dt><dd>${hl("18 to 23 January 2026", read)}</dd>
+          <dt>Diagnosis</dt><dd>${hl("Dengue fever with thrombocytopenia", read)}</dd>
+        </dl>
+      </div>
+      <div class="office${approved ? " done" : ""}" id="office">
+        <p class="title">For office use</p>
+        <p class="row"><span>Claimed</span> ${num(rupees(CLAIMED))}</p>
+        ${priced ? `<p class="row proposed"><span>Proposed</span> ${num(rupees(PAYABLE))}</p>` : ""}
+        ${priced && !approved ? `<p class="wait">Waiting for a reviewer</p>` : ""}
+        ${approved ? `<p class="stamp">Approved<small class="num">${rupees(PAYABLE)}</small></p>` : ""}
+      </div>
+    </div>
+    <table>
+      <caption class="hidden">The lines of both bills, in rupees</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col" class="qty r">Quantity × rate</th><th scope="col" class="r">Amount</th>${priced ? `<th scope="col" class="r pay">Payable</th>` : ""}</tr></thead>
+      ${body}
+      <tfoot><tr><th scope="row">Both bills</th><td class="qty"></td><td class="r num">${rupees(CLAIMED, false)}</td>${priced ? `<td class="r num pay">${rupees(PAYABLE, false)}</td>` : ""}</tr></tfoot>
+    </table>
+    <p class="synthetic">Invented for testing. Redrawn from the text on the test documents.</p>`;
+}
+
+const inView = (el) => {
+  const box = el.getBoundingClientRect();
+  return box.top >= 0 && box.bottom <= innerHeight;
+};
+
+function draw(moveFocus) {
+  drawSteps();
+  drawPanel();
+  drawBill();
+  if (!moveFocus) return;
+  document.querySelector("#now h2").focus({ preventScroll: true });
+  const target = document.getElementById(approved ? "office" : "steps");
+  if (!inView(target)) target.scrollIntoView({ behavior: calm(), block: approved ? "center" : "start" });
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.step !== undefined) {
+    step = Number(b.dataset.step);
+    picked = null;
+    approved = false;
+    draw(true);
+  } else if (b.dataset.cut) {
+    picked = picked === b.dataset.cut ? null : b.dataset.cut;
+    for (const c of document.querySelectorAll("[data-cut]")) c.setAttribute("aria-pressed", String(c.dataset.cut === picked));
+    drawBill();
+    // On a phone the bill sits below the deductions, so bring the first changed line into view.
+    const hits = [...document.querySelectorAll("tr.hit")];
+    if (hits.length && !hits.some(inView)) hits[0].scrollIntoView({ behavior: calm(), block: "center" });
+  } else if (b.dataset.approve !== undefined) {
+    approved = true;
+    draw(true);
+  } else if (b.dataset.restart !== undefined) {
+    step = 0;
+    approved = false;
+    draw(true);
+  }
+});
+
+for (const u of document.querySelectorAll(".units")) {
+  const hit = Number(u.dataset.hit), of = Number(u.dataset.of);
+  u.innerHTML = Array.from({ length: of }, (_, i) => `<i${i < hit ? "" : ' class="miss"'}></i>`).join("");
+}
+draw(false);
+</script>
+</body>
+</html>
