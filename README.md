@@ -127,7 +127,7 @@ This is a demonstration project that uses synthetic data only: every name, numbe
 
 ## Licence and third-party notices
 
-The project's own code is under the [MIT licence](LICENSE). The libraries, the embedded PDF engine, the font and the container images it uses keep their own licences; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them. The repository ships no binaries or images.
+The project's own code is under the [MIT licence](LICENSE). The libraries, the embedded PDF engine, the fonts and the container images it uses keep their own licences; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them. The repository ships no binaries and no container images.
 
 ## Prerequisites
 

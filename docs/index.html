@@ -275,9 +275,9 @@ footer p { max-width: 78ch; padding-block: 1.5rem 3rem; }
   <section class="results" aria-labelledby="results-title">
     <div>
       <h2 id="results-title">How often does it get the exact amount?</h2>
-      <p>I tested it once, on 55 claims it had never seen. It got 42 exactly right (76%). My target was 95%, so it missed.</p>
+      <p>I tested it once, on 55 claims the AI had never seen. The rules code had been built using 30 of them. It got 42 exactly right (76%). My target was 95%, so it missed.</p>
       <p>Of the 13 it got wrong, 12 had bills but no discharge summary. In six of those, a waiting period should have cut the payment, but nothing in the files said what the illness was.</p>
-      <p>Every wrong amount carried a flag for the reviewer. In two claims, though, the flag didn’t point to the real mistake.</p>
+      <p>Every wrong amount carried a flag for the reviewer. But so did almost every claim (53 of 55), so a flag alone says little. In two claims, it didn’t point to the real mistake.</p>
       <p>The sample claim above is from the set I built the system on, not from this test.</p>
     </div>
     <div>
@@ -373,7 +373,7 @@ const PANELS = [
     </ul>`,
   () => `
     <h2 tabindex="-1">The agent sorts every line</h2>
-    <p>An AI agent gives each line a category and checks it against the policy’s lists. This claim took four turns.</p>
+    <p>An AI agent gives each line a category, and can look items up on the policy’s lists. This claim took four turns.</p>
     <ol class="list turns">
       <li><span>It read the claim’s facts.</span></li>
       <li><span>It looked up “Discharge procedure charges” and found it on a list of items that aren’t paid separately.</span></li>
